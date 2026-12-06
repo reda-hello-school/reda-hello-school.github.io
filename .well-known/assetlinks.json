@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.reda.englishgrade1",
+    "sha256_cert_fingerprints": ["F8:C1:16:64:29:31:9F:A5:B8:35:F9:24:72:DC:4A:AD:4B:A9:54:E2:08:D2:06:4E:E0:CA:0E:1A:9E:1C:13:D7"]
+  }
+}]
