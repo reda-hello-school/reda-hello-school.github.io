@@ -257,9 +257,9 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 
 /* --- column header + density --- */
 .mkhdr{position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:6;background:#eef2f4;padding:0 0 4px}
-.mkhdr .mkfields{display:flex;gap:6px;background:var(--teal);border-radius:12px;padding:7px 10px 6px;box-shadow:0 2px 8px rgba(13,74,92,.16)}
-.mkhdr .colh{flex:1;min-width:0;text-align:center;color:#fff}
-.mkhdr .colh b{display:block;font-size:10px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden}
+.mkhdr .mkfields{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--teal);border-radius:12px;padding:7px 10px 6px;box-shadow:0 2px 8px rgba(13,74,92,.16)}
+.mkhdr .colh{min-width:0;text-align:center;color:#fff;overflow:hidden}
+.mkhdr .colh b{display:block;font-size:9.5px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkhdr .colh span{display:block;font-size:13px;font-weight:800;margin-top:1px;color:#ffe9b0}
 .stu .mkfields input.empty{border-color:#eddcc0;background:#fffdf6}
 @media (min-width:520px){
