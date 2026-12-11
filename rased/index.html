@@ -105,7 +105,7 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .hdr-row{display:flex;align-items:stretch;background:var(--teal);color:#fff;font-size:11.5px;font-weight:700;position:sticky;top:0;z-index:5}
 .hdr-row .nm{flex:1;padding:8px 10px;display:flex;align-items:center}
 .hdr-row .days{display:flex;gap:2px;padding:6px 6px}
-.hdr-row .days b{width:30px;text-align:center;font-size:11px;font-weight:700;opacity:.95}
+.hdr-row .days b{width:26px;text-align:center;font-size:11px;font-weight:700;opacity:.95}
 .hdr-row .mk{display:flex;gap:3px;padding:6px 6px}
 .hdr-row .mk b{width:46px;text-align:center;font-size:10.5px;line-height:1.15;font-weight:700}
 .hdr-row .mk b i{display:block;font-style:normal;opacity:.75;font-size:10px}
@@ -116,7 +116,7 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .stu .nm .no{width:22px;flex:0 0 auto;text-align:center;color:var(--ink2);font-size:12px;font-weight:700}
 .stu .nm .tx{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stu .days{display:flex;gap:2px;padding:5px 6px;align-items:center}
-.stu .days button{width:30px;height:34px;border-radius:8px;border:1px solid #e4ebee;background:#fff;font-size:13px;font-weight:700;color:#c3d0d5}
+.stu .days button{width:26px;height:34px;border-radius:8px;border:1px solid #e4ebee;background:#fff;font-size:13px;font-weight:700;color:#c3d0d5}
 .stu .days button.g{background:var(--danger-soft);border-color:#f0cccc;color:var(--danger)}
 .stu .days button.o{background:var(--warn-soft);border-color:#efd9b6;color:var(--warn)}
 .stu .mk{display:flex;gap:3px;padding:5px 6px;align-items:center}
@@ -176,7 +176,11 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .sheet thead th{background:#fff;font-weight:700}
 .sheet th.wk{padding:.6mm 0;font-size:8pt}
 .sheet th.wk .dt{font-weight:400;font-size:7pt;float:left;margin-left:1mm}
-.sheet tbody td{height:5.55mm}
+.sheet tbody td{height:var(--rh,5.55mm)}
+.sheet.att tbody td{--rh:6.75mm}
+.sheet.gr tbody td{--rh:6.5mm}
+.sheet th.rot{writing-mode:vertical-rl;transform:rotate(180deg);font-size:7pt;line-height:1.05}
+.sheet th.rot span{display:block;font-weight:700}
 .sheet td.mc,.sheet th.mc{font-size:7.5pt}
 .sheet td.nc{text-align:right;padding:0 1.6mm;font-size:8.2pt;white-space:nowrap;overflow:hidden}
 .sheet th.nc{font-size:9.5pt;background:#fdf8e4}
@@ -326,6 +330,9 @@ table.alt td.ab{color:#a32020;font-weight:700}
   background:repeating-linear-gradient(45deg,#f2f7f8,#f2f7f8 6px,#e6eef0 6px,#e6eef0 12px);
   display:grid;place-items:center;color:#7f929b;font-size:9.5px;font-weight:700}
 .stu .mkfields .skipcell:active{border-color:var(--teal2)}
+
+.sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
+.sheet th.dayc span{display:block;font-size:4.6pt;font-weight:400;opacity:.8}
 </style>
 </head>
 <body>
@@ -351,6 +358,7 @@ const BLOCKS=[[1,5],[6,10],[11,15],[16,18]];
 const MAXES=[5,5,10,5];
 const MKLAB=['واجب منزلي','كراسة الحصة','تقييم أسبوعي','المواظبة والسلوك'];
 const MKSHORT=['واجب','كراسة','تقييم','مواظبة'];
+const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
@@ -386,7 +394,7 @@ function num(v){
 const filled=v=>String(v==null?'':v).trim()!=='';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function weekDays(w){ return w>=16?3:5; }
+function weekDays(w){ return 6; }
 function weekStart(w){
   const d=new Date(db.start+'T00:00:00');
   d.setDate(d.getDate()+7*(w-1));
@@ -396,6 +404,11 @@ function dstr(d){ return ar(d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.ge
 function dayNums(w){
   const d=weekStart(w), out=[];
   for(let i=0;i<weekDays(w);i++){ const x=new Date(d); x.setDate(x.getDate()+i); out.push(ar(x.getDate())); }
+  return out;
+}
+function dayCells(w){
+  const d=weekStart(w), out=[];
+  for(let i=0;i<weekDays(w);i++){ const x=new Date(d); x.setDate(x.getDate()+i); out.push({n:ar(x.getDate()),d:DAYS[i]}); }
   return out;
 }
 const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -487,8 +500,9 @@ function studentAvg(c,sid){
   }
   return {avg:n?Math.round(sum/n*100)/100:null, n};
 }
-const fmtN=v=>v==null?'':(Number.isInteger(v)?ar(v):ar(v.toFixed(2)));
-const fmtA=v=>v==null?'':(Number.isInteger(v)?ar(v):ar(v.toFixed(1)));
+const r1=v=>Math.round(v*10)/10;
+const fmtN=v=>v==null?'':ar(r1(v));
+const fmtA=v=>v==null?'':ar(r1(v));
 
 /* ============ navigation ============ */
 let view={v:'home'};
@@ -788,7 +802,7 @@ function scrPrint(){
     <div class="card tight">
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pCover" checked> الغلاف ومحضر فتح السجل</label>
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pAlt" checked> النسخة البديلة (كشف واحد أنيق لكل الفصل)</label>
-      <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pEmpty"> أوراق الطلاب من ٢٦ إلى ٥٠ (فارغة عندك)</label>
+      <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pEmpty" ${c.students.length>25?'checked':''}> أوراق الطلاب من ٢٦ إلى ٥٠</label>
     </div>
     <button class="btn wide" data-a="doprint">معاينة وطباعة</button>
     <button class="btn ghost wide" data-a="review" style="margin-top:10px">مراجعة الخانات قبل الطباعة</button>
@@ -882,7 +896,7 @@ function sheetAtt(c,a,b,from){
   let h1='', h2='';
   ws.forEach(w=>{
     h1+=`<th class="wk" colspan="${weekDays(w)}">الأسبوع ${WKNAME[w-1]} <span class="dt">${dstr(weekStart(w))}</span></th>`;
-    h2+=dayNums(w).map(d=>`<th>${d}</th>`).join('');
+    h2+=dayCells(w).map(x=>`<th class="dayc"><span>${x.d}</span>${x.n}</th>`).join('');
   });
   if(last){
     h1+=`<th class="wk" colspan="3">إجمالي الغياب</th>`;
@@ -905,7 +919,7 @@ function sheetAtt(c,a,b,from){
     }
     rows+=`<tr><td class="mc">${ar(from+i)}</td><td class="nc">${s?esc(s.name):''}</td>${cells}</tr>`;
   }
-  return `<section class="sheet">
+  return `<section class="sheet att">
     ${shTop('سجل رصد غياب فصل')}
     <table>
       <colgroup><col style="width:3%"><col style="width:20%">${Array.from({length:ncols},()=>`<col style="width:${pct.toFixed(3)}%">`).join('')}</colgroup>
@@ -918,7 +932,7 @@ function sheetAtt(c,a,b,from){
 function sheetGrade(c,a,b,from){
   const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
   const last=(b===18);
-  const ncols=ws.length*5+(last?6:0);
+  const ncols=ws.length*5+(last?5:0);
   const pct=(100-3-16)/ncols;
   let h1='', h2='';
   ws.forEach(w=>{
@@ -926,8 +940,8 @@ function sheetGrade(c,a,b,from){
     h2+=MKLAB.map((l,i)=>`<th>${l}<br><span>${ar(MAXES[i])}</span></th>`).join('')+`<th>المجموع<br><span>٢٥</span></th>`;
   });
   if(last){
-    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="2">الاختبارات</th><th class="wk">المتوسط</th><th class="wk">الإجمالي</th><th class="wk">أيام الغياب</th>`;
-    h2+=`<th><span>٢٥</span></th><th>الأول<br><span>١٥</span></th><th>الثاني<br><span>١٥</span></th><th><span>١٥</span></th><th><span>٣٠</span></th><th><span>٤٠</span></th>`;
+    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="3">الاختبارات</th><th class="wk rot" rowspan="2">أيام الغياب<br><span>٤٠</span></th>`;
+    h2+=`<th>المجموع<br><span>٢٥</span></th><th>الأول<br><span>١٥</span></th><th>الثاني<br><span>١٥</span></th><th>المتوسط<br><span>١٥</span></th>`;
   }
   let rows='';
   for(let i=0;i<25;i++){
@@ -936,17 +950,17 @@ function sheetGrade(c,a,b,from){
     ws.forEach(w=>{
       const m=s?rowMarks(c,w,s.id):['','','',''];
       const t=s?rowTotal(c,w,s.id):{ok:false,sum:0};
-      m.forEach((v,k)=>{ cells+=`<td>${s&&isCellSkip(c,w,s.id,k)?'':esc(v)}</td>`; });
+      m.forEach((v,k)=>{ cells+=`<td>${s&&isCellSkip(c,w,s.id,k)?'':esc(ar(v))}</td>`; });
       cells+=`<td>${t.ok?fmtN(t.sum):''}</td>`;
     });
     if(last){
       const sm=s?summaryFor(c,s.id):{term:null,e1:'',e2:'',avg:null,tot:null};
       const ab=s?absentCount(c,s.id):{total:0};
-      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${esc(sm.e1)}</td><td>${esc(sm.e2)}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${sm.tot===null?'':fmtA(sm.tot)}</td><td>${ab.total?ar(ab.total):''}</td>`;
+      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${esc(ar(sm.e1))}</td><td>${esc(ar(sm.e2))}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${ab.total?ar(ab.total):''}</td>`;
     }
     rows+=`<tr><td class="mc">${ar(from+i)}</td><td class="nc">${s?esc(s.name):''}</td>${cells}</tr>`;
   }
-  return `<section class="sheet">
+  return `<section class="sheet gr">
     ${shTop('سجل رصد درجات فصل')}
     <table>
       <colgroup><col style="width:3%"><col style="width:16%">${Array.from({length:ncols},()=>`<col style="width:${pct.toFixed(3)}%">`).join('')}</colgroup>
