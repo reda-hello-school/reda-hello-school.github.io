@@ -262,6 +262,7 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .mkhdr{position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:6;background:#eef2f4;padding:0 0 4px}
 .mkhdr .mkfields{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--teal);border-radius:12px;padding:7px 10px 6px;box-shadow:0 2px 8px rgba(13,74,92,.16)}
 .mkhdr .colh{min-width:0;text-align:center;color:#fff;overflow:hidden}
+.mkhdr button.colh{background:transparent;border:0;font:inherit;color:#fff;padding:2px 0;cursor:pointer;display:block;width:100%}
 .mkhdr .colh b{display:block;font-size:9.5px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkhdr .colh span{display:block;font-size:13px;font-weight:800;margin-top:1px;color:#ffe9b0}
 .stu .mkfields input.empty{border-color:#eddcc0;background:#fffdf6}
@@ -329,6 +330,12 @@ table.alt td.ab{color:#a32020;font-weight:700}
 .wstatline{margin:12px 4px 0;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
 .wstatline.rec{background:#e9f6ee;border:1px solid #bfe0cc;color:#1f7a45}
 .wstatline.empty{background:#f4f7f8;border:1px solid #dde5e8;color:#5d737d}
+.wstatline.shade{background:#eef1f3;border:1px solid #cfd8dd;color:#4b6069}
+.wk .wst.shade{background:#e6eaec;color:#546a73}
+.mkhdr .colh.off{opacity:.72}
+.mkhdr .colh.off b{text-decoration:line-through}
+.mkhdr .colh.off span{color:#ffd7a0}
+.stu .mkfields .skipcell.colsk{background:repeating-linear-gradient(45deg,#e7edef,#e7edef 5px,#d3dfe3 5px,#d3dfe3 10px);border-color:#c3d1d6}
 .wstatline b{display:block;font-size:13.5px}
 .wstatline span{display:block;font-weight:400;font-size:12px;opacity:.9}
 .wk.skip{background:#f1f4f6;border-color:#dde5e8}
@@ -448,7 +455,7 @@ function rowTotal(c,w,sid){
   const raw=rowMarks(c,w,sid);
   let sum=0, maxSum=0, all=true, any=false, over=false;
   raw.forEach((v,k)=>{
-    if(isCellSkip(c,w,sid,k)) return;
+    if(isCellSkip(c,w,sid,k)||shadeCol(c,k)) return;
     if(!filled(v)){ all=false; return; }
     any=true;
     const n=num(v);
@@ -461,6 +468,8 @@ function rowTotal(c,w,sid){
   return {sum:Math.round(tot*100)/100, raw:Math.round(sum*100)/100, ok:all, over, any:true, norm:maxSum<25};
 }
 function isSkip(c,w){ return !!(c.skip&&c.skip[w]); }
+function shadeCol(c,k){ return !!(c.shadeCols&&c.shadeCols[k]); }
+function shadedCols(c){ let n=0; for(let k=0;k<4;k++) if(shadeCol(c,k)) n++; return n; }
 function isCellSkip(c,w,sid,k){ return !!(c.skipCells&&c.skipCells[w]&&c.skipCells[w][sid]&&c.skipCells[w][sid][k]); }
 function skipCount(c){ let n=0; for(let w=1;w<=WEEKS;w++) if(isSkip(c,w)) n++; return n; }
 function reqWeeks(c){ return WEEKS-skipCount(c); }
@@ -468,7 +477,7 @@ function missingCells(c){
   let miss=0;
   for(let w=1;w<=WEEKS;w++){
     if(isSkip(c,w)) continue;
-    students(c).forEach(s=>{ rowMarks(c,w,s.id).forEach((v,i)=>{ if(!isCellSkip(c,w,s.id,i)&&!filled(v)) miss++; }); });
+    students(c).forEach(s=>{ rowMarks(c,w,s.id).forEach((v,i)=>{ if(!isCellSkip(c,w,s.id,i)&&!shadeCol(c,i)&&!filled(v)) miss++; }); });
   }
   return miss;
 }
@@ -476,7 +485,7 @@ function colSums(c,w){
   const out=[{sum:0,n:0},{sum:0,n:0},{sum:0,n:0},{sum:0,n:0}];
   students(c).forEach(s=>{
     const m=rowMarks(c,w,s.id);
-    m.forEach((v,i)=>{ if(isCellSkip(c,w,s.id,i)) return; const n=num(v); if(n!==null){ out[i].sum+=n; out[i].n++; } });
+    m.forEach((v,i)=>{ if(isCellSkip(c,w,s.id,i)||shadeCol(c,i)) return; const n=num(v); if(n!==null){ out[i].sum+=n; out[i].n++; } });
   });
   out.forEach(o=>{ o.sum=Math.round(o.sum*100)/100; });
   return out;
@@ -497,7 +506,7 @@ function shadedInWeek(c,w){
   return Object.keys(m).reduce((n,sid)=>n+(m[sid]?Object.keys(m[sid]).filter(k=>m[sid][k]).length:0),0);
 }
 function weekStatus(c,w){
-  if(isSkip(c,w)) return 'skip';
+  if(isSkip(c,w)) return 'shade';
   const list=students(c);
   for(const s of list){
     const raw=(marksOf(c,w)[s.id]||[]);
@@ -705,7 +714,7 @@ function scrClass(){
     weeks.push(`<button class="wk ${cls}" data-a="week" data-w="${w}">
       <span class="dot"></span><b>الأسبوع ${WKNAME[w-1]}</b>
       <span>${isSkip(c,w)?'غير محسوب':shortDate(weekStart(w))}</span>
-      <span class="wst ${st}">${st==='skip'?'غير محسوب':st==='rec'?'مرصود':'فاضي'}</span></button>`);
+      <span class="wst ${st==='shade'?'shade':st}">${st==='shade'?'مظلل':st==='rec'?'مرصود':'فاضي'}</span></button>`);
   }
   return topBar(c.name||'الفصل',(c.grade?c.grade+' · ':'')+ar(n)+' طالب',{act:'<button class="act" data-a="set" aria-label="إعدادات">⚙</button>'})+
   `<div class="wrap">
@@ -766,8 +775,8 @@ function scrWeek(){
       const flds=[0,1,2,3].map(k=>{
         const v=m[k], n=num(v);
         const cls=!filled(v)?'empty':(n===null?'nan':(n>MAXES[k]?'over':''));
-        const inner=isCellSkip(c,w,s.id,k)
-          ? `<div class="skipcell" data-s="${s.id}" data-k="${k}" aria-label="مظللة: مفيش درجة هنا"><span>—</span></div>`
+        const inner=(isCellSkip(c,w,s.id,k)||shadeCol(c,k))
+          ? `<div class="skipcell${shadeCol(c,k)?' colsk':''}" data-s="${s.id}" data-k="${k}" aria-label="${shadeCol(c,k)?'العمود مظلل للفصل كله':'مظللة: مفيش درجة هنا'}"><span>—</span></div>`
           : `<input class="mk ${cls}" inputmode="numeric" data-s="${s.id}" data-k="${k}" value="${esc(v)}" maxlength="4" autocomplete="off" enterkeyhint="next">`;
         return `<label>${inner}<i>${MKSHORT[k]} / ${ar(MAXES[k])}</i></label>`;
       }).join('');
@@ -778,9 +787,9 @@ function scrWeek(){
         <div class="mkfields">${flds}</div></div>`;
     }).join('');
     const cs0=colSums(c,w);
-    const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>`<div class="colh"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${cs0[k].n?fmtN(cs0[k].sum):'—'}</span></div>`).join('')}</div></div>`;
+    const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>`<button class="colh${shadeCol(c,k)?' off':''}" data-a="shadecol" data-k="${k}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${shadeCol(c,k)?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span></button>`).join('')}</div></div>`;
     body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
-      <div class="hint" style="margin:10px 4px 0">اضغط مطوّل على أي خانة عشان تظللها: مفيش درجة هنا، فمش ناقصة ومش بتتحسب في المتوسط. اضغط مطوّل تاني ترجع للرصد.</div>`;
+      <div class="hint" style="margin:10px 4px 0">اضغط على عنوان أي عمود فوق عشان تظلّله للفصل كله: العمود ده مش مستخدم ومش بيتحسب، والأسبوع بيتحسب على باقي الأعمدة ويتظبط على ٢٥. اضغط تاني ترجعيه.</div>`;
   }
   const search=(db.opts&&db.opts.search&&c.students.length>6)?`<div class="qbar"><input id="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" autocomplete="off"><button data-a="qclear" aria-label="مسح">✕</button></div>`:'';
   const seg=`<div class="seg">
@@ -789,12 +798,12 @@ function scrWeek(){
     </div>`;
   const skipBar=isSkip(c,w)?`<div class="skipbar">الأسبوع ده غير محسوب (اختبار) — مش هيحصله رصد ولا يدخل في المتوسط</div>`:'';
   const wst=weekStatus(c,w), shN=shadedInWeek(c,w);
-  const statusLine=wst==='skip'?'':`<div class="wstatline ${wst}">
+  const statusLine=wst==='shade'?`<div class="wstatline shade"><b>الأسبوع ده مظلل</b><span>مفيش درجات فيه ومش داخل في متوسط الترم ولا في نسبة الإكمال</span></div>`:`<div class="wstatline ${wst}">
       <b>${wst==='rec'?'الأسبوع ده مرصود':'الأسبوع ده فاضي — لسه مفيش رصد'}</b>
       ${wst==='rec'&&shN?`<span>${ar(shN)} ${shN===1?'خانة مظللة':(shN<=10?'خانات مظللة':'خانة مظللة')} (مفيش درجة فيها)</span>`:''}
       ${wst==='empty'?`<span>مفيش درجة ولا غياب متسجلين في الأسبوع ده</span>`:''}
     </div>`;
-  const skipBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="skipweek">${isSkip(c,w)?'إلغاء: الأسبوع محسوب':'تعليم الأسبوع كاختبار (غير محسوب)'}</button></div>`;
+  const skipBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="skipweek">${isSkip(c,w)?'إلغاء التظليل: الأسبوع يرجع للاحتساب':'تظليل الأسبوع كله (مفيش درجات ومش بيتحسب)'}</button></div>`;
   return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${skipBar}${body}${statusLine}${skipBtn}</div>`;
 }
 
@@ -864,7 +873,7 @@ function scrReview(){
     let wm=0, wl=0, wo=0;
     c.students.forEach(s=>{
       (marksOf(c,w)[s.id]||[]).forEach((rv,i)=>{
-        if(isCellSkip(c,w,s.id,i)) return;
+        if(isCellSkip(c,w,s.id,i)||shadeCol(c,i)) return;
         const v=rv==null?'':String(rv);
         if(!filled(v)){ wm++; return; }
         const n=num(v);
@@ -1074,7 +1083,7 @@ function sheetGrade(c,a,b,from){
     ws.forEach(w=>{
       const m=s?rowMarks(c,w,s.id):['','','',''];
       const t=s?rowTotal(c,w,s.id):{ok:false,sum:0};
-      m.forEach((v,k)=>{ cells+=`<td>${s&&isCellSkip(c,w,s.id,k)?'':esc(ar(v))}</td>`; });
+      m.forEach((v,k)=>{ cells+=`<td>${s&&(isCellSkip(c,w,s.id,k)||shadeCol(c,k))?'':esc(ar(v))}</td>`; });
       cells+=`<td>${t.any?fmtN(t.sum):''}</td>`;
     });
     if(last){
@@ -1262,10 +1271,39 @@ appEl.addEventListener('click',e=>{
     return;
   }
   if(a==='qclear'){ q=''; render(); return; }
+  if(a==='shadecol'){
+    const k=+el.dataset.k; c.shadeCols=c.shadeCols||{};
+    if(c.shadeCols[k]){
+      delete c.shadeCols[k];
+      save(); render();
+      toast('العمود رجع للرصد: '+MKLAB[k]+' / '+ar(MAXES[k]));
+      return;
+    }
+    const left=4-shadedCols(c);
+    if(left<=1){ toast('لازم يفضل عمود واحد على الأقل للرصد'); return; }
+    const rest=MAXES.reduce((t,v,i)=>t+(shadeCol(c,i)||i===k?0:v),0);
+    if(!confirm('تظليل عمود «'+MKLAB[k]+'» للفصل كله؟\n\nالعمود ده مش هيتحسب لأي طالب في الفصل. كل أسبوع هيتحسب على '+ar(rest)+' ويتظبط على ٢٥، ومتوسط الترم هيتغيّر على الأساس ده.\n\nتقدر ترجّعه في أي وقت بالضغط على عنوان العمود تاني.')) return;
+    c.shadeCols[k]=true;
+    save(); render();
+    toast('العمود مظلل: '+MKLAB[k]+' مش بيتحسب');
+    return;
+  }
   if(a==='skipweek'){
     const w=view.w; c.skip=c.skip||{};
-    if(c.skip[w]) delete c.skip[w]; else c.skip[w]=true;
-    save(); render(); return;
+    if(c.skip[w]){
+      delete c.skip[w];
+      save(); render();
+      toast('الأسبوع رجع للرصد والاحتساب');
+      return;
+    }
+    if(!confirm('تظليل الأسبوع '+WKNAME[w-1]+' كله؟\n\nمش هيتحسب لأي طالب، ومش هيدخل في متوسط الترم ولا في نسبة الإكمال. الدرجات اللي فيه تفضل محفوظة وتظهر تاني لو رجّعته.')) return;
+    c.skip[w]=true;
+    save(); render();
+    toast('الأسبوع مظلل: مش بيتحسب', {label:'تراجع', run:()=>{
+      const cc=getClass(); if(!cc||!cc.skip) return;
+      delete cc.skip[w]; save(); render(); toast('الأسبوع رجع للاحتساب');
+    }});
+    return;
   }
   if(a==='review'){ go({v:'review',c:view.c||db.active}); return; }
   if(a==='abtoggle'){
