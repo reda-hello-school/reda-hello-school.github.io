@@ -413,14 +413,15 @@ function rowMarks(c,w,sid){
   return [0,1,2,3].map(i=>m[i]==null?'':String(m[i]));
 }
 function rowTotal(c,w,sid){
-  const m=rowMarks(c,w,sid).map((v,k)=>isCellSkip(c,w,sid,k)?'':v);
-  let sum=0, ok=true, over=false, any=false;
-  m.forEach((v,i)=>{
+  const raw=rowMarks(c,w,sid);
+  let sum=0, ok=true, any=false, over=false;
+  raw.forEach((v,k)=>{
+    if(isCellSkip(c,w,sid,k)) return;
     if(!filled(v)){ ok=false; return; }
     any=true;
     const n=num(v);
     if(n===null){ ok=false; return; }
-    if(n>MAXES[i]) over=true;
+    if(n>MAXES[k]) over=true;
     sum+=n;
   });
   return {sum:Math.round(sum*100)/100, ok:ok&&any, over, any};
@@ -437,11 +438,14 @@ function missingCells(c){
   }
   return miss;
 }
-function toast(msg){
-  let el=document.getElementById('toast');
-  if(!el){ el=document.createElement('div'); el.id='toast'; document.body.appendChild(el); }
-  el.textContent=msg; el.className='on';
-  clearTimeout(el._t); el._t=setTimeout(()=>{ el.className=''; },1600);
+function colSums(c,w){
+  const out=[{sum:0,n:0},{sum:0,n:0},{sum:0,n:0},{sum:0,n:0}];
+  students(c).forEach(s=>{
+    const m=rowMarks(c,w,s.id);
+    m.forEach((v,i)=>{ if(isCellSkip(c,w,s.id,i)) return; const n=num(v); if(n!==null){ out[i].sum+=n; out[i].n++; } });
+  });
+  out.forEach(o=>{ o.sum=Math.round(o.sum*100)/100; });
+  return out;
 }
 function summaryFor(c,sid){
   const av=studentAvg(c,sid);
@@ -452,15 +456,6 @@ function summaryFor(c,sid){
   const tot=vals.length?vals.reduce((a,b)=>a+b,0):null;
   return {term:av.n?av.avg:null, weeks:av.n, e1:ex.e1||'', e2:ex.e2||'',
           avg:avg===null?null:Math.round(avg*100)/100, tot:tot===null?null:Math.round(tot*100)/100};
-}
-function colSums(c,w){
-  const out=[{sum:0,n:0},{sum:0,n:0},{sum:0,n:0},{sum:0,n:0}];
-  students(c).forEach(s=>{
-    const m=rowMarks(c,w,s.id);
-    m.forEach((v,i)=>{ const n=num(v); if(n!==null){ out[i].sum+=n; out[i].n++; } });
-  });
-  out.forEach(o=>{ o.sum=Math.round(o.sum*100)/100; });
-  return out;
 }
 function weekDone(c,w){
   const list=students(c);
