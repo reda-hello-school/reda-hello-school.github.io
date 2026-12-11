@@ -245,16 +245,13 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 
 /* --- arrow cluster --- */
 .dpad[hidden]{display:none!important}
-.dpad{position:fixed;left:10px;bottom:12px;z-index:60;display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:38px 38px;gap:5px;
-  padding:6px;border-radius:15px;background:rgba(13,74,92,.72);box-shadow:0 6px 18px rgba(10,40,50,.22);backdrop-filter:blur(3px)}
-.dpad button{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.22);color:#fff;font-size:15px;display:grid;place-items:center;
-  user-select:none;-webkit-user-select:none;touch-action:none}
-.dpad button:active{background:rgba(255,255,255,.34)}
-.dpad .u{grid-column:2;grid-row:1}
-.dpad .l{grid-column:1;grid-row:2}
-.dpad .d{grid-column:2;grid-row:2}
-.dpad .r{grid-column:3;grid-row:2}
-.wrap.mkpad{padding-bottom:200px}
+.dpad{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px;
+  height:64px;background:#0d4a5c;box-shadow:0 -2px 14px rgba(10,40,50,.20);direction:ltr;
+  padding:0 12px calc(env(safe-area-inset-bottom))}
+.dpad button{width:60px;height:46px;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;font-size:17px;
+  display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.dpad button:active{background:rgba(255,255,255,.32)}
+.wrap.mkpad{padding-bottom:104px}
 
 
 /* --- column header + density --- */
@@ -317,19 +314,23 @@ table.alt td.ab{color:#a32020;font-weight:700}
 .revrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;border-top:1px solid #eef3f5;font-size:14px;font-weight:700;text-align:right}
 .revrow:first-child{border-top:0}
 .revrow .tiny{font-weight:400;color:var(--ink2)}
-#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:26px;background:rgba(18,35,43,.94);color:#fff;
-  padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.18s;z-index:80;pointer-events:none;max-width:88%}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top));height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:#a85b12;color:#fff;font-size:12.5px;font-weight:700;opacity:0;transition:opacity .15s;z-index:70;pointer-events:none}
+#toast.on{opacity:1;height:32px}
+
+.wk.skip{background:#f1f4f6;border-color:#dde5e8}
+.wk.skip .dot{background:#9fb0b8}
+.skipbar{margin:0 14px 10px;background:#eef3f5;border:1px solid #dde5e8;border-radius:12px;padding:9px 12px;font-size:12.5px;color:#41565f}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <div id="printRoot"></div>
 <div class="dpad" id="dpad" hidden>
-  <button class="u" data-d="u" aria-label="أعلى">▲</button>
-  <button class="l" data-d="l" aria-label="يسار">◀</button>
-  <button class="d" data-d="d" aria-label="أسفل">▼</button>
-  <button class="r" data-d="r" aria-label="يمين">▶</button>
+  <button data-d="l" aria-label="يسار">◀</button>
+  <button data-d="u" aria-label="أعلى">▲</button>
+  <button data-d="d" aria-label="أسفل">▼</button>
+  <button data-d="r" aria-label="يمين">▶</button>
 </div>
 <script>
 'use strict';
@@ -407,7 +408,7 @@ function rowMarks(c,w,sid){
   return [0,1,2,3].map(i=>m[i]==null?'':String(m[i]));
 }
 function rowTotal(c,w,sid){
-  const m=rowMarks(c,w,sid);
+  const m=rowMarks(c,w,sid).map((v,k)=>isCellSkip(c,w,sid,k)?'':v);
   let sum=0, ok=true, over=false, any=false;
   m.forEach((v,i)=>{
     if(!filled(v)){ ok=false; return; }
@@ -419,10 +420,15 @@ function rowTotal(c,w,sid){
   });
   return {sum:Math.round(sum*100)/100, ok:ok&&any, over, any};
 }
+function isSkip(c,w){ return !!(c.skip&&c.skip[w]); }
+function isCellSkip(c,w,sid,k){ return !!(c.skipCells&&c.skipCells[w]&&c.skipCells[w][sid]&&c.skipCells[w][sid][k]); }
+function skipCount(c){ let n=0; for(let w=1;w<=WEEKS;w++) if(isSkip(c,w)) n++; return n; }
+function reqWeeks(c){ return WEEKS-skipCount(c); }
 function missingCells(c){
   let miss=0;
   for(let w=1;w<=WEEKS;w++){
-    students(c).forEach(s=>{ rowMarks(c,w,s.id).forEach(v=>{ if(!filled(v)) miss++; }); });
+    if(isSkip(c,w)) continue;
+    students(c).forEach(s=>{ rowMarks(c,w,s.id).forEach((v,i)=>{ if(!isCellSkip(c,w,s.id,i)&&!filled(v)) miss++; }); });
   }
   return miss;
 }
@@ -453,6 +459,7 @@ function colSums(c,w){
 }
 function weekDone(c,w){
   const list=students(c);
+  if(isSkip(c,w)) return true;
   if(!list.length) return false;
   return list.every(s=>rowTotal(c,w,s.id).ok);
 }
@@ -462,7 +469,7 @@ function weekTouched(c,w){
   const anyA=Object.keys(at).some(k=>(at[k]||[]).some(x=>x));
   return anyM||anyA;
 }
-function doneWeeks(c){ let n=0; for(let w=1;w<=WEEKS;w++) if(weekDone(c,w)) n++; return n; }
+function doneWeeks(c){ let n=0; for(let w=1;w<=WEEKS;w++){ if(isSkip(c,w)) continue; if(weekDone(c,w)) n++; } return n; }
 function absentCount(c,sid){
   let g=0,o=0;
   for(let w=1;w<=WEEKS;w++){
@@ -474,6 +481,7 @@ function absentCount(c,sid){
 function studentAvg(c,sid){
   let sum=0,n=0;
   for(let w=1;w<=WEEKS;w++){
+    if(isSkip(c,w)) continue;
     const t=rowTotal(c,w,sid);
     if(t.ok){ sum+=t.sum; n++; }
   }
@@ -552,8 +560,8 @@ function clsCard(c){
     <div class="badge">${ar(n)}<span style="font-size:9px;font-weight:700;opacity:.7;display:block">طالب</span></div>
     <div class="info">
       <b>${esc(c.name||'فصل بدون اسم')}</b>
-      <div class="muted">${esc(c.grade||'')}${c.grade?' · ':''}${ar(d)} من ${ar(WEEKS)} أسبوع مكتمل</div>
-      <div class="bar"><i style="width:${Math.round(d/WEEKS*100)}%"></i></div>
+      <div class="muted">${esc(c.grade||'')}${c.grade?' · ':''}${ar(d)} من ${ar(reqWeeks(c))} أسبوع مكتمل</div>
+      <div class="bar"><i style="width:${Math.round(d/Math.max(1,reqWeeks(c))*100)}%"></i></div>
     </div>
     <div class="chev">‹</div>
   </button>`;
@@ -577,19 +585,20 @@ function scrClass(){
   const d=doneWeeks(c), n=c.students.length, miss=missingCells(c);
   const weeks=[];
   for(let w=1;w<=WEEKS;w++){
-    const cls=weekDone(c,w)?'done':(weekTouched(c,w)?'part':'');
+    const cls=isSkip(c,w)?'skip':(weekDone(c,w)?'done':(weekTouched(c,w)?'part':''));
     weeks.push(`<button class="wk ${cls}" data-a="week" data-w="${w}">
       <span class="dot"></span><b>الأسبوع ${WKNAME[w-1]}</b>
-      <span>${shortDate(weekStart(w))}</span></button>`);
+      <span>${isSkip(c,w)?'غير محسوب':shortDate(weekStart(w))}</span></button>`);
   }
   return topBar(c.name||'الفصل',(c.grade?c.grade+' · ':'')+ar(n)+' طالب',{act:'<button class="act" data-a="set" aria-label="إعدادات">⚙</button>'})+
   `<div class="wrap">
     <div class="card tight">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-size:13px;font-weight:700;color:var(--ink2)">تقدّم الرصد</div>
-        <div style="font-size:13px;font-weight:800;color:var(--teal)">${ar(d)} من ${ar(WEEKS)}</div>
+        <div style="font-size:13px;font-weight:800;color:var(--teal)">${ar(d)} من ${ar(reqWeeks(c))}</div>
       </div>
-      <div class="bar"><i style="width:${Math.round(d/WEEKS*100)}%"></i></div>
+      <div class="bar"><i style="width:${Math.round(d/Math.max(1,reqWeeks(c))*100)}%"></i></div>
+      ${skipCount(c)?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(skipCount(c))} أسبوع غير محسوب (اختبارات)</div>`:''}
     </div>
     <div class="row" style="margin-bottom:14px">
       <button class="btn ghost sm" data-a="stus">الطلاب (${ar(n)})</button>
@@ -658,7 +667,9 @@ function scrWeek(){
       <button class="${tab==='att'?'on':''}" data-a="tab" data-t="att">الحضور</button>
       <button class="${tab==='mk'?'on':''}" data-a="tab" data-t="mk">الدرجات</button>
     </div>`;
-  return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${body}</div>`;
+  const skipBar=isSkip(c,w)?`<div class="skipbar">الأسبوع ده غير محسوب (اختبار) — مش هيحصله رصد ولا يدخل في المتوسط</div>`:'';
+  const skipBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="skipweek">${isSkip(c,w)?'إلغاء: الأسبوع محسوب':'تعليم الأسبوع كاختبار (غير محسوب)'}</button></div>`;
+  return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${skipBar}${body}${skipBtn}</div>`;
 }
 
 /* ============ screen: students ============ */
@@ -723,6 +734,7 @@ function scrReview(){
   let empty=0, letter=0, over=0, miss=0;
   const perWeek=[];
   for(let w=1;w<=WEEKS;w++){
+    if(isSkip(c,w)){ perWeek.push({w,skip:true,wm:0,wl:0,wo:0}); continue; }
     let wm=0, wl=0, wo=0;
     c.students.forEach(s=>{
       rowMarks(c,w,s.id).forEach((v,i)=>{
@@ -734,7 +746,7 @@ function scrReview(){
     empty+=wm; letter+=wl; over+=wo; miss+=wm;
     perWeek.push({w,wm,wl,wo});
   }
-  const stuShort=c.students.filter(s=>studentAvg(c,s.id).n<WEEKS).length;
+  const stuShort=c.students.filter(s=>studentAvg(c,s.id).n<reqWeeks(c)).length;
   const allGood=(empty===0&&letter===0&&over===0);
   const wkRows=perWeek.filter(x=>x.wm||x.wl||x.wo).map(x=>`<button class="revrow" data-a="week" data-w="${x.w}">
       <span>الأسبوع ${WKNAME[x.w-1]}</span>
@@ -746,7 +758,7 @@ function scrReview(){
         ${allGood?'الفصل مكتمل، جاهز للطباعة':'لسه فيه خانات ناقصة'}
       </div>
       <div class="muted" style="font-size:13px;line-height:1.9">
-        ${ar(c.students.length)} طالب · ${ar(doneWeeks(c))} من ${ar(WEEKS)} أسبوع مكتمل<br>
+        ${ar(c.students.length)} طالب · ${ar(doneWeeks(c))} من ${ar(reqWeeks(c))} أسبوع مكتمل${skipCount(c)?' · '+ar(skipCount(c))+' غير محسوب':''}<br>
         ${ar(empty)} خانة فاضية · ${ar(letter)} خانة فيها حروف · ${ar(over)} خانة أكبر من الحد<br>
         ${ar(stuShort)} طالب عندهم أسابيع ناقصة
       </div>
@@ -962,6 +974,7 @@ function sheetAlt(c){
       const s2=c.students[from+i];
       let cells='';
       for(let w=1;w<=WEEKS;w++){
+        if(isSkip(c,w)){ cells+=`<td class="none"></td>`; continue; }
         const t=s2?rowTotal(c,w,s2.id):{ok:false,sum:0,any:false};
         cells+=`<td class="${t.ok?'ok':(t.any?'part':'none')}">${t.ok?fmtN(t.sum):(t.any?'•':'')}</td>`;
       }
@@ -1073,6 +1086,11 @@ appEl.addEventListener('click',e=>{
     save(); render(); return;
   }
   if(a==='qclear'){ q=''; render(); return; }
+  if(a==='skipweek'){
+    const w=view.w; c.skip=c.skip||{};
+    if(c.skip[w]) delete c.skip[w]; else c.skip[w]=true;
+    save(); render(); return;
+  }
   if(a==='review'){ go({v:'review',c:view.c||db.active}); return; }
   if(a==='abtoggle'){
     const sid=el.dataset.s, w=view.w;
@@ -1236,7 +1254,7 @@ const dpad=document.getElementById('dpad');
 function placeDpad(){
   const vv=window.visualViewport;
   const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
-  dpad.style.bottom=(kb+10)+'px';
+  dpad.style.bottom=kb+'px';
 }
 if(window.visualViewport){ visualViewport.addEventListener('resize',placeDpad); visualViewport.addEventListener('scroll',placeDpad); }
 function syncDpad(){
