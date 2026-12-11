@@ -243,6 +243,7 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 
 
 /* --- arrow cluster --- */
+.dpad[hidden]{display:none!important}
 .dpad{position:fixed;left:10px;bottom:12px;z-index:60;display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:38px 38px;gap:5px;
   padding:6px;border-radius:15px;background:rgba(13,74,92,.72);box-shadow:0 6px 18px rgba(10,40,50,.22);backdrop-filter:blur(3px)}
 .dpad button{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.22);color:#fff;font-size:15px;display:grid;place-items:center;
@@ -301,6 +302,11 @@ table.alt td.av.pend{color:#a9b7bd;font-weight:600}
 table.alt td.ab{color:#a32020;font-weight:700}
 .afoot{display:flex;gap:7mm;margin-top:4mm;font-size:7.6pt;color:#5a6f78}
 .afoot .pg{margin-right:auto;font-weight:700;color:#0d4a5c}
+
+.stu .mkfields.sumf{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.stu .mkfields.sumf label{min-width:0}
+.stu .mkfields.sumf input{width:100%;height:40px}
+.stu .mkfields.sumf i{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;min-height:2.6em;font-size:8.6px;display:block}
 </style>
 </head>
 <body>
@@ -704,13 +710,11 @@ function scrSummary(){
     return `<div class="stu mkrow">
       <div class="mkhead"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
         <span class="tot" style="min-width:52px;font-size:12px">${ab.total?ar(ab.total)+' غ':'—'}</span></div>
-      <div class="mkfields" style="grid-template-columns:repeat(5,1fr);display:grid">${flds}</div></div>`;
+      <div class="mkfields sumf">${flds}</div></div>`;
   }).join('');
-  return topBar('ملخص الترم','الخانات تُكتب، والقيمة الباهتة اقتراح فقط',{})+`<div class="wrap">
-    <div class="mkhdr"><div class="mkfields" style="grid-template-columns:repeat(5,1fr);display:grid">
-      ${F.map(f=>`<div class="colh"><b>${f[1]} ${f[2]}</b></div>`).join('')}</div></div>
+  return topBar('ملخص الترم','الخانات تُكتب، والقيمة الباهتة اقتراح فقط',{})+`<div class="wrap mkpad">
     <div class="list" style="background:transparent;border:0;box-shadow:none">${rows||'<div style="padding:16px;text-align:center;color:var(--ink2)">لا يوجد طلاب</div>'}</div>
-    <div class="hint" style="margin:12px 4px">ما يُكتب هنا هو ما يُطبع. القيم الباهتة اقتراحات حسابية من الأسابيع والاختبارين، وتُثبَّت بالضغط على الخانة. أيام الغياب تُحسب من الحضور.</div>
+    <div class="hint" style="margin:12px 4px">المكتوب هنا هو ما يُطبع. الباهت اقتراح، ويُثبَّت بالضغط على الخانة.</div>
   </div>`;
 }
 
