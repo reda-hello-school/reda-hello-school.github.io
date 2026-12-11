@@ -321,6 +321,11 @@ table.alt td.ab{color:#a32020;font-weight:700}
 .wk.skip{background:#f1f4f6;border-color:#dde5e8}
 .wk.skip .dot{background:#9fb0b8}
 .skipbar{margin:0 14px 10px;background:#eef3f5;border:1px solid #dde5e8;border-radius:12px;padding:9px 12px;font-size:12.5px;color:#41565f}
+
+.stu .mkfields .skipcell{width:100%;height:44px;border-radius:10px;border:1px dashed #b9cbd2;
+  background:repeating-linear-gradient(45deg,#f2f7f8,#f2f7f8 6px,#e6eef0 6px,#e6eef0 12px);
+  display:grid;place-items:center;color:#7f929b;font-size:9.5px;font-weight:700}
+.stu .mkfields .skipcell:active{border-color:var(--teal2)}
 </style>
 </head>
 <body>
@@ -649,7 +654,10 @@ function scrWeek(){
       const flds=[0,1,2,3].map(k=>{
         const v=m[k], n=num(v);
         const cls=!filled(v)?'empty':(n===null?'nan':(n>MAXES[k]?'over':''));
-        return `<label><input class="mk ${cls}" inputmode="${db.markMode==='numeric'?'numeric':'text'}" data-s="${s.id}" data-k="${k}" value="${esc(v)}" maxlength="4" autocomplete="off" enterkeyhint="next"><i>${MKSHORT[k]} / ${ar(MAXES[k])}</i></label>`;
+        const inner=isCellSkip(c,w,s.id,k)
+          ? `<div class="skipcell" data-s="${s.id}" data-k="${k}">اختبار</div>`
+          : `<input class="mk ${cls}" inputmode="${db.markMode==='numeric'?'numeric':'text'}" data-s="${s.id}" data-k="${k}" value="${esc(v)}" maxlength="4" autocomplete="off" enterkeyhint="next">`;
+        return `<label>${inner}<i>${MKSHORT[k]} / ${ar(MAXES[k])}</i></label>`;
       }).join('');
       return `<div class="stu mkrow ${t.ok?'':'pend'}" data-row="${s.id}" data-name="${esc(s.name)}">
         <div class="mkhead" data-a="focusrow" data-s="${s.id}"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
@@ -738,6 +746,7 @@ function scrReview(){
     let wm=0, wl=0, wo=0;
     c.students.forEach(s=>{
       rowMarks(c,w,s.id).forEach((v,i)=>{
+        if(isCellSkip(c,w,s.id,i)) return;
         if(!filled(v)){ wm++; return; }
         const n=num(v);
         if(n===null) wl++; else if(n>MAXES[i]) wo++;
@@ -932,7 +941,7 @@ function sheetGrade(c,a,b,from){
     ws.forEach(w=>{
       const m=s?rowMarks(c,w,s.id):['','','',''];
       const t=s?rowTotal(c,w,s.id):{ok:false,sum:0};
-      m.forEach(v=>{ cells+=`<td>${esc(v)}</td>`; });
+      m.forEach((v,k)=>{ cells+=`<td>${s&&isCellSkip(c,w,s.id,k)?'':esc(v)}</td>`; });
       cells+=`<td>${t.ok?fmtN(t.sum):''}</td>`;
     });
     if(last){
@@ -1043,6 +1052,32 @@ function scheduleAdvance(el){
     if(nx&&!filled(nx.value)){ nx.focus({preventScroll:true}); try{nx.select();}catch(e){} nx.scrollIntoView({block:'center'}); }
   },560);
 }
+/* ============ cell-level exam mark ============ */
+let lpTimer=null;
+function clearLP(){ clearTimeout(lpTimer); lpTimer=null; }
+function toggleCellSkip(el){
+  const c=getClass(); if(!c) return;
+  const sid=el.dataset.s, k=+el.dataset.k, w=view.w;
+  c.skipCells=c.skipCells||{};
+  c.skipCells[w]=c.skipCells[w]||{};
+  c.skipCells[w][sid]=c.skipCells[w][sid]||[0,0,0,0];
+  c.skipCells[w][sid][k]=c.skipCells[w][sid][k]?0:1;
+  save(); render();
+  toast(c.skipCells[w][sid][k]?'الخانة معلّمة كاختبار — مش محسوبة ومش هتطبع':'الخانة رجعت للرصد');
+}
+document.addEventListener('pointerdown',e=>{
+  const t=e.target;
+  if(!t.matches) return;
+  if(t.matches('input[data-k]')||t.matches('.skipcell')){
+    clearLP();
+    lpTimer=setTimeout(()=>{ lpTimer=null; toggleCellSkip(t); },800);
+  }
+},true);
+['pointerup','pointercancel','pointermove','scroll','keydown'].forEach(ev=>document.addEventListener(ev,clearLP,true));
+document.addEventListener('contextmenu',e=>{
+  if(e.target.matches&&(e.target.matches('input[data-k]')||e.target.matches('.skipcell'))) e.preventDefault();
+},true);
+
 /* ============ interactions ============ */
 const appEl=document.getElementById('app');
 appEl.addEventListener('click',e=>{
