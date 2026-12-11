@@ -435,7 +435,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v21';
+const BUILD='v22';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1079,6 +1079,32 @@ function fmtPlain(c){                       /* سنتي → نص إدخال (٥ 
   if(!fp) return String(ip);
   return fp%10===0?ip+'.'+(fp/10):ip+'.'+String(fp).padStart(2,'0');
 }
+function gsCols(){
+  const out=[];
+  for(let w=1;w<=WEEKS;w++) for(let k=0;k<4;k++) out.push({w:w,k:k,ex:null});
+  out.push({w:null,k:null,ex:'e1'}); out.push({w:null,k:null,ex:'e2'});
+  return out;
+}
+function gsIndexOf(col){ return col.ex?(WEEKS*4+(col.ex==='e1'?0:1)):((col.w-1)*4+col.k); }
+function gsEditable(r,col){
+  const c=gsClass(); if(!c) return false;
+  const s=students(c)[r]; if(!s) return false;
+  if(col.ex) return true;
+  return !(isSkip(c,col.w)||shadeCol(c,col.k,col.w));
+}
+/* خطوة واحدة في اتجاه واحد: نفس الصف أو نفس العمود، بتتخطى الخانات المقفولة، ومبتخرجش عن الصف */
+function gsStep(r,col,dr,dc){
+  const c=gsClass(); if(!c) return null;
+  const n=students(c).length;
+  if(dc){
+    const cols=gsCols(); let i=gsIndexOf(col)+dc;
+    while(i>=0&&i<cols.length){ if(gsEditable(r,cols[i])) return {r:r,col:cols[i]}; i+=dc; }
+    return null;
+  }
+  let nr=r+dr;
+  while(nr>=0&&nr<n){ if(gsEditable(nr,col)) return {r:nr,col:col}; nr+=dr; }
+  return null;
+}
 function gsMoveTo(r,w,k,ex){ setTimeout(()=>{ gsActivate(r,w,k,ex); },0); }
 function gsActivate(r,w,k,ex){
   const c=gsClass(); if(!c) return;
@@ -1105,20 +1131,18 @@ function gsActivate(r,w,k,ex){
   });
   inp.addEventListener('keydown',ev=>{
     const key=ev.key;
-    if(key==='Enter'){ ev.preventDefault(); gsCommit(); const nr=r+1; gsCloseInput(); gsMoveTo(nr,w,k,ex); return; }
+    const cur={w:w,k:k,ex:ex||null};
+    const goTo=t=>{ if(t) gsMoveTo(t.r,t.col.w,t.col.k,t.col.ex); else gsMoveTo(r,w,k,ex); };
+    if(key==='Enter'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
     if(key==='Escape'){ ev.preventDefault(); gsCloseInput(); return; }
-    if(key==='ArrowDown'){ ev.preventDefault(); gsCommit(); gsCloseInput(); gsMoveTo(r+1,w,k,ex); return; }
-    if(key==='ArrowUp'){ ev.preventDefault(); gsCommit(); gsCloseInput(); gsMoveTo(r-1,w,k,ex); return; }
+    if(key==='ArrowDown'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
+    if(key==='ArrowUp'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,-1,0)); return; }
     if(key==='ArrowLeft'||key==='ArrowRight'){
       ev.preventDefault(); gsCommit(); gsCloseInput();
-      const d=(key==='ArrowLeft')?1:-1;      /* RTL: شمال = العمود اللي بعده */
-      if(ex){ const order=['e1','e2']; const i=order.indexOf(ex)+d; if(order[i]) gsMoveTo(r,w,k,order[i]); return; }
-      let nk=k+d, nw=w;
-      if(nk>3){ nk=0; nw=w+1; } if(nk<0){ nk=3; nw=w-1; }
-      if(nw>=1&&nw<=WEEKS) gsMoveTo(r,nw,nk,null);
+      goTo(gsStep(r,cur,0,(key==='ArrowLeft')?1:-1));   /* RTL: شمال = العمود اللي بعده */
       return;
     }
-    if(key==='Tab'){ ev.preventDefault(); gsCommit(); gsCloseInput(); let nk=k+1,nw=w; if(nk>3){nk=0;nw=w+1;} if(nw<=WEEKS) gsMoveTo(r,nw,nk,null); return; }
+    if(key==='Tab'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,0,ev.shiftKey?-1:1)); return; }
   });
 }
 function gsScrollIntoView(td){
