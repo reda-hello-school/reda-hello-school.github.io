@@ -150,6 +150,41 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .addbar input{flex:1;min-height:44px;border-radius:11px;border:1.5px solid var(--line);padding:0 12px;font-size:15px;background:#fff}
 .addbar button{width:48px;border-radius:11px;background:var(--teal);color:#fff;font-size:20px;font-weight:700}
 
+/* ---------- spreadsheet grid ---------- */
+.sheetwrap{overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;
+  height:calc(100dvh - 62px - env(safe-area-inset-top));border-top:1px solid var(--line)}
+table.gs{border-collapse:separate;border-spacing:0;width:max-content;table-layout:fixed;font-variant-numeric:tabular-nums}
+table.gs th,table.gs td{padding:0;margin:0;text-align:center;vertical-align:middle;
+  border-inline-start:1px solid #e3ebee;border-bottom:1px solid #eaf0f2;background:#fff}
+table.gs thead th{position:sticky;z-index:3}
+table.gs thead tr.wkrow th{top:0;height:36px;background:#0d4a5c;color:#fff;font-weight:700;font-size:11.5px;line-height:36px}
+table.gs thead tr.wkrow th.wk i{display:inline-block;font-style:normal;font-size:9.5px;opacity:.75;font-weight:600;margin-inline-start:4px}
+table.gs thead tr.subrow th{top:36px;height:34px;background:#f2f7f8;color:#42555f;font-size:10px;font-weight:700;line-height:1.15;z-index:3}
+table.gs thead tr.subrow th b{display:block;font-size:9.5px}
+.edgehint{position:fixed;inset-inline-start:0;width:34px;pointer-events:none;z-index:8;
+  background:linear-gradient(to left,rgba(13,74,92,.30),rgba(13,74,92,.10) 45%,rgba(13,74,92,0));opacity:0;transition:opacity .18s}
+table.gs thead tr.subrow th b{font-weight:600;color:#7c8f98}
+table.gs thead th.nm{top:0;height:70px;inset-inline-start:0;z-index:9;min-width:112px;max-width:112px;font-size:12.5px;
+  text-align:start;padding:0 10px;background:#0d4a5c;color:#fff;vertical-align:middle}
+table.gs thead th.tt{background:#0d4a5c;color:#fff;min-width:58px;max-width:58px;font-size:11px;text-align:center}
+table.gs td.nm{position:sticky;inset-inline-start:0;z-index:2;min-width:112px;max-width:112px;
+  text-align:start;padding:0 10px;font-size:13px;font-weight:600;background:#fbfdfd;
+  box-shadow:1px 0 0 #e3ebee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.gs td.tt{min-width:58px;max-width:58px;font-size:13px;font-weight:700;color:#0d4a5c;background:#f7fbfc;
+  position:sticky;inset-inline-start:112px;z-index:2;box-shadow:1px 0 0 #e3ebee}
+table.gs thead th.tt{top:0;height:70px;inset-inline-start:112px;z-index:9;vertical-align:middle;line-height:1.2}
+table.gs td.c{min-width:52px;width:52px;height:46px;font-size:15px;font-weight:600;color:#12232b}
+table.gs td.c.ex{color:#8a4a0e}
+table.gs td.sh{background:#efe4fb;color:#6b3fa0;background-image:repeating-linear-gradient(135deg,#e6d7f8 0 6px,#efe4fb 6px 12px)}
+table.gs thead tr.subrow th.sh{background:#6b3fa0;color:#fff}
+table.gs thead tr.wkrow th.wk.sh{background:#6b3fa0}
+table.gs td.act{box-shadow:inset 0 0 0 2.5px #0d4a5c;background:#fff;position:relative;z-index:5}
+table.gs td.c input.cin::selection{background:#cfe3ea;color:#12232b}
+table.gs td.c input.cin{caret-color:#0d4a5c}
+table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;text-align:center;
+  padding:0;margin:0;outline:none;direction:ltr;unicode-bidi:plaintext;transform:none;writing-mode:horizontal-tb;
+  font-family:inherit;font-size:16px;font-weight:700;line-height:46px;color:#12232b}
+
 /* ---------- print preview ---------- */
 .pv{background:#dfe6e9;padding:10px;border-radius:var(--r);overflow:auto}
 .pv .pg{width:100%;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.14);position:relative}
@@ -400,7 +435,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v20';
+const BUILD='v21';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -460,6 +495,53 @@ function getClass(id){
 function students(c){ return c.students||[]; }
 function attOf(c,w){ c.att=c.att||{}; return c.att[w]=c.att[w]||{}; }
 function marksOf(c,w){ c.marks=c.marks||{}; return c.marks[w]=c.marks[w]||{}; }
+/* ==== calc-core:start ====
+   كل الحساب بأعداد صحيحة بوحدة «سنتي» (١ نقطة = ١٠٠ سنتي).
+   مفيش كسور عشرية عائمة في أي جمع أو قسمة؛ التقريب مرة واحدة في الآخر بنفس القاعدة
+   (نص لفوق) وبأعداد صحيحة. العرض بيقرّب لرقم عشري واحد بنفس الطريقة. */
+const MAXES_C=[500,500,1000,500];
+function toC(v){
+  const s=String(v==null?'':v).trim();
+  if(!s) return null;
+  const t=s.replace(/[٠-٩]/g,d=>String(ARD.indexOf(d))).replace(/٫/g,'.').replace(/,/g,'.');
+  if(!/^\d{1,3}(?:\.\d{1,2})?$/.test(t)) return null;
+  const parts=t.split('.'); const frac=(parts[1]||'')+'00';
+  return parseInt(parts[0],10)*100+parseInt(frac.slice(0,2),10);
+}
+function divRound(a,b){            /* a/b نص لفوق، a>=0,b>0، أعداد صحيحة */
+  if(!b||b<=0) return 0;
+  if(a<=0) return 0;
+  return Math.floor((2*a+b)/(2*b));
+}
+function weekTotalC(marksC,maxesC,skipFlags){
+  let sum=0,maxSum=0,any=false,all=true;
+  for(let k=0;k<marksC.length;k++){
+    if(skipFlags&&skipFlags[k]) continue;
+    const m=marksC[k];
+    if(m===null||m===undefined){ all=false; continue; }
+    any=true; sum+=m; maxSum+=maxesC[k];
+  }
+  if(!any||maxSum===0) return {c:null,any:false,ok:false,full:false};
+  return {c:divRound(sum*2500,maxSum),any:true,ok:all,full:maxSum===2500};
+}
+function meanC(list){
+  const v=(list||[]).filter(x=>x!==null&&x!==undefined);
+  if(!v.length) return null;
+  return divRound(v.reduce((a,b)=>a+b,0),v.length);
+}
+function showC(c){                 /* التقريب النهائي للعرض: رقم عشري واحد */
+  if(c===null||c===undefined) return null;
+  return divRound(c,10)*10;
+}
+function fmtC(c){
+  if(c===null||c===undefined) return '';
+  const v=showC(c); const a=Math.abs(v);
+  const ip=Math.floor(a/100), fp=a%100;
+  let s=String(ip);
+  if(fp) s+='.'+(fp%10===0?String(fp/10):String(fp).padStart(2,'0'));
+  return (v<0?'-':'')+ar(s);
+}
+/* ==== calc-core:end ==== */
 function rowMarks(c,w,sid){
   const m=marksOf(c,w)[sid]||['','','',''];
   return [0,1,2,3].map(i=>{
@@ -472,22 +554,19 @@ function rowMarks(c,w,sid){
   });
 }
 function rowTotal(c,w,sid){
-  /* المجموع = مجموع الخانات المرصودة × ٢٥ ÷ مجموع الحدود العظمى للمرصود.
-     أسبوع كامل الأربع خانات = مجموعه العادي (٢٥/٢٥). */
+  /* المجموع = مجموع الخانات المرصودة × ٢٥ ÷ مجموع الحدود العظمى للمرصود — بأعداد صحيحة (سنتي). */
   const raw=rowMarks(c,w,sid);
-  let sum=0, maxSum=0, all=true, any=false, over=false;
+  const marksC=[],skip=[];
+  let over=false;
   raw.forEach((v,k)=>{
-    if(isCellSkip(c,w,sid,k)||shadeCol(c,k,w)) return;
-    if(!filled(v)){ all=false; return; }
-    any=true;
-    const n=num(v);
-    if(n===null){ all=false; return; }
-    if(n>MAXES[k]) over=true;
-    sum+=n; maxSum+=MAXES[k];
+    const sk=isCellSkip(c,w,sid,k)||shadeCol(c,k,w);
+    skip.push(sk);
+    const n=toC(v);
+    if(n!==null&&n>MAXES_C[k]) over=true;
+    marksC.push(n);
   });
-  if(!any) return {sum:0, raw:0, ok:false, over, any:false, norm:false};
-  const tot=maxSum?sum*25/maxSum:0;
-  return {sum:Math.round(tot*100)/100, raw:Math.round(sum*100)/100, ok:all, over, any:true, norm:maxSum<25};
+  const t=weekTotalC(marksC,MAXES_C,skip);
+  return {sum:t.c===null?0:t.c/100, c:t.c, ok:t.ok, over, any:t.any, norm:t.any&&!t.full};
 }
 function isSkip(c,w){ return !!(c.skip&&c.skip[w]); }
 function shadeCol(c,k,w){
@@ -578,13 +657,13 @@ function absentCount(c,sid){
   return {g,o,total:Math.min(ABS_MAX,total),raw:total,full:total>=ABS_MAX};
 }
 function studentAvg(c,sid){
-  let sum=0,n=0;
+  const list=[];
   for(let w=1;w<=WEEKS;w++){
     if(isSkip(c,w)) continue;
     const t=rowTotal(c,w,sid);
-    if(t.any){ sum+=t.sum; n++; }
+    if(t.any&&t.c!==null) list.push(t.c);
   }
-  return {avg:n?Math.round(sum/n*100)/100:null, n};
+  return {avgC:meanC(list), avg:meanC(list)===null?null:meanC(list)/100, n:list.length};
 }
 const r1=v=>Math.round(v*10)/10;
 const fmtN=v=>v==null?'':ar(r1(v));
@@ -622,6 +701,7 @@ function validView(v){
     const w=Math.min(Math.max(1,parseInt(v.w,10)||1),WEEKS);
     return {v:'week',c:c.id,w:w,tab:v.tab==='mk'?'mk':'att'};
   }
+  if(v.v==='sheet') return {v:'sheet',c:c.id};
   return v;
 }
 function loadView(){
@@ -646,6 +726,17 @@ function parentOf(v){
   return v.c?{v:'cls',c:v.c}:{v:'home'};
 }
 function back(){ go(parentOf(view),true); }
+window.__kbInset=0;
+if(window.visualViewport){
+  const kbUpd=()=>{
+    const vv=window.visualViewport;
+    window.__kbInset=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+    const act=document.querySelector('#gs td.act');
+    if(act&&typeof gsScrollIntoView==='function') gsScrollIntoView(act);
+  };
+  visualViewport.addEventListener('resize',kbUpd);
+  visualViewport.addEventListener('scroll',kbUpd);
+}
 window.addEventListener('popstate',e=>{ view=validView((e.state&&e.state.view)||{v:'home'}); saveView(); render(); });
 
 function render(){
@@ -669,6 +760,7 @@ function render(){
   if(typeof syncDpad==='function') syncDpad();
   if(typeof applyFilter==='function') applyFilter();
   if(view.v==='print'&&typeof printInfo==='function') printInfo();
+  if(view.v==='sheet') gsEdges();
 }
 
 function viewHTML(){
@@ -677,6 +769,7 @@ function viewHTML(){
     case 'newclass': return scrNewClass();
     case 'cls': return scrClass();
     case 'week': return scrWeek();
+    case 'sheet': return scrSheet();
     case 'stus': return scrStudents();
     case 'set': return scrSettings();
     case 'print': return scrPrint();
@@ -764,6 +857,7 @@ function scrClass(){
       <div class="bar"><i style="width:${Math.round(d/Math.max(1,reqWeeks(c))*100)}%"></i></div>
       ${skipCount(c)?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(skipCount(c))} أسبوع مظلل (مش بيتحسب)</div>`:''}
     </div>
+    <button class="btn" data-a="sheet" style="margin-bottom:10px">الجدول (إكسل)</button>
     <div class="row" style="margin-bottom:14px">
       <button class="btn ghost sm" data-a="stus">الطلاب (${ar(n)})</button>
       <button class="btn ghost sm" data-a="print">طباعة السجل</button><button class="btn ghost sm" data-a="sum">الملخص</button>
@@ -860,6 +954,186 @@ function scrWeek(){
       <div class="hint" style="margin:10px 2px 0">ده تظليل الأسبوع ${WKNAME[w-1]} بس: العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، وباقي الأسابيع زي ما هي. لو ظلّلتي الأربع أعمدة، الأسبوع كله يبقى مظلل ومش بيتحسب.</div>
     </div>`:'';
   return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${skipBar}${colBar}${body}${statusLine}${colBtn}${panel}${skipBtn}</div>`;
+}
+
+/* ============ screen: spreadsheet grid ============ */
+let gsActive=null;            /* {r,w,k,type} */
+function gsClass(){ return getClass(); }
+function gsMark(c,w,sid,k){ return rowMarks(c,w,sid)[k]; }
+function gsCellText(c,w,sid,k){ return gsMark(c,w,sid,k); }
+function gsExam(c,sid,key){ const e=(c.exams&&c.exams[sid])||{}; return e[key]==null?'':String(e[key]); }
+function gsTermText(c,sid){ const av=studentAvg(c,sid); return av.avgC===null?'':fmtC(av.avgC); }
+function gsTotals(c,sid){
+  const e1=toC(gsExam(c,sid,'e1')), e2=toC(gsExam(c,sid,'e2'));
+  const vals=[e1,e2].filter(v=>v!==null);
+  return {tot:vals.length?vals.reduce((a,b)=>a+b,0):null, avg:vals.length?divRound(vals.reduce((a,b)=>a+b,0),vals.length):null};
+}
+function scrSheet(){
+  const c=gsClass(); if(!c) return scrHome();
+  const list=students(c);
+  const SHORT=['واجب','كراسة','تقييم','مواظبة'];
+  const cols=[`<col style="width:112px">`,`<col style="width:58px">`];
+  for(let w=1;w<=WEEKS;w++) for(let k=0;k<4;k++) cols.push(`<col style="width:52px">`);
+  for(let i=0;i<4;i++) cols.push(`<col style="width:58px">`);
+  const h1=[`<th class="nm" rowspan="2">الاسم</th><th class="tt" rowspan="2">المتوسط</th>`];
+  const h2=[];
+  for(let w=1;w<=WEEKS;w++){
+    const sk=isSkip(c,w);
+    h1.push(`<th colspan="4" class="wk${sk?' sh':''}">${WKNAME[w-1]}<i>${ar(shortDate(weekStart(w)))}</i></th>`);
+    for(let k=0;k<4;k++){
+      const off=shadeCol(c,k,w);
+      h2.push(`<th class="ch${off?' sh':''}" title="${MKLAB[k]} من ${ar(MAXES[k])}">${SHORT[k]}<b>من ${ar(MAXES[k])}</b></th>`);
+    }
+  }
+  ['الأول','الثاني','الإجمالي','المتوسط'].forEach(t=>h1.push(`<th class="tt" rowspan="2">${t}</th>`));
+  const rows=list.map((s,r)=>{
+    const cells=[`<td class="nm" data-r="${r}" data-name="1"><span>${esc(s.name||('طالب '+(r+1)))}</span></td>`,
+                 `<td class="tt" data-term="${r}">${gsTermText(c,s.id)}</td>`];
+    for(let w=1;w<=WEEKS;w++){
+      const sk=isSkip(c,w);
+      for(let k=0;k<4;k++){
+        const off=sk||shadeCol(c,k,w);
+        cells.push(`<td class="c${off?' sh':''}" data-r="${r}" data-w="${w}" data-k="${k}">${esc(ar(gsCellText(c,w,s.id,k)))}</td>`);
+      }
+    }
+    const tot=gsTotals(c,s.id);
+    cells.push(`<td class="c ex" data-r="${r}" data-ex="e1">${esc(ar(gsExam(c,s.id,'e1')))}</td>`);
+    cells.push(`<td class="c ex" data-r="${r}" data-ex="e2">${esc(ar(gsExam(c,s.id,'e2')))}</td>`);
+    cells.push(`<td class="tt" data-tot="${r}">${tot.tot===null?'':fmtC(tot.tot)}</td>`);
+    cells.push(`<td class="tt" data-eavg="${r}">${tot.avg===null?'':fmtC(tot.avg)}</td>`);
+    return `<tr>${cells.join('')}</tr>`;
+  }).join('');
+  const head=`<div class="top">
+      <button class="back" data-a="back" aria-label="رجوع">›</button>
+      <div class="ttl"><b>${esc(c.name)} · الجدول</b><span>${ar(list.length)} طالب · ${ar(WEEKS)} أسبوع</span></div>
+      <button class="act" data-a="week1" aria-label="عرض الأسبوع">▦</button>
+    </div>`;
+  return head+`<div class="sheetwrap" id="sw"><table class="gs" id="gs"><colgroup>${cols.join('')}</colgroup>
+    <thead><tr class="wkrow">${h1.join('')}</tr><tr class="subrow">${h2.join('')}</tr></thead>
+    <tbody>${rows}</tbody></table></div><div class="edgehint" id="edge"></div>
+    <div class="hint" style="margin:8px 14px 0">اضغطي على أي خانة واكتبي الرقم، والكيبورد بيفتح لوحده. إنتر بينزّل للخانة اللي تحت، والأسهم بتتنقل. اسحبي بصباعك يمين وشمال عشان تشوفي باقي الأسابيع — الاسم والمتوسط ثابتين.</div>`;
+}
+function gsEdges(){
+  const sw=document.getElementById('sw'), edge=document.getElementById('edge');
+  if(!sw||!edge) return;
+  const upd=()=>{
+    const max=sw.scrollWidth-sw.clientWidth;
+    const atEnd=Math.abs(sw.scrollLeft)>=max-4;
+    const r=sw.getBoundingClientRect();
+    edge.style.top=r.top+'px'; edge.style.height=r.height+'px';
+    edge.style.opacity=(max>8&&!atEnd)?'1':'0';
+  };
+  let snapT=null;
+  sw.addEventListener('scroll',()=>{
+    upd();
+    /* تثبيت الخانة على حد عمود كامل بعد ما الإصبع يرفع: بيمنع إن عمود يفضل مقطوع على الحرف */
+    clearTimeout(snapT);
+    snapT=setTimeout(()=>{
+      const v=Math.abs(sw.scrollLeft), r=Math.round(v/52)*52, d=r-v;
+      if(Math.abs(d)>2&&Math.abs(d)<20) sw.scrollLeft=-r;
+    },160);
+  },{passive:true});
+  upd();
+}
+function gsFind(r,w,k,ex){
+  if(ex) return document.querySelector(`#gs td[data-r="${r}"][data-ex="${ex}"]`);
+  return document.querySelector(`#gs td[data-r="${r}"][data-w="${w}"][data-k="${k}"]`);
+}
+function gsCloseInput(){
+  if(!gsActive) return;
+  const {r,w,k,ex}=gsActive; gsActive=null;
+  const td=gsFind(r,w,k,ex); if(!td) return;
+  const inp=td.querySelector('input'); if(inp) inp.remove();
+  td.classList.remove('act');
+}
+function gsCommit(){
+  if(!gsActive) return;
+  const A={r:gsActive.r,w:gsActive.w,k:gsActive.k,ex:gsActive.ex};
+  const c=gsClass(), s=students(c)[A.r]; if(!s) return;
+  const td=gsFind(A.r,A.w,A.k,A.ex);
+  const inp=td&&td.querySelector('input');
+  if(!inp) return;
+  let v=String(inp.value||'').trim();
+  if(A.ex){
+    const cc=toC(v);
+    c.exams=c.exams||{}; c.exams[s.id]=c.exams[s.id]||{};
+    c.exams[s.id][A.ex]=cc===null?'':(cc>1500?'15':fmtPlain(cc));
+  } else {
+    const cc=toC(v);
+    const max=MAXES_C[A.k];
+    const out=cc===null?'':(cc>max?String(MAXES[A.k]):fmtPlain(cc));
+    marksOf(c,A.w)[s.id]=marksOf(c,A.w)[s.id]||['','','',''];
+    marksOf(c,A.w)[s.id][A.k]=out;
+  }
+  save();
+  if(td) td.textContent=ar(A.ex?gsExam(c,s.id,A.ex):gsMark(c,A.w,s.id,A.k));
+  const termTd=document.querySelector(`#gs td[data-term="${A.r}"]`);
+  if(termTd) termTd.textContent=gsTermText(c,s.id);
+  const tot=gsTotals(c,s.id);
+  const t1=document.querySelector(`#gs td[data-tot="${A.r}"]`), t2=document.querySelector(`#gs td[data-eavg="${A.r}"]`);
+  if(t1) t1.textContent=tot.tot===null?'':fmtC(tot.tot);
+  if(t2) t2.textContent=tot.avg===null?'':fmtC(tot.avg);
+}
+function fmtPlain(c){                       /* سنتي → نص إدخال (٥ أو ٤.٥) بلا تقريب */
+  const ip=Math.floor(c/100), fp=c%100;
+  if(!fp) return String(ip);
+  return fp%10===0?ip+'.'+(fp/10):ip+'.'+String(fp).padStart(2,'0');
+}
+function gsMoveTo(r,w,k,ex){ setTimeout(()=>{ gsActivate(r,w,k,ex); },0); }
+function gsActivate(r,w,k,ex){
+  const c=gsClass(); if(!c) return;
+  const list=students(c); if(r<0||r>=list.length) return;
+  gsCloseInput();
+  const td=gsFind(r,w,k,ex); if(!td) return;
+  if(td.classList.contains('sh')){ toast('الخانة دي مظللة — مش بتترصد'); return; }
+  td.classList.add('act');
+  gsActive={r,w,k,ex};
+  const inp=document.createElement('input');
+  inp.className='cin'; inp.type='text'; inp.inputMode='numeric'; inp.autocomplete='off';
+  inp.setAttribute('dir','ltr'); inp.value=td.textContent.trim();
+  td.textContent=''; td.appendChild(inp);
+  inp.focus({preventScroll:true});
+  setTimeout(()=>{ if(gsActive&&document.activeElement!==inp&&document.body.contains(inp)){ try{ inp.focus({preventScroll:true}); }catch(e){} } },60);
+  try{ inp.setSelectionRange(0,inp.value.length); }catch(e){}
+  gsScrollIntoView(td);
+  inp.addEventListener('input',()=>{ inp.value=inp.value.replace(/[^\d٠-٩.]/g,''); });
+  const myKey=[r,w,k,ex].join('|');
+  inp.addEventListener('blur',()=>{
+    if(!gsActive) return;
+    if([gsActive.r,gsActive.w,gsActive.k,gsActive.ex].join('|')!==myKey) return;
+    gsCommit(); gsCloseInput();
+  });
+  inp.addEventListener('keydown',ev=>{
+    const key=ev.key;
+    if(key==='Enter'){ ev.preventDefault(); gsCommit(); const nr=r+1; gsCloseInput(); gsMoveTo(nr,w,k,ex); return; }
+    if(key==='Escape'){ ev.preventDefault(); gsCloseInput(); return; }
+    if(key==='ArrowDown'){ ev.preventDefault(); gsCommit(); gsCloseInput(); gsMoveTo(r+1,w,k,ex); return; }
+    if(key==='ArrowUp'){ ev.preventDefault(); gsCommit(); gsCloseInput(); gsMoveTo(r-1,w,k,ex); return; }
+    if(key==='ArrowLeft'||key==='ArrowRight'){
+      ev.preventDefault(); gsCommit(); gsCloseInput();
+      const d=(key==='ArrowLeft')?1:-1;      /* RTL: شمال = العمود اللي بعده */
+      if(ex){ const order=['e1','e2']; const i=order.indexOf(ex)+d; if(order[i]) gsMoveTo(r,w,k,order[i]); return; }
+      let nk=k+d, nw=w;
+      if(nk>3){ nk=0; nw=w+1; } if(nk<0){ nk=3; nw=w-1; }
+      if(nw>=1&&nw<=WEEKS) gsMoveTo(r,nw,nk,null);
+      return;
+    }
+    if(key==='Tab'){ ev.preventDefault(); gsCommit(); gsCloseInput(); let nk=k+1,nw=w; if(nk>3){nk=0;nw=w+1;} if(nw<=WEEKS) gsMoveTo(r,nw,nk,null); return; }
+  });
+}
+function gsScrollIntoView(td){
+  const sw=document.getElementById('sw'); if(!sw||!td) return;
+  const t=td.getBoundingClientRect(), s=sw.getBoundingClientRect();
+  const kb=window.__kbInset||0;
+  const bottomLimit=s.bottom-kb-8;
+  if(t.bottom>bottomLimit) sw.scrollTop+=(t.bottom-bottomLimit);
+  else if(t.top<s.top+70) sw.scrollTop-=(s.top+70-t.top);
+  if(t.left<s.left+4) sw.scrollLeft-=(s.left+4-t.left);
+  else if(t.right>s.right-4) sw.scrollLeft+=(t.right-s.right+4);
+  /* شبكة أمان: لو الحساب فوق مش مظبوط على جهاز معيّن، نرجّع للسلوك الافتراضي */
+  const t2=td.getBoundingClientRect();
+  const outside=(t2.top<(s.top+64))||(t2.bottom>bottomLimit)||(t2.left<s.left)||(t2.right>s.right);
+  if(outside){ try{ td.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){} }
 }
 
 /* ============ screen: students ============ */
@@ -1280,6 +1554,12 @@ document.addEventListener('contextmenu',e=>{
 /* ============ interactions ============ */
 const appEl=document.getElementById('app');
 appEl.addEventListener('click',e=>{
+  const gtd=e.target.closest&&e.target.closest('#gs td.c');
+  if(gtd&&gtd.dataset.r!=null){
+    if(gtd.dataset.ex) gsActivate(+gtd.dataset.r,null,null,gtd.dataset.ex);
+    else gsActivate(+gtd.dataset.r,+gtd.dataset.w,+gtd.dataset.k,null);
+    return;
+  }
   const el=e.target.closest('[data-a]'); if(!el) return;
   const a=el.dataset.a, c=getClass(el.dataset.c);
   if(a==='back'){ back(); return; }
@@ -1294,6 +1574,8 @@ appEl.addEventListener('click',e=>{
   if(a==='set'){ go({v:'set',c:view.c||db.active}); return; }
   if(a==='globals'){ go({v:'set',c:null}); return; }
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
+  if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
+  if(a==='week1'){ go({v:'week',c:view.c||db.active,w:1}); return; }
   if(a==='print'){ go({v:'print',c:view.c||db.active}); return; }
   if(a==='sum'){ go({v:'sum',c:view.c||db.active}); return; }
   if(a==='week'){
