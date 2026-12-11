@@ -467,6 +467,7 @@ function viewHTML(){
     case 'stus': return scrStudents();
     case 'set': return scrSettings();
     case 'print': return scrPrint();
+    case 'sum': return scrSummary();
     default: return scrHome();
   }
 }
@@ -691,29 +692,25 @@ function scrPrint(){
 /* ============ screen: term summary ============ */
 function scrSummary(){
   const c=getClass(); if(!c) return scrHome();
+  const F=[['term','متوسط الترم','/ ٢٥'],['e1','الاختبار الأول','/ ١٥'],['e2','الاختبار الثاني','/ ١٥'],['avg','متوسط الاختبارين','/ ١٥'],['tot','الإجمالي','/ ٣٠']];
   const rows=c.students.map((s,i)=>{
     const ex=(c.exams&&c.exams[s.id])||{};
     const ab=absentCount(c,s.id);
-    const avg=studentAvg(c,s.id);
-    return `<div class="stu">
-      <div class="nm"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span></div>
-      <div class="mk">
-        <input class="sm" data-x="e1" data-s="${s.id}" value="${esc(ex.e1||'')}" inputmode="numeric" maxlength="4" placeholder="—">
-        <input class="sm" data-x="e2" data-s="${s.id}" value="${esc(ex.e2||'')}" inputmode="numeric" maxlength="4" placeholder="—">
-        <input class="sm" data-x="avg" data-s="${s.id}" value="${esc(ex.avg||'')}" inputmode="numeric" maxlength="4" placeholder="${avg.n?fmtN(avg.avg):'—'}">
-      </div>
-      <div class="tot" style="background:#fff;border-right:0;border-left:1px solid #eef3f5;font-size:13px">${ab.total?ar(ab.total):'—'}</div>
-    </div>`;
+    const av=studentAvg(c,s.id);
+    const sug={term:av.n===WEEKS?fmtN(av.avg):'', e1:'', e2:'',
+      avg:(num(ex.e1)!==null&&num(ex.e2)!==null)?fmtN((num(ex.e1)+num(ex.e2))/2):'',
+      tot:(num(ex.e1)!==null&&num(ex.e2)!==null)?fmtN(num(ex.e1)+num(ex.e2)):''};
+    const flds=F.map(f=>`<label><input class="mk ${filled(ex[f[0]])?'':'empty'}" data-x="${f[0]}" data-s="${s.id}" inputmode="numeric" maxlength="4" value="${esc(ex[f[0]]||'')}" placeholder="${sug[f[0]]||'—'}" autocomplete="off"><i>${f[1]}</i></label>`).join('');
+    return `<div class="stu mkrow">
+      <div class="mkhead"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
+        <span class="tot" style="min-width:52px;font-size:12px">${ab.total?ar(ab.total)+' غ':'—'}</span></div>
+      <div class="mkfields" style="grid-template-columns:repeat(5,1fr);display:grid">${flds}</div></div>`;
   }).join('');
-  return topBar('ملخص الترم','الاختبارات والمتوسط لكل طالب',{})+`<div class="wrap">
-    <div class="list">
-      <div class="hdr-row"><div class="nm">الأسماء</div>
-        <div class="mk"><b>الأول<i>/ ١٠</i></b><b>الثاني<i>/ ١٠</i></b><b>المتوسط<i>/ ١٥</i></b></div>
-        <b style="width:52px;display:grid;place-items:center;font-size:10px;line-height:1.15">أيام<br>الغياب</b>
-      </div>
-      ${rows||'<div style="padding:16px;text-align:center;color:var(--ink2)">لا يوجد طلاب</div>'}
-    </div>
-    <div class="hint" style="margin:10px 4px">خانة المتوسط تظهر فيها القيمة المقترحة باهتة؛ اضغطي عليها لتثبيتها. الأرقام اللي تكتبيها هي اللي تُطبع.</div>
+  return topBar('ملخص الترم','الخانات تُكتب، والقيمة الباهتة اقتراح فقط',{})+`<div class="wrap">
+    <div class="mkhdr"><div class="mkfields" style="grid-template-columns:repeat(5,1fr);display:grid">
+      ${F.map(f=>`<div class="colh"><b>${f[1]} ${f[2]}</b></div>`).join('')}</div></div>
+    <div class="list" style="background:transparent;border:0;box-shadow:none">${rows||'<div style="padding:16px;text-align:center;color:var(--ink2)">لا يوجد طلاب</div>'}</div>
+    <div class="hint" style="margin:12px 4px">ما يُكتب هنا هو ما يُطبع. القيم الباهتة اقتراحات حسابية من الأسابيع والاختبارين، وتُثبَّت بالضغط على الخانة. أيام الغياب تُحسب من الحضور.</div>
   </div>`;
 }
 
@@ -815,7 +812,7 @@ function sheetAtt(c,a,b,from){
 function sheetGrade(c,a,b,from){
   const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
   const last=(b===18);
-  const ncols=ws.length*5+(last?5:0);
+  const ncols=ws.length*5+(last?6:0);
   const pct=(100-3-16)/ncols;
   let h1='', h2='';
   ws.forEach(w=>{
@@ -823,8 +820,8 @@ function sheetGrade(c,a,b,from){
     h2+=MKLAB.map((l,i)=>`<th>${l}<br><span>${ar(MAXES[i])}</span></th>`).join('')+`<th>المجموع<br><span>٢٥</span></th>`;
   });
   if(last){
-    h1+=`<th class="wk" colspan="2">الاختبارات</th><th class="wk" rowspan="1">المتوسط</th><th class="wk">الإجمالي</th><th class="wk">أيام الغياب</th>`;
-    h2+=`<th>الأول<br><span>١٠</span></th><th>الثاني<br><span>١٠</span></th><th>المتوسط<br><span>١٥</span></th><th>الإجمالي<br><span>٣٠</span></th><th>أيام الغياب</th>`;
+    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="2">الاختبارات</th><th class="wk">المتوسط</th><th class="wk">الإجمالي</th><th class="wk">أيام الغياب</th>`;
+    h2+=`<th><span>٢٥</span></th><th>الأول<br><span>١٥</span></th><th>الثاني<br><span>١٥</span></th><th><span>١٥</span></th><th><span>٣٠</span></th><th><span>٤٠</span></th>`;
   }
   let rows='';
   for(let i=0;i<25;i++){
@@ -839,7 +836,7 @@ function sheetGrade(c,a,b,from){
     if(last){
       const ex=s?((c.exams||{})[s.id]||{}):{};
       const ab=s?absentCount(c,s.id):{total:0};
-      cells+=`<td>${esc(ex.e1||'')}</td><td>${esc(ex.e2||'')}</td><td>${esc(ex.avg||'')}</td><td>${esc(ex.tot||'')}</td><td>${ab.total?ar(ab.total):''}</td>`;
+      cells+=`<td>${esc(ex.term||'')}</td><td>${esc(ex.e1||'')}</td><td>${esc(ex.e2||'')}</td><td>${esc(ex.avg||'')}</td><td>${esc(ex.tot||'')}</td><td>${ab.total?ar(ab.total):''}</td>`;
     }
     rows+=`<tr><td class="mc">${ar(from+i)}</td><td class="nc">${s?esc(s.name):''}</td>${cells}</tr>`;
   }
