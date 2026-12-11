@@ -257,7 +257,7 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 
 /* --- column header + density --- */
 .mkhdr{position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:6;background:#eef2f4;padding:0 0 4px}
-.mkhdr .mkfields{background:var(--teal);border-radius:12px;padding:7px 10px 6px;box-shadow:0 2px 8px rgba(13,74,92,.16)}
+.mkhdr .mkfields{display:flex;gap:6px;background:var(--teal);border-radius:12px;padding:7px 10px 6px;box-shadow:0 2px 8px rgba(13,74,92,.16)}
 .mkhdr .colh{flex:1;min-width:0;text-align:center;color:#fff}
 .mkhdr .colh b{display:block;font-size:10px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden}
 .mkhdr .colh span{display:block;font-size:13px;font-weight:800;margin-top:1px;color:#ffe9b0}
@@ -305,9 +305,9 @@ table.alt td.ab{color:#a32020;font-weight:700}
 <div id="printRoot"></div>
 <div class="dpad" id="dpad" hidden>
   <button class="u" data-d="u" aria-label="أعلى">▲</button>
-  <button class="l" data-d="r" aria-label="يمين">◀</button>
+  <button class="l" data-d="l" aria-label="يسار">◀</button>
   <button class="d" data-d="d" aria-label="أسفل">▼</button>
-  <button class="r" data-d="l" aria-label="يسار">▶</button>
+  <button class="r" data-d="r" aria-label="يمين">▶</button>
 </div>
 <script>
 'use strict';
