@@ -307,6 +307,9 @@ table.alt td.ab{color:#a32020;font-weight:700}
 .stu .mkfields.sumf label{min-width:0}
 .stu .mkfields.sumf input{width:100%;height:40px}
 .stu .mkfields.sumf i{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;min-height:2.6em;font-size:8.6px;display:block}
+
+.stu .mkfields.sumf .calc{width:100%;height:40px;border-radius:10px;border:1px dashed #dbe4e8;background:#f6f9fa;display:grid;place-items:center;font-size:15px;font-weight:800;color:#0d4a5c}
+.stu .mkfields.sumf .calc.empty{color:#c3d0d5;background:#fafcfd}
 </style>
 </head>
 <body>
@@ -406,6 +409,16 @@ function rowTotal(c,w,sid){
   });
   return {sum:Math.round(sum*100)/100, ok:ok&&any, over, any};
 }
+function summaryFor(c,sid){
+  const av=studentAvg(c,sid);
+  const ex=(c.exams&&c.exams[sid])||{};
+  const n1=num(ex.e1), n2=num(ex.e2);
+  const vals=[n1,n2].filter(v=>v!==null);
+  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  const tot=vals.length?vals.reduce((a,b)=>a+b,0):null;
+  return {term:av.n?av.avg:null, weeks:av.n, e1:ex.e1||'', e2:ex.e2||'',
+          avg:avg===null?null:Math.round(avg*100)/100, tot:tot===null?null:Math.round(tot*100)/100};
+}
 function colSums(c,w){
   const out=[{sum:0,n:0},{sum:0,n:0},{sum:0,n:0},{sum:0,n:0}];
   students(c).forEach(s=>{
@@ -444,6 +457,7 @@ function studentAvg(c,sid){
   return {avg:n?Math.round(sum/n*100)/100:null, n};
 }
 const fmtN=v=>v==null?'':(Number.isInteger(v)?ar(v):ar(v.toFixed(2)));
+const fmtA=v=>v==null?'':(Number.isInteger(v)?ar(v):ar(v.toFixed(1)));
 
 /* ============ navigation ============ */
 let view={v:'home'};
@@ -700,21 +714,22 @@ function scrSummary(){
   const c=getClass(); if(!c) return scrHome();
   const F=[['term','متوسط الترم','/ ٢٥'],['e1','الاختبار الأول','/ ١٥'],['e2','الاختبار الثاني','/ ١٥'],['avg','متوسط الاختبارين','/ ١٥'],['tot','الإجمالي','/ ٣٠']];
   const rows=c.students.map((s,i)=>{
-    const ex=(c.exams&&c.exams[s.id])||{};
+    const sm=summaryFor(c,s.id);
     const ab=absentCount(c,s.id);
-    const av=studentAvg(c,s.id);
-    const sug={term:av.n===WEEKS?fmtN(av.avg):'', e1:'', e2:'',
-      avg:(num(ex.e1)!==null&&num(ex.e2)!==null)?fmtN((num(ex.e1)+num(ex.e2))/2):'',
-      tot:(num(ex.e1)!==null&&num(ex.e2)!==null)?fmtN(num(ex.e1)+num(ex.e2)):''};
-    const flds=F.map(f=>`<label><input class="mk ${filled(ex[f[0]])?'':'empty'}" data-x="${f[0]}" data-s="${s.id}" inputmode="numeric" maxlength="4" value="${esc(ex[f[0]]||'')}" placeholder="${sug[f[0]]||'—'}" autocomplete="off"><i>${f[1]}</i></label>`).join('');
+    const cell=(k)=>{
+      if(k==='e1'||k==='e2') return `<input class="mk ${filled(sm[k])?'':'empty'}" data-x="${k}" data-s="${s.id}" inputmode="numeric" maxlength="4" value="${esc(sm[k])}" autocomplete="off">`;
+      const v=k==='term'?sm.term:(k==='avg'?sm.avg:sm.tot);
+      return `<div class="calc ${v===null?'empty':''}" data-calc="${k}" data-s="${s.id}">${v===null?'':fmtA(v)}</div>`;
+    };
+    const flds=F.map(f=>`<label>${cell(f[0])}<i>${f[1]}</i></label>`).join('');
     return `<div class="stu mkrow">
       <div class="mkhead"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
         <span class="tot" style="min-width:52px;font-size:12px">${ab.total?ar(ab.total)+' غ':'—'}</span></div>
       <div class="mkfields sumf">${flds}</div></div>`;
   }).join('');
-  return topBar('ملخص الترم','الخانات تُكتب، والقيمة الباهتة اقتراح فقط',{})+`<div class="wrap mkpad">
+  return topBar('ملخص الترم','متوسط الترم والاختبارات تُحسب من الأسابيع والدرجات',{})+`<div class="wrap mkpad">
     <div class="list" style="background:transparent;border:0;box-shadow:none">${rows||'<div style="padding:16px;text-align:center;color:var(--ink2)">لا يوجد طلاب</div>'}</div>
-    <div class="hint" style="margin:12px 4px">المكتوب هنا هو ما يُطبع. الباهت اقتراح، ويُثبَّت بالضغط على الخانة.</div>
+    <div class="hint" style="margin:12px 4px">متوسط الترم = متوسط مجاميع الأسابيع المسجّلة. الإجمالي = الاختبار الأول + الثاني. الخانتان الرماديتان تُكتبان.</div>
   </div>`;
 }
 
@@ -838,9 +853,9 @@ function sheetGrade(c,a,b,from){
       cells+=`<td>${t.ok?fmtN(t.sum):''}</td>`;
     });
     if(last){
-      const ex=s?((c.exams||{})[s.id]||{}):{};
+      const sm=s?summaryFor(c,s.id):{term:null,e1:'',e2:'',avg:null,tot:null};
       const ab=s?absentCount(c,s.id):{total:0};
-      cells+=`<td>${esc(ex.term||'')}</td><td>${esc(ex.e1||'')}</td><td>${esc(ex.e2||'')}</td><td>${esc(ex.avg||'')}</td><td>${esc(ex.tot||'')}</td><td>${ab.total?ar(ab.total):''}</td>`;
+      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${esc(sm.e1)}</td><td>${esc(sm.e2)}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${sm.tot===null?'':fmtA(sm.tot)}</td><td>${ab.total?ar(ab.total):''}</td>`;
     }
     rows+=`<tr><td class="mc">${ar(from+i)}</td><td class="nc">${s?esc(s.name):''}</td>${cells}</tr>`;
   }
@@ -1099,6 +1114,12 @@ appEl.addEventListener('input',e=>{
     const sid=t.dataset.s, key=t.dataset.x;
     c.exams[sid]=c.exams[sid]||{};
     c.exams[sid][key]=t.value.trim();
+    t.classList.toggle('empty',!filled(t.value));
+    const sm=summaryFor(c,sid);
+    [['avg',sm.avg],['tot',sm.tot]].forEach(([k,v])=>{
+      const el2=document.querySelector('[data-calc="'+k+'"][data-s="'+sid+'"]');
+      if(el2){ el2.textContent=v===null?'':fmtA(v); el2.classList.toggle('empty',v===null); }
+    });
     save(); return;
   }
   if(t.matches('.ed input.nm')&&c){
