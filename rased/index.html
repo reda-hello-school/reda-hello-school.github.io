@@ -181,6 +181,13 @@ table.gs thead tr.wkrow th.wk.sh{background:#6b3fa0}
 table.gs td.act{box-shadow:inset 0 0 0 2.5px #0d4a5c;background:#fff;position:relative;z-index:5}
 table.gs td.c input.cin::selection{background:#cfe3ea;color:#12232b}
 table.gs td.c input.cin{caret-color:#0d4a5c}
+table.gs td.c.flash-ok{animation:gsok .42s ease-out}
+table.gs td.c.flash-bad{animation:gsbad .42s ease-in-out}
+@keyframes gsok{0%{background:#cdeed9}70%{background:#e6f7ec}100%{background:#fff}}
+@keyframes gsbad{0%,100%{background:#fff}40%{background:#f8d7d7}}
+.gstools{position:fixed;inset-inline-start:14px;z-index:60;display:flex;gap:8px}
+.gstools button{background:#6b3fa0;color:#fff;border:0;border-radius:12px;height:44px;padding:0 18px;
+  font:800 13.5px/1 inherit;font-family:inherit;box-shadow:0 4px 14px rgba(107,63,160,.35)}
 table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;text-align:center;
   padding:0;margin:0;outline:none;direction:ltr;unicode-bidi:plaintext;transform:none;writing-mode:horizontal-tb;
   font-family:inherit;font-size:16px;font-weight:700;line-height:46px;color:#12232b}
@@ -435,7 +442,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v22';
+const BUILD='v23';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -696,6 +703,7 @@ function validView(v){
   if(!v||!v.v||v.v==='home') return {v:'home'};
   const c=v.c?db.classes.filter(x=>x.id===v.c)[0]:null;
   if(v.v==='set') return c?{v:'set',c:c.id}:{v:'set'};
+  if(v.v==='newclass') return {v:'newclass'};
   if(!c) return {v:'home'};
   if(v.v==='week'){
     const w=Math.min(Math.max(1,parseInt(v.w,10)||1),WEEKS);
@@ -760,6 +768,7 @@ function render(){
   if(typeof syncDpad==='function') syncDpad();
   if(typeof applyFilter==='function') applyFilter();
   if(view.v==='print'&&typeof printInfo==='function') printInfo();
+  if(typeof gsToolsRemove==='function'&&view.v!=='sheet') gsToolsRemove();
   if(view.v==='sheet') gsEdges();
 }
 
@@ -992,7 +1001,7 @@ function scrSheet(){
     for(let w=1;w<=WEEKS;w++){
       const sk=isSkip(c,w);
       for(let k=0;k<4;k++){
-        const off=sk||shadeCol(c,k,w);
+        const off=sk||shadeCol(c,k,w)||isCellSkip(c,w,s.id,k);
         cells.push(`<td class="c${off?' sh':''}" data-r="${r}" data-w="${w}" data-k="${k}">${esc(ar(gsCellText(c,w,s.id,k)))}</td>`);
       }
     }
@@ -1042,28 +1051,42 @@ function gsFind(r,w,k,ex){
 function gsCloseInput(){
   if(!gsActive) return;
   const {r,w,k,ex}=gsActive; gsActive=null;
+  gsToolsRemove();
   const td=gsFind(r,w,k,ex); if(!td) return;
   const inp=td.querySelector('input'); if(inp) inp.remove();
   td.classList.remove('act');
+  const c=gsClass(), s=c&&students(c)[r];
+  if(s) td.textContent=ar(ex?gsExam(c,s.id,ex):gsMark(c,w,s.id,k));
+}
+function gsFlash(td,kind){
+  if(!td) return;
+  const cl=kind==='ok'?'flash-ok':'flash-bad';
+  td.classList.remove('flash-ok','flash-bad');
+  void td.offsetWidth;
+  td.classList.add(cl);
+  setTimeout(()=>td.classList.remove(cl),420);
 }
 function gsCommit(){
-  if(!gsActive) return;
+  if(!gsActive) return true;
   const A={r:gsActive.r,w:gsActive.w,k:gsActive.k,ex:gsActive.ex};
-  const c=gsClass(), s=students(c)[A.r]; if(!s) return;
   const td=gsFind(A.r,A.w,A.k,A.ex);
   const inp=td&&td.querySelector('input');
-  if(!inp) return;
-  let v=String(inp.value||'').trim();
+  if(!inp) return true;
+  const v=String(inp.value||'').trim();
+  const c=gsClass(); const s=students(c)[A.r]; if(!s) return true;
+  const maxC=A.ex?1500:MAXES_C[A.k];
+  const cc=toC(v);
+  if(v!==''&&(cc===null||cc>maxC)){
+    gsFlash(td,'bad');
+    toast(cc===null?('مش رقم صح — اكتب من ٠ لـ '+ar(Math.round(maxC/100))):('الحد '+ar(Math.round(maxC/100))));
+    return false;
+  }
   if(A.ex){
-    const cc=toC(v);
     c.exams=c.exams||{}; c.exams[s.id]=c.exams[s.id]||{};
-    c.exams[s.id][A.ex]=cc===null?'':(cc>1500?'15':fmtPlain(cc));
+    c.exams[s.id][A.ex]=cc===null?'':fmtPlain(cc);
   } else {
-    const cc=toC(v);
-    const max=MAXES_C[A.k];
-    const out=cc===null?'':(cc>max?String(MAXES[A.k]):fmtPlain(cc));
     marksOf(c,A.w)[s.id]=marksOf(c,A.w)[s.id]||['','','',''];
-    marksOf(c,A.w)[s.id][A.k]=out;
+    marksOf(c,A.w)[s.id][A.k]=cc===null?'':fmtPlain(cc);
   }
   save();
   if(td) td.textContent=ar(A.ex?gsExam(c,s.id,A.ex):gsMark(c,A.w,s.id,A.k));
@@ -1073,6 +1096,8 @@ function gsCommit(){
   const t1=document.querySelector(`#gs td[data-tot="${A.r}"]`), t2=document.querySelector(`#gs td[data-eavg="${A.r}"]`);
   if(t1) t1.textContent=tot.tot===null?'':fmtC(tot.tot);
   if(t2) t2.textContent=tot.avg===null?'':fmtC(tot.avg);
+  gsFlash(td,'ok');
+  return true;
 }
 function fmtPlain(c){                       /* سنتي → نص إدخال (٥ أو ٤.٥) بلا تقريب */
   const ip=Math.floor(c/100), fp=c%100;
@@ -1105,6 +1130,37 @@ function gsStep(r,col,dr,dc){
   while(nr>=0&&nr<n){ if(gsEditable(nr,col)) return {r:nr,col:col}; nr+=dr; }
   return null;
 }
+function gsToolsRemove(){ const el=document.getElementById('gsTools'); if(el) el.remove(); }
+function gsToolsPos(){
+  const el=document.getElementById('gsTools'); if(!el) return;
+  el.style.bottom=(12+(window.__kbInset||0))+'px';
+}
+function gsToolsShow(r,w,k,ex){
+  gsToolsRemove();
+  const bar=document.createElement('div');
+  bar.id='gsTools';
+  bar.className='gstools';
+  const b=document.createElement('button');
+  b.type='button';
+  b.textContent='تظليل الخانة';
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); });
+  b.addEventListener('click',e=>{
+    e.preventDefault();
+    const c=gsClass(); const s=students(c)[r]; if(!c||!s||ex) return;
+    c.skipCells=c.skipCells||{};
+    c.skipCells[w]=c.skipCells[w]||{};
+    c.skipCells[w][s.id]=c.skipCells[w][s.id]||[0,0,0,0];
+    const on=!c.skipCells[w][s.id][k];
+    c.skipCells[w][s.id][k]=on?1:0;
+    save();
+    gsCloseInput();
+    render();
+    toast(on?'الخانة مظللة: مش بتتحسب ومش ناقصة':'الخانة رجعت للرصد');
+  });
+  bar.appendChild(b);
+  document.body.appendChild(bar);
+  gsToolsPos();
+}
 function gsMoveTo(r,w,k,ex){ setTimeout(()=>{ gsActivate(r,w,k,ex); },0); }
 function gsActivate(r,w,k,ex){
   const c=gsClass(); if(!c) return;
@@ -1123,6 +1179,7 @@ function gsActivate(r,w,k,ex){
   try{ inp.setSelectionRange(0,inp.value.length); }catch(e){}
   gsScrollIntoView(td);
   inp.addEventListener('input',()=>{ inp.value=inp.value.replace(/[^\d٠-٩.]/g,''); });
+  if(!ex) gsToolsShow(r,w,k,ex);
   const myKey=[r,w,k,ex].join('|');
   inp.addEventListener('blur',()=>{
     if(!gsActive) return;
@@ -1133,16 +1190,17 @@ function gsActivate(r,w,k,ex){
     const key=ev.key;
     const cur={w:w,k:k,ex:ex||null};
     const goTo=t=>{ if(t) gsMoveTo(t.r,t.col.w,t.col.k,t.col.ex); else gsMoveTo(r,w,k,ex); };
-    if(key==='Enter'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
+    const commitOk=()=>gsCommit();
+    if(key==='Enter'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
     if(key==='Escape'){ ev.preventDefault(); gsCloseInput(); return; }
-    if(key==='ArrowDown'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
-    if(key==='ArrowUp'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,-1,0)); return; }
+    if(key==='ArrowDown'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
+    if(key==='ArrowUp'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,-1,0)); return; }
     if(key==='ArrowLeft'||key==='ArrowRight'){
-      ev.preventDefault(); gsCommit(); gsCloseInput();
+      ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput();
       goTo(gsStep(r,cur,0,(key==='ArrowLeft')?1:-1));   /* RTL: شمال = العمود اللي بعده */
       return;
     }
-    if(key==='Tab'){ ev.preventDefault(); gsCommit(); gsCloseInput(); goTo(gsStep(r,cur,0,ev.shiftKey?-1:1)); return; }
+    if(key==='Tab'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,0,ev.shiftKey?-1:1)); return; }
   });
 }
 function gsScrollIntoView(td){
