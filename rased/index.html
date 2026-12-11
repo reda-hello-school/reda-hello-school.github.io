@@ -310,6 +310,15 @@ table.alt td.ab{color:#a32020;font-weight:700}
 
 .stu .mkfields.sumf .calc{width:100%;height:40px;border-radius:10px;border:1px dashed #dbe4e8;background:#f6f9fa;display:grid;place-items:center;font-size:15px;font-weight:800;color:#0d4a5c}
 .stu .mkfields.sumf .calc.empty{color:#c3d0d5;background:#fafcfd}
+
+.abchip{width:26px;height:26px;border-radius:8px;border:1px solid #e4ebee;background:#fff;color:#c3d0d5;font-size:11.5px;font-weight:800;display:grid;place-items:center;flex:0 0 auto}
+.abchip.on{background:var(--danger-soft);border-color:#f0cccc;color:var(--danger)}
+.revrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;border-top:1px solid #eef3f5;font-size:14px;font-weight:700;text-align:right}
+.revrow:first-child{border-top:0}
+.revrow .tiny{font-weight:400;color:var(--ink2)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:26px;background:rgba(18,35,43,.94);color:#fff;
+  padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.18s;z-index:80;pointer-events:none;max-width:88%}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -409,6 +418,19 @@ function rowTotal(c,w,sid){
   });
   return {sum:Math.round(sum*100)/100, ok:ok&&any, over, any};
 }
+function missingCells(c){
+  let miss=0;
+  for(let w=1;w<=WEEKS;w++){
+    students(c).forEach(s=>{ rowMarks(c,w,s.id).forEach(v=>{ if(!filled(v)) miss++; }); });
+  }
+  return miss;
+}
+function toast(msg){
+  let el=document.getElementById('toast');
+  if(!el){ el=document.createElement('div'); el.id='toast'; document.body.appendChild(el); }
+  el.textContent=msg; el.className='on';
+  clearTimeout(el._t); el._t=setTimeout(()=>{ el.className=''; },1600);
+}
 function summaryFor(c,sid){
   const av=studentAvg(c,sid);
   const ex=(c.exams&&c.exams[sid])||{};
@@ -488,6 +510,7 @@ function viewHTML(){
     case 'set': return scrSettings();
     case 'print': return scrPrint();
     case 'sum': return scrSummary();
+    case 'review': return scrReview();
     default: return scrHome();
   }
 }
@@ -550,7 +573,7 @@ function scrNewClass(){
 /* ============ screen: class ============ */
 function scrClass(){
   const c=getClass(); if(!c) return scrHome();
-  const d=doneWeeks(c), n=c.students.length;
+  const d=doneWeeks(c), n=c.students.length, miss=missingCells(c);
   const weeks=[];
   for(let w=1;w<=WEEKS;w++){
     const cls=weekDone(c,w)?'done':(weekTouched(c,w)?'part':'');
@@ -573,6 +596,12 @@ function scrClass(){
     </div>
     <h2 class="sec">الأسابيع</h2>
     <div class="wgrid">${weeks.join('')}</div>
+    <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:10px">
+      <div style="flex:1;font-size:13.5px;font-weight:700;color:${miss===0?'var(--ok)':'var(--warn)'}">
+        ${miss===0?'الفصل مكتمل ✓':'ناقص '+ar(miss)+' خانة'}
+      </div>
+      <button class="btn ghost sm" data-a="review">مراجعة قبل الطباعة</button>
+    </div>
   </div>`;
 }
 
@@ -614,6 +643,7 @@ function scrWeek(){
       }).join('');
       return `<div class="stu mkrow ${t.ok?'':'pend'}" data-row="${s.id}" data-name="${esc(s.name)}">
         <div class="mkhead" data-a="focusrow" data-s="${s.id}"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
+          <button class="abchip ${(attOf(c,w)[s.id]||[]).some(v=>v===1)?'on':''}" data-a="abtoggle" data-s="${s.id}" aria-label="غياب">غ</button>
           <span class="tot ${t.ok?'':'pend'}" data-tot="${s.id}">${t.ok?fmtN(t.sum):'—'}</span></div>
         <div class="mkfields">${flds}</div></div>`;
     }).join('');
@@ -686,6 +716,45 @@ function scrSettings(){
   </div>`;
 }
 
+/* ============ screen: review ============ */
+function scrReview(){
+  const c=getClass(); if(!c) return scrHome();
+  let empty=0, letter=0, over=0, miss=0;
+  const perWeek=[];
+  for(let w=1;w<=WEEKS;w++){
+    let wm=0, wl=0, wo=0;
+    c.students.forEach(s=>{
+      rowMarks(c,w,s.id).forEach((v,i)=>{
+        if(!filled(v)){ wm++; return; }
+        const n=num(v);
+        if(n===null) wl++; else if(n>MAXES[i]) wo++;
+      });
+    });
+    empty+=wm; letter+=wl; over+=wo; miss+=wm;
+    perWeek.push({w,wm,wl,wo});
+  }
+  const stuShort=c.students.filter(s=>studentAvg(c,s.id).n<WEEKS).length;
+  const allGood=(empty===0&&letter===0&&over===0);
+  const wkRows=perWeek.filter(x=>x.wm||x.wl||x.wo).map(x=>`<button class="revrow" data-a="week" data-w="${x.w}">
+      <span>الأسبوع ${WKNAME[x.w-1]}</span>
+      <span class="tiny">${x.wm?ar(x.wm)+' فاضية':''}${x.wl?(x.wm?' · ':'')+ar(x.wl)+' حروف':''}${x.wo?(x.wm||x.wl?' · ':'')+ar(x.wo)+' أكبر من الحد':''}</span>
+    </button>`).join('');
+  return topBar('مراجعة قبل الطباعة',c.name||'',{})+`<div class="wrap">
+    <div class="card" style="border-color:${allGood?'#bfe0cc':'#efd9b6'};background:${allGood?'var(--ok-soft)':'var(--warn-soft)'}">
+      <div style="font-size:17px;font-weight:800;color:${allGood?'var(--ok)':'var(--warn)'};margin-bottom:6px">
+        ${allGood?'الفصل مكتمل، جاهز للطباعة':'لسه فيه خانات ناقصة'}
+      </div>
+      <div class="muted" style="font-size:13px;line-height:1.9">
+        ${ar(c.students.length)} طالب · ${ar(doneWeeks(c))} من ${ar(WEEKS)} أسبوع مكتمل<br>
+        ${ar(empty)} خانة فاضية · ${ar(letter)} خانة فيها حروف · ${ar(over)} خانة أكبر من الحد<br>
+        ${ar(stuShort)} طالب عندهم أسابيع ناقصة
+      </div>
+    </div>
+    ${wkRows?`<h2 class="sec">الأسابيع الناقصة</h2><div class="card tight" style="padding:0">${wkRows}</div>`:'<div class="hint" style="margin:8px 4px">كل الأسابيع مكتملة.</div>'}
+    <div class="hint" style="margin:14px 4px">الخانة الفاضية أو اللي فيها حرف تُترك من المتوسط، والأسبوع اللي فيه خانة ناقصة مالهوش مجموع.</div>
+  </div>`;
+}
+
 /* ============ screen: print ============ */
 function scrPrint(){
   const c=getClass(); if(!c) return scrHome();
@@ -705,6 +774,7 @@ function scrPrint(){
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pEmpty"> أوراق الطلاب من ٢٦ إلى ٥٠ (فارغة عندك)</label>
     </div>
     <button class="btn wide" data-a="doprint">معاينة وطباعة</button>
+    <button class="btn ghost wide" data-a="review" style="margin-top:10px">مراجعة الخانات قبل الطباعة</button>
     <div class="hint" style="margin:10px 4px">عند الطباعة اختاري حجم الورق A4 واتجاه أفقي.</div>
   </div>`;
 }
@@ -1002,6 +1072,14 @@ appEl.addEventListener('click',e=>{
     save(); render(); return;
   }
   if(a==='qclear'){ q=''; render(); return; }
+  if(a==='review'){ go({v:'review',c:view.c||db.active}); return; }
+  if(a==='abtoggle'){
+    const sid=el.dataset.s, w=view.w;
+    const row=attOf(c,w)[sid]||[];
+    const absent=row.some(v=>v===1);
+    attOf(c,w)[sid]=Array(weekDays(w)).fill(absent?0:1);
+    save(); render(); return;
+  }
   if(a==='focusrow'){
     const row=el.closest('.stu');
     if(!row) return;
@@ -1094,6 +1172,14 @@ appEl.addEventListener('input',e=>{
   if(t.id==='q'){ q=t.value; applyFilter(); return; }
   if(t.matches('input[data-k]')&&c){
     const sid=t.dataset.s, k=+t.dataset.k, w=view.w;
+    const raw=num(t.value);
+    if(raw!==null&&raw>MAXES[k]){
+      const keep=(marksOf(c,w)[sid]||[])[k];
+      t.value=filled(keep)?String(keep):'';
+      toast('أقصى قيمة في هذه الخانة '+ar(MAXES[k]));
+      return;
+    }
+    t.dataset.prev=t.value;
     const m=marksOf(c,w)[sid]||['','','',''];
     m[k]=t.value.trim(); marksOf(c,w)[sid]=m;
     const v=t.value.trim(), n=num(v);
