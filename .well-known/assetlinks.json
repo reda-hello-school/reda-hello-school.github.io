@@ -22,5 +22,29 @@
         "D7:FF:88:34:F9:85:FD:BC:32:A1:73:02:44:C6:22:CA:F7:BD:1E:88:C7:36:7B:26:37:D8:31:15:F5:1C:A0:48"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.reda.rased",
+      "sha256_cert_fingerprints": [
+        "3F:F6:EC:7E:D7:0B:42:3F:D7:23:B2:1C:E6:B5:88:85:EA:3F:68:0F:30:C4:70:B9:F0:3D:A8:9E:38:25:E7:11"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.reda.bahga",
+      "sha256_cert_fingerprints": [
+        "3B:18:C4:C8:67:74:1B:64:D1:F3:26:B3:B8:B6:8E:F0:95:D6:6D:30:D9:B3:A0:38:6E:CB:BB:31:3A:F9:3C:49"
+      ]
+    }
   }
 ]
