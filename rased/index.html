@@ -1018,7 +1018,7 @@ function sheetAtt(c,a,b,from){
 function sheetGrade(c,a,b,from){
   const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
   const last=(b===18);
-  const ncols=ws.length*5+(last?5:0);
+  const ncols=ws.length*5+(last?6:0);
   const pct=(100-3-16)/ncols;
   let h1='', h2='';
   ws.forEach(w=>{
@@ -1026,7 +1026,7 @@ function sheetGrade(c,a,b,from){
     h2+=MKLAB.map((l,i)=>`<th>${l}<br><span>${ar(MAXES[i])}</span></th>`).join('')+`<th>المجموع<br><span>٢٥</span></th>`;
   });
   if(last){
-    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="3">الاختبارات</th><th class="wk abs" rowspan="2">أيام<br>الغياب<br><span>٤٠</span></th>`;
+    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="3">الاختبارات</th><th class="wk" rowspan="2">الإجمالي<br><span>٣٠</span></th><th class="wk abs" rowspan="2">أيام<br>الغياب<br><span>٤٠</span></th>`;
     h2+=`<th>المجموع<br><span>٢٥</span></th><th>الأول<br><span>١٥</span></th><th>الثاني<br><span>١٥</span></th><th>المتوسط<br><span>١٥</span></th>`;
   }
   let rows='';
@@ -1042,14 +1042,14 @@ function sheetGrade(c,a,b,from){
     if(last){
       const sm=s?summaryFor(c,s.id):{term:null,e1:'',e2:'',avg:null,tot:null};
       const ab=s?absentCount(c,s.id):{total:0};
-      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${esc(ar(sm.e1))}</td><td>${esc(ar(sm.e2))}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${ab.total?ar(ab.total):''}</td>`;
+      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${esc(ar(sm.e1))}</td><td>${esc(ar(sm.e2))}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${sm.tot===null?'':fmtA(sm.tot)}</td><td>${ab.total?ar(ab.total):''}</td>`;
     }
     rows+=`<tr><td class="mc">${ar(from+i)}</td><td class="nc">${s?esc(s.name):''}</td>${cells}</tr>`;
   }
   return `<section class="sheet gr">
     ${shTop('سجل رصد درجات فصل')}
     <table>
-      <colgroup><col style="width:3%"><col style="width:16%">${(()=>{const w=[];const lastW=last?Math.min(pct*1.85,8):pct;const rest=(100-3-16-(last?lastW:0))/(ncols-(last?1:0));for(let i=0;i<ncols;i++)w.push(i===ncols-1&&last?lastW:rest);return w.map(x=>`<col style="width:${x.toFixed(3)}%">`).join('');})()}</colgroup>
+      <colgroup><col style="width:3%"><col style="width:16%">${(()=>{const w=[];const absW=last?Math.min(pct*1.8,7):pct;const totW=last?Math.min(pct*1.25,5.2):pct;const rest=(100-3-16-(last?(absW+totW):0))/(ncols-(last?2:0));for(let i=0;i<ncols;i++)w.push(last&&i===ncols-1?absW:(last&&i===ncols-2?totW:rest));return w.map(x=>`<col style="width:${x.toFixed(3)}%">`).join('');})()}</colgroup>
       <thead><tr><th class="mc" rowspan="2">م</th><th class="nc" rowspan="2">الأسماء</th>${h1}</tr><tr>${h2}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
