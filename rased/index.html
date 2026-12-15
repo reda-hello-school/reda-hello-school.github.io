@@ -103,6 +103,32 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .legend i.g{color:var(--danger);background:var(--danger-soft);border-color:#f0cccc}
 .legend i.o{color:var(--warn);background:var(--warn-soft);border-color:#efd9b6}
 
+/* ---------- سجل الغياب اليومي ---------- */
+.att-sum{margin:0 2px 10px;background:var(--teal-soft);border:1px solid #cfe0e5;border-radius:12px;padding:9px 12px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.att-sum b{color:var(--teal);font-weight:800}
+.att-undo{margin:0 2px 10px;display:flex;align-items:center;gap:10px;background:#fff8ea;border:1px solid #eedcb8;border-radius:12px;padding:7px 8px 7px 12px;font-size:13px;color:#7a4d10}
+.att-undo[hidden]{display:none}
+.att-undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-undo button{flex:0 0 auto;background:#fff;border:1px solid #e3c98f;border-radius:9px;padding:7px 13px;font-weight:800;font-size:12.5px;color:#7a4d10}
+.att-list{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:clip;box-shadow:var(--shadow)}
+.att-bar,.att-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,38px) 38px;gap:3px;align-items:center;padding-left:8px;padding-right:8px}
+.att-bar{position:sticky;top:var(--head-h,64px);z-index:6;background:var(--teal);color:#fff;padding-top:6px;padding-bottom:6px;box-shadow:0 2px 8px rgba(10,40,50,.16)}
+.att-bar .an{font-size:11.5px;font-weight:700;opacity:.92}
+.att-bar .ad{text-align:center;line-height:1.15}
+.att-bar .ad b{display:block;font-size:10.5px;font-weight:700;white-space:nowrap}
+.att-bar .ad span{display:block;font-size:10px;opacity:.8;font-variant-numeric:tabular-nums}
+.att-bar .at{text-align:center;font-size:10.5px;font-weight:700;opacity:.92;line-height:1.1}
+.att-row{border-top:1px solid #eef3f5;padding-top:5px;padding-bottom:5px}
+.att-row:first-of-type{border-top:0}
+.att-row .an{display:flex;align-items:center;gap:6px;min-width:0}
+.att-row .an .no{flex:0 0 auto;width:20px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.att-row .an .tx{font-size:13.5px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.att-row .ac{height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:800;color:#9fb2b9}
+.att-row .ac.g{background:var(--danger-soft);border-color:#f0cccc;color:var(--danger)}
+.att-row .ac.o{background:var(--warn-soft);border-color:#efd9b6;color:var(--warn)}
+.att-row .at{height:44px;display:grid;place-items:center;background:#f1f6f7;border:0;border-radius:10px;font-size:15px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+.att-row .at .z{color:#aab9be;font-weight:700}
+
 .list{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
 .hdr-row{display:flex;align-items:stretch;background:var(--teal);color:#fff;font-size:11.5px;font-weight:700;position:sticky;top:0;z-index:5}
 .hdr-row .nm{flex:1;padding:8px 10px;display:flex;align-items:center}
@@ -497,7 +523,7 @@ function num(v){
 const filled=v=>String(v==null?'':v).trim()!=='';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function weekDays(w){ return 6; }
+function weekDays(w){ return 5; }   /* أسبوع المدرسة: السبت ← الأربعاء، زي ورقة الغياب */
 function weekStart(w){
   const d=new Date(db.start+'T00:00:00');
   d.setDate(d.getDate()+7*(w-1));
@@ -697,7 +723,7 @@ function absentCount(c,sid){
   let g=0,o=0;
   for(let w=1;w<=WEEKS;w++){
     const row=(c.att&&c.att[w]||{})[sid]||[];
-    row.forEach(v=>{ if(v===1)g++; else if(v===2)o++; });
+    for(let d=0;d<weekDays(w);d++){ const v=row[d]||0; if(v===1)g++; else if(v===2)o++; }
   }
   const total=g+o;
   return {g,o,total:Math.min(ABS_MAX,total),raw:total,full:total>=ABS_MAX};
@@ -790,6 +816,7 @@ if(window.visualViewport){
   visualViewport.addEventListener('scroll',kbUpd);
 }
 window.addEventListener('popstate',e=>{ view=validView((e.state&&e.state.view)||{v:'home'}); saveView(); render(); });
+window.addEventListener('resize',()=>{ const tp=document.querySelector('#app .top'); if(tp) document.documentElement.style.setProperty('--head-h',Math.round(tp.getBoundingClientRect().height)+'px'); });
 
 function render(){
   const app=document.getElementById('app');
@@ -809,6 +836,8 @@ function render(){
   }
   const c=getClass();
   if(c&&view.c) db.active=c.id;
+  const tp=app.querySelector('.top');
+  if(tp) document.documentElement.style.setProperty('--head-h',Math.round(tp.getBoundingClientRect().height)+'px');
   if(typeof syncDpad==='function') syncDpad();
   if(typeof applyFilter==='function') applyFilter();
   if(view.v==='print'&&typeof printInfo==='function') printInfo();
@@ -927,6 +956,90 @@ function scrClass(){
   </div>`;
 }
 
+/* ============ سجل الغياب اليومي ============ */
+let attUndo=null;                     /* آخر خانة اتسجلت: {w,sid,d,prev,name} */
+const ATT_LBL=['حاضر','غايب بدون عذر','غايب بعذر'];
+function attWeekTally(c,w){
+  let g=0,o=0;
+  students(c).forEach(s=>{
+    const row=(c.att&&c.att[w]||{})[s.id]||[];
+    for(let d=0;d<weekDays(w);d++){ const v=row[d]||0; if(v===1)g++; else if(v===2)o++; }
+  });
+  return {g,o,total:g+o};
+}
+function attRowTotal(c,w,sid){
+  const row=(c.att&&c.att[w]||{})[sid]||[];
+  let n=0;
+  for(let d=0;d<weekDays(w);d++){ const v=row[d]||0; if(v===1||v===2) n++; }
+  return n;
+}
+function attSumHTML(c,w){
+  const t=attWeekTally(c,w);
+  if(!t.total) return '<b>غياب الأسبوع:</b> مفيش غياب مسجّل';
+  return '<b>غياب الأسبوع:</b> '+ar(t.total)+' يوم — '+ar(t.g)+' بدون عذر، '+ar(t.o)+' بعذر';
+}
+/* علامات محفوظة من النسخة القديمة (عمود الخميس، ٦ أيام) — بتفضل في البيانات ومش بتتحسب */
+function attLegacy(c){
+  let n=0;
+  for(let w=1;w<=WEEKS;w++){
+    const m=(c.att&&c.att[w])||{};
+    Object.keys(m).forEach(sid=>{ const row=m[sid]||[]; for(let d=weekDays(w);d<row.length;d++) if(row[d]) n++; });
+  }
+  return n;
+}
+function attRegister(c,w){
+  const dn=weekDays(w), dc=dayCells(w);
+  const head=dc.map(x=>`<div class="ad"><b>${x.d}</b><span>${x.n}</span></div>`).join('');
+  const rows=c.students.map((s,i)=>{
+    const row=attOf(c,w)[s.id]||[];
+    const cells=Array.from({length:dn},(_,d)=>{
+      const st=row[d]||0;
+      return `<button class="ac ${st===1?'g':st===2?'o':''}" data-a="att" data-s="${s.id}" data-d="${d}" aria-label="${dc[d].d} ${dc[d].n}: ${ATT_LBL[st]}">${st===1?'غ':st===2?'ع':''}</button>`;
+    }).join('');
+    const t=attRowTotal(c,w,s.id);
+    return `<div class="att-row" data-name="${esc(s.name)}">
+      <div class="an"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span></div>
+      ${cells}
+      <div class="at" id="attTot-${s.id}" aria-label="إجمالي غياب الأسبوع">${t?ar(t):'<span class="z">٠</span>'}</div>
+    </div>`;
+  }).join('');
+  const lg=attLegacy(c);
+  return `<div class="att-sum" id="attSum">${attSumHTML(c,w)}</div>
+    <div class="att-undo" id="attUndo" hidden></div>
+    <div class="att-list">
+      <div class="att-bar" id="attBar"><div class="an">الأسماء</div>${head}<div class="at">الأسبوع</div></div>
+      ${rows}
+    </div>
+    <div class="legend" style="margin-top:12px">
+      <span><i class="g">غ</i>بدون عذر</span><span><i class="o">ع</i>بعذر</span>
+      <span>ضغطة على الخانة: فاضي ← غ ← ع ← فاضي</span>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="allpresent">الكل حاضر</button></div>
+    ${lg?'<div class="hint" style="margin:12px 4px 0">فيه '+ar(lg)+' علامة غياب محفوظة من عمود الخميس في النسخة القديمة (٦ أيام). البيانات لسه محفوظة زي ما هي، ومش ظاهرة هنا ومش داخلة في إجمالي الأسبوع.</div>':''}`;
+}
+function attPaintCell(cell,c,w,sid){
+  const d=+cell.dataset.d;
+  const row=(c.att&&c.att[w]||{})[sid]||[];
+  const st=row[d]||0;
+  cell.className='ac'+(st===1?' g':st===2?' o':'');
+  cell.textContent=st===1?'غ':st===2?'ع':'';
+  const dc=dayCells(w)[d]||{d:'',n:''};
+  cell.setAttribute('aria-label',dc.d+' '+dc.n+': '+ATT_LBL[st]);
+  const tot=document.getElementById('attTot-'+sid);
+  if(tot){ const t=attRowTotal(c,w,sid); tot.innerHTML=t?ar(t):'<span class="z">٠</span>'; }
+  const sm=document.getElementById('attSum'); if(sm) sm.innerHTML=attSumHTML(c,w);
+  attUndoPaint(c,w);
+}
+function attUndoPaint(c,w){
+  const box=document.getElementById('attUndo'); if(!box) return;
+  if(!attUndo||attUndo.w!==w){ box.hidden=true; box.innerHTML=''; return; }
+  const dc=dayCells(w)[attUndo.d]||{d:'',n:''};
+  const row=(c.att&&c.att[w]||{})[attUndo.sid]||[];
+  const now=row[attUndo.d]||0;
+  box.hidden=false;
+  box.innerHTML='<span>'+esc(attUndo.name)+' — '+dc.d+' '+dc.n+': '+(now?(now===1?'غ بدون عذر':'غ بعذر'):'فاضي')+'</span><button data-a="attundo">تراجع</button>';
+}
+
 /* ============ screen: week ============ */
 let q='', shadePanel=false;
 function scrWeek(){
@@ -939,22 +1052,7 @@ function scrWeek(){
       <div class="muted">أضف أسماء الطلاب أولًا من زر «الطلاب».</div>
       <div style="margin-top:14px"><button class="btn" data-a="stus">إضافة الطلاب</button></div></div>`;
   }else if(tab==='att'){
-    const rows=c.students.map((s,i)=>{
-      const row=attOf(c,w)[s.id]||[];
-      const cells=Array.from({length:dn},(_,d)=>{
-        const st=row[d]||0;
-        return `<button data-a="att" data-s="${s.id}" data-d="${d}" class="${st===1?'g':st===2?'o':''}">${st===1?'غ':st===2?'ع':''}</button>`;
-      }).join('');
-      return `<div class="stu" data-name="${esc(s.name)}"><div class="nm"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span></div><div class="days">${cells}</div></div>`;
-    }).join('');
-    body=`<div class="legend">
-        <span><i class="g">غ</i>غياب بدون عذر</span>
-        <span><i class="o">ع</i>غياب بعذر</span>
-        <span>اضغط الخانة لتبديل الحالة</span>
-      </div>
-      <div class="list"><div class="hdr-row"><div class="nm">الأسماء</div>
-        <div class="days">${days.map(d=>`<b>${d}</b>`).join('')}</div></div>${rows}</div>
-      <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="allpresent">الكل حاضر</button></div>`;
+    body=attRegister(c,w);
   }else{
     const rows=c.students.map((s,i)=>{
       const m=rowMarks(c,w,s.id), t=rowTotal(c,w,s.id);
@@ -1795,17 +1893,29 @@ appEl.addEventListener('click',e=>{
     const nx=(cur+1)%3;
     if(nx!==0&&absentCount(c,sid).raw>=ABS_MAX){ toast('أيام غياب الطالب وصلت الحد الأقصى في السجل ('+ar(ABS_MAX)+' يوم)'); return; }
     row[d]=nx; attOf(c,w)[sid]=row;
-    el.className=nx===1?'g':nx===2?'o':'';
-    el.textContent=nx===1?'غ':nx===2?'ع':'';
+    const st=c.students.find(x=>x.id===sid);
+    attUndo={w,sid,d,prev:cur,name:st?st.name:''};
+    attPaintCell(el,c,w,sid);
     save(); return;
+  }
+  if(a==='attundo'){
+    if(!attUndo) return;
+    const u=attUndo, cc=getClass(); if(!cc) return;
+    const row=attOf(cc,u.w)[u.sid]||[];
+    row[u.d]=u.prev; attOf(cc,u.w)[u.sid]=row;
+    attUndo=null;
+    const cell=document.querySelector('#app [data-a="att"][data-s="'+u.sid+'"][data-d="'+u.d+'"]');
+    if(cell&&view.w===u.w) attPaintCell(cell,cc,u.w,u.sid); else render();
+    save(); toast('رجعت الخانة زي ما كانت');
+    return;
   }
   if(a==='allpresent'){
     const w=view.w, at=attOf(c,w);
     const marked=Object.keys(at).some(k=>(at[k]||[]).some(v=>v===1||v===2));
     if(marked && !confirm('فيه غياب مسجّل في الأسبوع ده. تسجيل الجميع حاضرًا هيمسحه. متابعة؟')) return;
     const snapshot=JSON.parse(JSON.stringify(at));
-    c.students.forEach(s=>{ at[s.id]=Array(weekDays(w)).fill(0); });
-    save(); render();
+    c.students.forEach(s=>{ const next=(at[s.id]||[]).slice(); for(let d=0;d<weekDays(w);d++) next[d]=0; at[s.id]=next; });
+    attUndo=null; save(); render();
     toast('تم تسجيل الجميع حاضرًا', {label:'تراجع', run:()=>{
       const cc=getClass(); if(!cc) return;
       cc.att=cc.att||{}; cc.att[w]=snapshot; save(); render();
@@ -1866,7 +1976,7 @@ appEl.addEventListener('click',e=>{
     const row=attOf(c,w)[sid]||[];
     const absent=row.some(v=>v===1);
     if(!absent&&absentCount(c,sid).raw>=ABS_MAX){ toast('أيام غياب الطالب وصلت الحد الأقصى في السجل ('+ar(ABS_MAX)+' يوم)'); return; }
-    attOf(c,w)[sid]=Array(weekDays(w)).fill(absent?0:1);
+    attOf(c,w)[sid]=Array(weekDays(w)).fill(absent?0:1).concat(((attOf(c,w)[sid]||[]).slice(weekDays(w))));
     save(); render(); return;
   }
   if(a==='focusrow'){
@@ -1958,7 +2068,7 @@ function normAr(x){
 }
 function applyFilter(){
   const term=normAr(q.trim());
-  document.querySelectorAll('#app .stu[data-name]').forEach(r=>{
+  document.querySelectorAll('#app .stu[data-name], #app .att-row[data-name]').forEach(r=>{
     r.style.display=(!term||normAr(r.dataset.name).indexOf(term)>-1)?'':'none';
   });
 }
