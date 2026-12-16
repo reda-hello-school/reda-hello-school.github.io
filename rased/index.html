@@ -1513,9 +1513,10 @@ function scrCalc(){
   const nm='color:var(--ink2);font-size:11.5px;font-weight:600;display:block;margin-top:2px';
   const hd='font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:4px';
   const it='font-style:normal;color:var(--ink2);font-size:11.5px';
+  const L=t=>`<span dir="ltr" style="display:inline-block;white-space:nowrap;unicode-bidi:isolate">${t}</span>`;
   const colRows=tw.cols.map(col=>{
     const val=col.n
-      ? `${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b> <i style="${it}">من ${ar(col.max)}</i>`
+      ? `${L(`${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)} <i style="${it}">من ${ar(col.max)}</i>`
       : `<span style="color:var(--warn);font-size:13px">مفيش ولا أسبوع مسجّل</span>`;
     const note=col.n?(ar(col.n)+' أسبوع مسجّل'+(col.n!==col.nominal?' · المطلوب '+ar(col.nominal):'')):'';
     return `<div style="${rl}"><span><b style="font-size:13.5px">${col.label}</b>${note?`<span style="${nm}">${note}</span>`:''}</span><span style="text-align:left;white-space:nowrap">${val}</span></div>`;
@@ -1528,10 +1529,10 @@ function scrCalc(){
   const exSum=(e1c||0)+(e2c||0);
   const exLine=ea===null
     ? '<span style="color:var(--warn);font-size:13px">مفيش درجات شهر مسجّلة</span>'
-    : `${exParts.join(' + ')} = ${fmtExact(exSum)} ÷ ${ar(exParts.length)} = <b style="font-size:15px">${fmtExact(ea)}</b> <i style="${it}">من ١٥</i>`;
+    : `${exParts.join(' + ')}<br>${L(`${fmtExact(exSum)} ÷ ${ar(exParts.length)} = <b style="font-size:15px">${fmtExact(ea)}</b>`)} <i style="${it}">من ١٥</i>`;
   const finLine=fin.totalC===null
     ? '<span style="color:var(--warn);font-size:13px">مش كامل — ناقص متوسط الشهرين</span>'
-    : `${fmtExact(fin.termC)} + ${fmtExact(fin.examC)} = <b style="font-size:19px;color:var(--teal)">${fmtExact(fin.totalC)}</b> <i style="${it}">من ٤٠</i>`;
+    : `${L(`${fmtExact(fin.termC)} + ${fmtExact(fin.examC)} = <b style="font-size:19px;color:var(--teal)">${fmtExact(fin.totalC)}</b>`)} <i style="${it}">من ٤٠</i>`;
   const gaps=[];
   tw.cols.forEach(x=>{ if(x.avgC===null) gaps.push(x.label); });
   const gapNote=(gaps.length||ea===null)
@@ -1544,7 +1545,7 @@ function scrCalc(){
       ${colRows}
       <div style="${rl};border-bottom:0;margin-top:4px">
         <span><b style="font-size:14px">مجموع أعمال السنة</b><span style="${nm}">${ar(used.length)} من ٤ أعمدة مسجّلة</span></span>
-        <span style="text-align:left;white-space:nowrap">${chain} = <b style="font-size:16px">${fmtExact(tw.totalC)}</b> <i style="${it}">من ٢٥</i></span>
+        <span style="text-align:left;white-space:nowrap">${L(`${chain} = <b style="font-size:16px">${fmtExact(tw.totalC)}</b>`)} <i style="${it}">من ٢٥</i></span>
       </div>
     </div>
     <div style="${box}">
