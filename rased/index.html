@@ -1509,17 +1509,17 @@ function scrCalc(){
   const ex=(c.exams&&c.exams[sid])||{};
   const e1c=toC(ex.e1), e2c=toC(ex.e2);
   const box='background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px';
-  const rl='display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.07)';
+  const rl='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.07)';
   const nm='color:var(--ink2);font-size:11.5px;font-weight:600;display:block;margin-top:2px';
   const hd='font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:4px';
-  const it='font-style:normal;color:var(--ink2);font-size:11.5px';
-  const L=t=>`<span dir="ltr" style="display:inline-block;white-space:nowrap;unicode-bidi:isolate">${t}</span>`;
+  const L=t=>`<span dir="ltr" style="display:inline-block;white-space:nowrap">${t}</span>`;
+  const ofMax=m=>`<span style="font-size:11.5px;font-weight:700;color:var(--ink2);margin-inline-start:6px">من ${ar(m)}</span>`;
   const colRows=tw.cols.map(col=>{
     const val=col.n
-      ? `${L(`${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)} <i style="${it}">من ${ar(col.max)}</i>`
+      ? L(`${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)
       : `<span style="color:var(--warn);font-size:13px">مفيش ولا أسبوع مسجّل</span>`;
     const note=col.n?(ar(col.n)+' أسبوع مسجّل'+(col.n!==col.nominal?' · المطلوب '+ar(col.nominal):'')):'';
-    return `<div style="${rl}"><span><b style="font-size:13.5px">${col.label}</b>${note?`<span style="${nm}">${note}</span>`:''}</span><span style="text-align:left;white-space:nowrap">${val}</span></div>`;
+    return `<div style="${rl}"><span><b style="font-size:13.5px">${col.label}</b>${ofMax(col.max)}${note?`<span style="${nm}">${note}</span>`:''}</span><span>${val}</span></div>`;
   }).join('');
   const used=tw.cols.filter(x=>x.avgC!==null);
   const chain=used.map(x=>fmtExact(x.avgC)).join(' + ');
@@ -1529,10 +1529,10 @@ function scrCalc(){
   const exSum=(e1c||0)+(e2c||0);
   const exLine=ea===null
     ? '<span style="color:var(--warn);font-size:13px">مفيش درجات شهر مسجّلة</span>'
-    : `${exParts.join(' + ')}<br>${L(`${fmtExact(exSum)} ÷ ${ar(exParts.length)} = <b style="font-size:15px">${fmtExact(ea)}</b>`)} <i style="${it}">من ١٥</i>`;
+    : `<span style="${nm};margin:0 0 4px">${exParts.join(' · ')}</span>`+L(`${fmtExact(exSum)} ÷ ${ar(exParts.length)} = <b style="font-size:15px">${fmtExact(ea)}</b>`);
   const finLine=fin.totalC===null
     ? '<span style="color:var(--warn);font-size:13px">مش كامل — ناقص متوسط الشهرين</span>'
-    : `${L(`${fmtExact(fin.termC)} + ${fmtExact(fin.examC)} = <b style="font-size:19px;color:var(--teal)">${fmtExact(fin.totalC)}</b>`)} <i style="${it}">من ٤٠</i>`;
+    : L(`${fmtExact(fin.termC)} + ${fmtExact(fin.examC)} = <b style="font-size:19px;color:var(--teal)">${fmtExact(fin.totalC)}</b>`);
   const gaps=[];
   tw.cols.forEach(x=>{ if(x.avgC===null) gaps.push(x.label); });
   const gapNote=(gaps.length||ea===null)
@@ -1544,17 +1544,17 @@ function scrCalc(){
       <div style="${hd}">أعمال السنة — كل عمود لوحده</div>
       ${colRows}
       <div style="${rl};border-bottom:0;margin-top:4px">
-        <span><b style="font-size:14px">مجموع أعمال السنة</b><span style="${nm}">${ar(used.length)} من ٤ أعمدة مسجّلة</span></span>
-        <span style="text-align:left;white-space:nowrap">${L(`${chain} = <b style="font-size:16px">${fmtExact(tw.totalC)}</b>`)} <i style="${it}">من ٢٥</i></span>
+        <span><b style="font-size:14px">مجموع أعمال السنة</b>${ofMax(25)}<span style="${nm}">${ar(used.length)} من ٤ أعمدة مسجّلة</span></span>
+        <span>${L(`${chain} = <b style="font-size:16px">${fmtExact(tw.totalC)}</b>`)}</span>
       </div>
     </div>
     <div style="${box}">
       <div style="${hd}">درجات الشهرين</div>
-      <div style="${rl};border-bottom:0"><span><b style="font-size:13.5px">متوسط الشهرين</b></span><span style="text-align:left;white-space:nowrap">${exLine}</span></div>
+      <div style="${rl};border-bottom:0"><span><b style="font-size:13.5px">متوسط الشهرين</b>${ofMax(15)}</span><span style="text-align:left">${exLine}</span></div>
     </div>
     <div style="${box};border-color:var(--teal)">
       <div style="${hd}">المجموع</div>
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span><b style="font-size:13.5px">أعمال السنة + متوسط الشهرين</b></span><span style="text-align:left;white-space:nowrap">${finLine}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span><b style="font-size:13.5px">أعمال السنة + متوسط الشهرين</b>${ofMax(40)}</span><span>${finLine}</span></div>
     </div>
     <div class="hint" style="margin:2px 4px 0">
       المقام = عدد الأسابيع اللي فيها درجة فعلًا. الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر؛
