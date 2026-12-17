@@ -490,7 +490,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v26';
+const BUILD='v27';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -568,16 +568,27 @@ function divRound(a,b){            /* a/b نص لفوق، a>=0,b>0، أعداد 
   if(a<=0) return 0;
   return Math.floor((2*a+b)/(2*b));
 }
-function weekTotalC(marksC,maxesC,skipFlags){
-  let sum=0,maxSum=0,any=false,all=true;
+/* ==== gh-rule:start ====
+   «غ» في خانة الدرجة = الطالب غايب الأسبوع ده في العمود ده (زي ورقتها).
+   قرارها (١٧ ديسمبر ٢٠٢٦): غ بتتعرض «غ» وبتتحسب صفر — بتفضل في مقام متوسط العمود
+   وبتضيف صفر لمجموع الأسبوع، ومش بتتشال من الحساب.
+   السطر الوحيد اللي يتغيّر لو رجعت عن القرار: GH_RULE='exclude' (غ برّه القسمة والمجموع). */
+const GH='غ';
+const GH_RULE='zero';               /* 'zero' = صفر ويفضل في المقام | 'exclude' = برّه القسمة */
+function isGhCell(v){ const s=String(v==null?'':v).trim(); return s==='غ'||s==='غ.'; }
+/* ==== gh-rule:end ==== */
+function weekTotalC(marksC,maxesC,skipFlags,ghFlags){
+  let sum=0,maxSum=0,any=false,all=true,gh=false;
   for(let k=0;k<marksC.length;k++){
     if(skipFlags&&skipFlags[k]) continue;
+    if(ghFlags&&ghFlags[k]){ gh=true; continue; }          /* غ: برّه المجموع */
     const m=marksC[k];
     if(m===null||m===undefined){ all=false; continue; }
     any=true; sum+=m; maxSum+=maxesC[k];
   }
-  if(!any||maxSum===0) return {c:null,any:false,ok:false,full:false};
-  return {c:divRound(sum*2500,maxSum),any:true,ok:all,full:maxSum===2500};
+  if(!any||maxSum===0) return {c:null,any:false,ok:false,full:false,gh:gh};
+  if(gh) return {c:sum,any:true,ok:all,full:false,gh:true};   /* فيه غ: المجموع مجموع الأرقام زي ما هي */
+  return {c:divRound(sum*2500,maxSum),any:true,ok:all,full:maxSum===2500,gh:false};
 }
 function meanC(list){
   const v=(list||[]).filter(x=>x!==null&&x!==undefined);
@@ -628,28 +639,34 @@ function fmtExact(c){               /* سنتي → نص بلا تقريب (لل
   if(fp) s+='.'+(fp%10===0?String(fp/10):String(fp).padStart(2,'0'));
   return (v<0?'-':'')+ar(s);
 }
-function colValuesC(c,sid,k){        /* قيم عمود واحد في الأسابيع المحسوبة */
-  const vals=[];
+function colValuesC(c,sid,k){        /* قيم عمود واحد في الأسابيع المحسوبة + عدد أسابيع «غ» */
+  const vals=[]; let gh=0;
   for(let w=1;w<=WEEKS;w++){
     if(isSkip(c,w)) continue;
     const ab=absOf(c,w,sid);
     if(ab===1) continue;
     if(ab===2){ vals.push(0); continue; }
     if(shadeCol(c,k,w)||isCellSkip(c,w,sid,k)) continue;
-    const v=toC(rowMarks(c,w,sid)[k]);
+    const raw=rowMarks(c,w,sid)[k];
+    if(isGhCell(raw)){
+      gh++;
+      if(GH_RULE==='zero') vals.push(0);       /* قرارها: غ مش صفر — فبيتشال من المقام */
+      continue;
+    }
+    const v=toC(raw);
     if(v===null) continue;
     vals.push(v);
   }
-  return vals;
+  return {vals:vals,gh:gh};
 }
 function termWorkAvgC(c,sid){        /* ① متوسط أعمال السنة (سنتي، من ٢٥٠٠ = ٢٥) */
   const cols=[]; let totalC=0, missC=0;
   for(let k=0;k<4;k++){
-    const vals=colValuesC(c,sid,k);
+    const got=colValuesC(c,sid,k), vals=got.vals;
     const sumC=vals.reduce((a,b)=>a+b,0);
     const avgC=vals.length?showC(divRound(sumC,vals.length)):null;
     if(avgC===null) missC++; else totalC+=avgC;
-    cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC});
+    cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC,gh:got.gh});
   }
   return {cols,totalC,missC};
 }
@@ -679,17 +696,18 @@ function rowMarks(c,w,sid){
 function rowTotal(c,w,sid){
   /* المجموع = مجموع الخانات المرصودة × ٢٥ ÷ مجموع الحدود العظمى للمرصود — بأعداد صحيحة (سنتي). */
   const raw=rowMarks(c,w,sid);
-  const marksC=[],skip=[];
+  const marksC=[],skip=[],gh=[];
   let over=false;
   raw.forEach((v,k)=>{
     const sk=isCellSkip(c,w,sid,k)||shadeCol(c,k,w);
     skip.push(sk);
-    const n=toC(v);
+    gh.push(!sk&&GH_RULE==='exclude'&&isGhCell(v));
+    const n=isGhCell(v)?0:toC(v);            /* غ = صفر مسجّل، مش خانة ناقصة */
     if(n!==null&&n>MAXES_C[k]) over=true;
     marksC.push(n);
   });
-  const t=weekTotalC(marksC,MAXES_C,skip);
-  return {sum:t.c===null?0:t.c/100, c:t.c, ok:t.ok, over, any:t.any, norm:t.any&&!t.full};
+  const t=weekTotalC(marksC,MAXES_C,skip,gh);
+  return {sum:t.c===null?0:t.c/100, c:t.c, ok:t.ok, over, any:t.any, norm:t.any&&!t.full&&!t.gh, gh:!!t.gh};
 }
 function isSkip(c,w){ return !!(c.skip&&c.skip[w]); }
 /* ٠ = حاضر، ١ = غايب بعذر، ٢ = غايب بدون عذر */
@@ -1333,6 +1351,15 @@ function gsCommit(){
   if(!inp) return true;
   const v=String(inp.value||'').trim();
   const c=gsClass(); const s=students(c)[A.r]; if(!s) return true;
+  if(isGhCell(v)){
+    if(A.ex){ toast('«غ» في خانة الاختبار مش موجودة — سجّليها في خانات الأسبوع'); return false; }
+    marksOf(c,A.w)[s.id]=marksOf(c,A.w)[s.id]||['','','',''];
+    marksOf(c,A.w)[s.id][A.k]=GH;
+    save();
+    if(td) td.textContent=GH;
+    gsAfterCommit(c,s,td,A);
+    return true;
+  }
   const maxC=A.ex?1500:MAXES_C[A.k];
   const cc=toC(v);
   if(v!==''&&(cc===null||cc>maxC)){
@@ -1350,6 +1377,10 @@ function gsCommit(){
   if(!A.ex&&cc!==null&&absOf(c,A.w,s.id)) setAbs(c,A.w,s.id,0);   /* كتابة رقم معناها حاضر */
   save();
   if(td) td.textContent=ar(A.ex?gsExam(c,s.id,A.ex):gsMark(c,A.w,s.id,A.k));
+  gsAfterCommit(c,s,td,A);
+  return true;
+}
+function gsAfterCommit(c,s,td,A){            /* تحديث متوسط الترم ودرجات الشهرين ومجاميع الأسابيع بعد أي كتابة */
   const termTd=document.querySelector(`#gs td[data-term="${A.r}"]`);
   if(termTd) termTd.textContent=gsTermText(c,s.id);
   const tot=gsTotals(c,s.id);
@@ -1362,7 +1393,6 @@ function gsCommit(){
     if(wt) wt.innerHTML=gsWeekTotalText(c,w,s.id);
   }
   gsRefreshMiss();
-  return true;
 }
 function fmtPlain(c){                       /* سنتي → نص إدخال (٥ أو ٤.٥) بلا تقريب */
   const ip=Math.floor(c/100), fp=c%100;
@@ -1421,6 +1451,7 @@ function gsToolsShow(r,w,k,ex){
   bar.appendChild(mkBtn('غايب بعذر','exc',()=>gsSetAbs(r,w,k,1)));
   bar.appendChild(mkBtn('غايب بدون عذر','unexc',()=>gsSetAbs(r,w,k,2)));
   bar.appendChild(mkBtn('حاضر','pres',()=>gsSetAbs(r,w,k,0)));
+  bar.appendChild(mkBtn('غ غياب','ghb',()=>gsSetGh(r,w,k)));
   const b=document.createElement('button');
   b.type='button';
   b.textContent='تظليل الخانة';
@@ -1442,6 +1473,16 @@ function gsToolsShow(r,w,k,ex){
   document.body.appendChild(bar);
   gsToolsPos();
 }
+function gsSetGh(r,w,k){                      /* غ في الخانة: غياب الطالب في العمود ده */
+  const c=gsClass(); const s=students(c)[r];
+  if(!c||!s||k==null) return;
+  const row=(marksOf(c,w)[s.id]||['','','','']).slice();
+  const on=isGhCell(row[k]);
+  row[k]=on?'':GH;
+  marksOf(c,w)[s.id]=row;
+  save(); gsCloseInput(); render();
+  toast(on?'الخانة رجعت فاضية':'الخانة غياب «غ»: بتتحسب صفر');
+}
 function gsMoveTo(r,w,k,ex){ setTimeout(()=>{ gsActivate(r,w,k,ex); },0); }
 function gsActivate(r,w,k,ex){
   const c=gsClass(); if(!c) return;
@@ -1459,7 +1500,7 @@ function gsActivate(r,w,k,ex){
   setTimeout(()=>{ if(gsActive&&document.activeElement!==inp&&document.body.contains(inp)){ try{ inp.focus({preventScroll:true}); }catch(e){} } },60);
   try{ inp.setSelectionRange(0,inp.value.length); }catch(e){}
   gsScrollIntoView(td);
-  inp.addEventListener('input',()=>{ inp.value=inp.value.replace(/[^\d٠-٩.]/g,''); });
+  inp.addEventListener('input',()=>{ inp.value=inp.value.replace(/[^\d٠-٩.غ]/g,''); });
   if(!ex) gsToolsShow(r,w,k,ex);
   const myKey=[r,w,k,ex].join('|');
   inp.addEventListener('blur',()=>{
@@ -1517,8 +1558,8 @@ function scrCalc(){
   const colRows=tw.cols.map(col=>{
     const val=col.n
       ? L(`${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)
-      : `<span style="color:var(--warn);font-size:13px">مفيش ولا أسبوع مسجّل</span>`;
-    const note=col.n?(ar(col.n)+' أسبوع مسجّل'+(col.n!==col.nominal?' · المطلوب '+ar(col.nominal):'')):'';
+      : `<span style="color:var(--warn);font-size:13px">${col.gh?'كل أسابيعه غياب':'مفيش ولا أسبوع مسجّل'}</span>`;
+    const note=col.n?(ar(col.n)+' أسبوع مسجّل'+(col.gh?' · '+ar(col.gh)+' أسبوع غياب':'')):'';
     return `<div style="${rl}"><span><b style="font-size:13.5px">${col.label}</b>${ofMax(col.max)}${note?`<span style="${nm}">${note}</span>`:''}</span><span>${val}</span></div>`;
   }).join('');
   const used=tw.cols.filter(x=>x.avgC!==null);
@@ -1557,6 +1598,7 @@ function scrCalc(){
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span><b style="font-size:13.5px">أعمال السنة + متوسط الشهرين</b>${ofMax(40)}</span><span>${finLine}</span></div>
     </div>
     <div class="hint" style="margin:2px 4px 0">
+      الخانة اللي فيها «غ» معناها غياب: بتتحسب صفر وبتفضل في القسمة، وبتضيف صفر لمجموع الأسبوع.<br>
       المقام = عدد الأسابيع اللي فيها درجة فعلًا. الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر؛
       والتقييم مقامه الرسمي ١٢ أسبوع، والواجب والحصة والمواظبة والسلوك ١٦ أسبوع.
       كل متوسط بيتقرب لرقم عشري واحد قبل الجمع، فالأرقام اللي فوق بتتجمع بالورقة.
@@ -1635,6 +1677,7 @@ function scrReview(){
         if(isCellSkip(c,w,s.id,i)||shadeCol(c,i,w)) return;
         const v=rv==null?'':String(rv);
         if(!filled(v)){ wm++; return; }
+        if(isGhCell(v)) return;                       /* غ = غياب مسجّل، مش حرف غلط */
         const n=num(v);
         if(n===null) wl++; else if(n>MAXES[i]) wo++;
       });
