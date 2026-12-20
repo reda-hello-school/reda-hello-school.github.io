@@ -488,6 +488,9 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
 .aboutcard .ab-line{width:56px;height:3px;border-radius:99px;background:#0d4a5c;opacity:.16;margin:18px auto}
 .aboutcard .ab-sup{font-size:13.5px;font-weight:700;color:#4b6470;line-height:1.6}
 .aboutcard .ab-name{font-size:17px;font-weight:800;color:#0d4a5c;margin-top:3px;line-height:1.6}
+.aboutcard .ab-prin{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:10px}
+.aboutcard .ab-photo{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;
+  border:2px solid #e3ecef;box-shadow:0 4px 12px rgba(13,74,92,.16);flex:0 0 auto}
 .avwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;
   background:var(--paper);max-height:62vh}
 .avt{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
@@ -624,7 +627,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v45';
+const BUILD='v51';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -644,7 +647,8 @@ const ABOUT={
   by:'من إعداد: مس رضا',
   school:'مدرسة محمد فريد الابتدائية',
   sup:'تحت إشراف مديرة المدرسة',
-  supName:'أستاذة / غادة حسانين'
+  supName:'أستاذة / غادة حسانين',
+  photo:'principal.jpg'
 };
 const RULES_DEF={evalWeeks:'recorded',otherWeeks:'recorded',exams:'avg'};
 function RULES(){ db.rules=Object.assign({},RULES_DEF,db.rules||{}); return db.rules; }
@@ -1165,7 +1169,10 @@ function scrAbout(){
       <div class="ab-school">${esc(ABOUT.school)}</div>
       <div class="ab-line"></div>
       <div class="ab-sup">${esc(ABOUT.sup)}</div>
-      <div class="ab-name">${esc(ABOUT.supName)}</div>
+      <div class="ab-prin">
+        <img class="ab-photo" src="${esc(ABOUT.photo)}" alt="مديرة المدرسة ${esc(ABOUT.supName)}" loading="eager">
+        <div class="ab-name">${esc(ABOUT.supName)}</div>
+      </div>
       <button class="btn wide" data-a="aboutdone" style="margin-top:24px">${first?'ابدأ':'تمام'}</button>
     </div>
   </div>`;
