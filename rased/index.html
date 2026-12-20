@@ -340,11 +340,11 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .rgsheet .rgtab th.rgmk{font-size:6.6pt;font-weight:700;padding:.5mm .1mm;height:6.4mm;line-height:1.12;white-space:normal}
 .rgsheet .rgtab th.rgmx{font-size:8pt;font-weight:700;padding:.3mm 0}
 .rgsheet .rgtab th.rgsum{font-size:7.4pt;line-height:1.1;padding:.4mm .2mm}
-.rgsheet .rgtab tbody td{height:3.1mm}
+.rgsheet .rgtab tbody td{height:3.02mm}
 .rgsheet .rgtab thead tr:nth-child(1) th{height:6.2mm}
 .rgsheet .rgtab.rgatt thead tr:nth-child(1) th{height:4.6mm}
 .rgsheet .rgtab.rgatt thead tr:nth-child(2) th{height:10.6mm}
-.rgsheet .rgtab.rgatt tbody td{height:2.92mm}
+.rgsheet .rgtab.rgatt tbody td{height:2.84mm}
 .rgsheet .rgtab th.rgday{writing-mode:vertical-rl;text-orientation:sideways;font-size:6.9pt;font-weight:700;padding:1.2mm 0;letter-spacing:0}
 .rgsheet .rgtab th.rg3{font-size:6.6pt;line-height:1.16;padding:.4mm 0}
 .rgsheet .rgtab td.rgm{font-size:7pt;font-weight:400}
@@ -353,7 +353,9 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .rgsheet .rgtab td.rgtot{font-weight:700}
 .rgsheet .rgtab col.rgc-m{width:5.5mm}
 .rgsheet .rgtab col.rgc-n{width:37mm}
-.rgsheet .rg-foot{display:flex;justify-content:space-between;margin-top:2.4mm;font-size:8.4pt;font-weight:700}
+.rgsheet .rg-by{text-align:center;font-size:8.6pt;font-weight:700;margin-top:1mm;letter-spacing:0}
+.rgsheet .rg-by2{text-align:center;font-size:13pt;font-weight:700;margin-top:6mm;padding-top:3mm;border-top:.7pt solid #000;min-width:90mm;align-self:center}
+.rgsheet .rg-foot{display:flex;justify-content:space-between;margin-top:1.8mm;font-size:8.4pt;font-weight:700}
 .rgsheet .rg-foot span{border-top:.7pt solid #000;padding-top:1.6mm;min-width:52mm;text-align:center}
 .rgsheet .rg-pg{font-size:7pt;margin-top:1.2mm;text-align:left;font-weight:700}
 .rgsheet .rg-cover,.rgsheet .rg-close{flex:1;display:flex;flex-direction:column}
@@ -692,7 +694,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v60';
+const BUILD='v61';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4285,8 +4287,13 @@ function rgHead(c,title,sub){
     </div>
   </div>`;
 }
+function rgByline(){
+  let t=String(db.teacher||'').trim().replace(/^(مس|ميس|أستاذ|أستاذة|استاذ|استاذة)\s+/,'');
+  return 'من إعداد: '+(t?('أستاذة '+t):'أستاذة رضا');
+}
 function rgFoot(){
-  return `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
+  return `<div class="rg-by">${esc(rgByline())}</div>`+
+    `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
 }
 function rgPage(inner,cls){ return `<section class="rgsheet ${cls||''}">${inner}</section>`; }
 
@@ -4398,6 +4405,7 @@ function rgCover(c){
         <tr><td>اسم المعلم</td><td>${esc(db.teacher||'')}</td></tr>
         <tr><td>عدد التلاميذ</td><td>${ar(n)}</td></tr>
       </table>
+      <div class="rg-by2">${esc(rgByline())}</div>
       <div class="rg-sign"><span>مدير المدرسة</span></div>
     </div>
   </div>`;
@@ -4418,6 +4426,7 @@ function rgClose(c){
     <p class="rg-p">للفصل الدراسي الأول للعام الدراسي ${yr} بأنني انتهيت من تدريس المنهج كاملاً، وأقر بأن درجات أعمال السنة مطابقة لمستوى تلاميذ الفصل الفعلي، و أي كشط أو شطب أو مزيل أو أي تعديلات في الدرجات تحت مسئوليتي و دون أدني مسئولية على لجنة النظام و المراقبة</p>
     <p class="rg-p rg-pr">وهذا إقرار مني بذلك</p>
     <p class="rg-p rg-pr">المقر بما فيه/ ......................................................</p>
+    <div class="rg-by2">${esc(rgByline())}</div>
     <div class="rg-signs"><span>مدير المدرسة</span><span>الموجه</span><span>المعلم المشرف</span></div>
   </div>`;
   return rgPage(inner,'rg-port');
