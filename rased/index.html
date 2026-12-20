@@ -692,7 +692,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v59';
+const BUILD='v60';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -837,12 +837,10 @@ function showC(c){                 /* العرض بالسنتي كما هو: م�
   return Math.round(c);
 }
 function fmtC(c){
+  /* العرض برقم صحيح: ٠.٥ لفوق. الحساب الداخلي بيفضل بالكسور (سنتي) للدقة. */
   if(c===null||c===undefined) return '';
-  const v=showC(c); const a=Math.abs(v);
-  const ip=Math.floor(a/100), fp=a%100;
-  let s=String(ip);
-  if(fp) s+='.'+(fp%10===0?String(fp/10):String(fp).padStart(2,'0'));
-  return (v<0?'-':'')+ar(s);
+  const v=Math.round(showC(c)/100);
+  return (v<0?'-':'')+ar(Math.abs(v));
 }
 /* ==== calc-core:end ==== */
 /* ==== term-rule:start ====
@@ -893,7 +891,8 @@ function termWorkAvgC(c,sid){        /* ① متوسط أعمال السنة (س
     const nom=RULE_NOMINAL[k];
     const wkey=(k===2)?'evalWeeks':'otherWeeks';
     const den=(RULES()[wkey]==='nominal'&&nom>0)?nom:vals.length;
-    const avgC=(vals.length&&den)?divRound(sumC,den):null;
+    const raw=(vals.length&&den)?divRound(sumC,den):null;
+    const avgC=raw===null?null:Math.round(raw/100)*100;   /* كل متوسط عمود بيتقرب لرقم صحيح قبل الجمع */
     if(avgC===null) missC++; else totalC+=avgC;
     cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC,
       gh:got.gh,cells:got.cells,shaded:got.shaded,den:den});
@@ -906,8 +905,8 @@ function examAvgC(c,sid){            /* الشهرين: متوسط (من ١٥) �
   const vals=[examC(e.e1),examC(e.e2)].filter(v=>v!==null);
   if(!vals.length) return null;
   const sum=vals.reduce((a,b)=>a+b,0);
-  if(RULES().exams==='sum') return showC(sum);
-  return showC(divRound(sum,vals.length));
+  if(RULES().exams==='sum') return Math.round(sum/100)*100;
+  return Math.round(divRound(sum,vals.length)/100)*100;   /* متوسط الشهرين لرقم صحيح */
 }
 function finalTotalC(c,sid){         /* ② المجموع = أعمال السنة + متوسط الشهرين
                                         (ده السطر الوحيد اللي يتغيّر لو رضا صحّحت القاعدة) */
@@ -1052,8 +1051,8 @@ function studentAvg(c,sid){
   return {avgC, avg:avgC===null?null:avgC/100, n};
 }
 const r1=v=>Math.round(v*10)/10;
-const fmtN=v=>v==null?'':ar(r1(v));
-const fmtA=v=>v==null?'':ar(r1(v));
+const fmtN=v=>v==null?'':ar(Math.round(v));      /* العرض برقم صحيح */
+const fmtA=v=>v==null?'':ar(Math.round(v));      /* العرض برقم صحيح */
 
 /* ============ toast ============ */
 let toastT=null;
@@ -2322,8 +2321,7 @@ function avgsXlsxBytes(){
   const stus=students(c), rows=avgsRows(c);
   const num=v=>{
     if(v===null||v===undefined) return '';
-    const r=Math.round(v/100*100)/100;      /* منزلتين عشريتين زي الشاشة */
-    return String(r);
+    return String(Math.round(v/100));       /* رقم صحيح زي الشاشة */
   };
   const nCol=rows.length;
   let xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
@@ -2441,8 +2439,8 @@ function gradesSheetXml(){
       }
     }
     const tw=termWorkAvgC(c,s2.id), fin=finalTotalC(c,s2.id);
-    if(tw.totalC!==null) cells.push(cellN(cWork+r,Math.round(tw.totalC)/100));
-    if(fin.totalC!==null) cells.push(cellN(cTot+r,Math.round(fin.totalC)/100));
+    if(tw.totalC!==null) cells.push(cellN(cWork+r,Math.round(tw.totalC/100)));
+    if(fin.totalC!==null) cells.push(cellN(cTot+r,Math.round(fin.totalC/100)));
     rowsXml.push(putRow(r,cells));
   });
   const last=colName(3+WEEKS*4);
@@ -4270,7 +4268,7 @@ function rgTermMax(){ return totMaxC()/100; }          /* ٤٠ من الإعدا
 function rgYearMax(){ return rgTermMax()*1.5; }        /* ٦٠ */
 function rgAllMax(){ return rgTermMax()+rgYearMax(); }  /* ١٠٠ */
 function rgD(w){ const d=weekStart(w); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
-function rgP(v){ if(v===null||v===undefined||v==='') return ''; const r=Math.round(v*10)/10; return ar(String(r)); }
+function rgP(v){ if(v===null||v===undefined||v==='') return ''; return ar(String(Math.round(v))); }
 function rgC(v){ return v===null||v===undefined?'':fmtC(v); }
 function rgName(c,i){ const s=c.students[i]; return s?esc(s.name):''; }
 function rgCell(v){ return v===''||v===null||v===undefined?'':esc(ar(v)); }
@@ -4489,7 +4487,8 @@ function rgSheetXml(rows,opts){
     '<pageSetup paperSize="9" orientation="'+(opts.portrait?'portrait':'landscape')+'" fitToWidth="1" fitToHeight="0"/></worksheet>';
   return xml;
 }
-function rgNumC(v){ return v===null||v===undefined?'':Math.round(v)/100; }
+function rgNumC(v){ return v===null||v===undefined?'':Math.round(v/100); }   /* رقم صحيح في الإكسل */
+
 function rgXlsxGrade(c){
   const nCol=2+WEEKS*5+11, last=colName(nCol-1);
   const rows=[], merges=[];
@@ -4534,12 +4533,12 @@ function rgXlsxGrade(c){
         row.push(n===null?null:Math.round(n)/100);
       });
       const t=rowTotal(c,w,s.id);
-      row.push(t.any?Math.round(t.sum*100)/100:null);
+      row.push(t.any?Math.round(t.sum):null);
     }
     if(s){
       const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
       tw.cols.forEach(x=>row.push(rgNumC(x.avgC)));
-      row.push(rgNumC(tw.totalC));
+      row.push(tw.missC===4?null:rgNumC(tw.totalC));
       row.push(isGhCell(e.e1)?'غ':rgNumC(examC(e.e1)));
       row.push(isGhCell(e.e2)?'غ':rgNumC(examC(e.e2)));
       row.push(rgNumC(examAvgC(c,s.id)));
