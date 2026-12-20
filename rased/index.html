@@ -694,7 +694,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v61';
+const BUILD='v62';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1255,7 +1255,7 @@ function scrAbout(){
         <img class="ab-photo" src="${esc(ABOUT.photo)}" alt="مديرة المدرسة ${esc(ABOUT.supName)}" loading="eager">
         <div class="ab-name">${esc(ABOUT.supName)}</div>
       </div>
-      <button class="btn wide" data-a="aboutdone" style="margin-top:24px">${first?'ابدأ':'تمام'}</button>
+      <button class="btn wide" data-a="aboutdone" style="margin-top:24px">ابدأ</button>
     </div>
   </div>`;
 }
@@ -4287,10 +4287,7 @@ function rgHead(c,title,sub){
     </div>
   </div>`;
 }
-function rgByline(){
-  let t=String(db.teacher||'').trim().replace(/^(مس|ميس|أستاذ|أستاذة|استاذ|استاذة)\s+/,'');
-  return 'من إعداد: '+(t?('أستاذة '+t):'أستاذة رضا');
-}
+function rgByline(){ return ABOUT.by; }   /* نفس سطر صفحة المقدمة: من إعداد: مس رضا */
 function rgFoot(){
   return `<div class="rg-by">${esc(rgByline())}</div>`+
     `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
@@ -4741,7 +4738,7 @@ function migrateAtt6(){
 }
 /* init */
 migrateAtt6();
-if(!db.seenAbout){ view={v:'about',first:1}; saveView(); history.replaceState({view},''); }
+view={v:'about',first:1}; saveView(); history.replaceState({view},'');  /* صفحة المقدمة تظهر كل مرة يفتح فيها الأبلكيشن */
 render();
 syncDpad();
 if('serviceWorker' in navigator){
