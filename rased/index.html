@@ -714,7 +714,9 @@ const IMG={"tl": "data:image/webp;base64,UklGRugkAABXRUJQVlA4INwkAADwnwCdASosAQ8
 /* ============ constants ============ */
 const KEY='rased.v1';
 const ARD='٠١٢٣٤٥٦٧٨٩';
-const ar=v=>String(v).replace(/\d/g,d=>ARD[+d]);
+let PR_MODE=false;                       /* وضع السجل المطبوع: أرقام عربية زي الوزارة */
+const arN=v=>String(v).replace(/\d/g,d=>ARD[+d]);
+const ar=v=>PR_MODE?arN(v):String(v);    /* باقي الشاشات: أرقام لاتينية زي الجدول */
 const pad=n=>String(n).padStart(2,'0');
 const uid=()=>'s'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,6);
 const WEEKS=18;
@@ -726,7 +728,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v80';
+const BUILD='v81';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1306,7 +1308,7 @@ function scrAbout(){
 function scrNewClass(){
   return topBar('فصل جديد','',{})+`<div class="wrap">
     <div class="card">
-      <div class="field"><label>اسم الفصل</label><input id="ncName" placeholder="مثال: ١ / أ" autocomplete="off"></div>
+      <div class="field"><label>اسم الفصل</label><input id="ncName" placeholder="مثال: 1 / أ" autocomplete="off"></div>
       <div class="field"><label>الصف</label><input id="ncGrade" placeholder="مثال: الأول الابتدائي" autocomplete="off"></div>
       <div class="hint">تقدر تغيّر الاسم والصف في أي وقت من إعدادات الفصل.</div>
     </div>
@@ -1368,7 +1370,7 @@ function scrClass(){
       </div>
       <button class="btn sm ghost" data-a="term1">اعرض</button>
     </div>
-    ${n>50?`<div class="hint" style="margin:12px 4px 0;color:var(--warn)">السجل الرسمي بيغطي ٥٠ طالب في الفصل. عندك ${ar(n)} طالب، والزيادة مش هتطلع في الأوراق المطبوعة.</div>`:''}
+    ${n>50?`<div class="hint" style="margin:12px 4px 0;color:var(--warn)">السجل الرسمي بيغطي 50 طالب في الفصل. عندك ${ar(n)} طالب، والزيادة مش هتطلع في الأوراق المطبوعة.</div>`:''}
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:10px">
       <div style="flex:1;font-size:13.5px;font-weight:700;color:${miss===0?'var(--ok)':'var(--warn)'}">
         ${miss===0?'الفصل مكتمل ✓':'ناقص '+ar(miss)+' خانة'}
@@ -1422,7 +1424,7 @@ function attRegister(c,w){
     return `<div class="att-row" data-name="${esc(s.name)}">
       <div class="an"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span></div>
       ${cells}
-      <div class="at" id="attTot-${s.id}" aria-label="إجمالي غياب الأسبوع">${t?ar(t):'<span class="z">٠</span>'}</div>
+      <div class="at" id="attTot-${s.id}" aria-label="إجمالي غياب الأسبوع">${t?ar(t):'<span class="z">0</span>'}</div>
     </div>`;
   }).join('');
   const lg=attLegacy(c);
@@ -1437,7 +1439,7 @@ function attRegister(c,w){
       <span>ضغطة على الخانة: فاضي ← غ ← ع ← فاضي</span>
     </div>
     <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="allpresent">الكل حاضر</button></div>
-    ${lg?'<div class="hint" style="margin:12px 4px 0">فيه '+ar(lg)+' علامة غياب محفوظة من عمود الخميس في النسخة القديمة (٦ أيام). البيانات لسه محفوظة زي ما هي، ومش ظاهرة هنا ومش داخلة في إجمالي الأسبوع.</div>':''}`;
+    ${lg?'<div class="hint" style="margin:12px 4px 0">فيه '+ar(lg)+' علامة غياب محفوظة من عمود الخميس في النسخة القديمة (6 أيام). البيانات لسه محفوظة زي ما هي، ومش ظاهرة هنا ومش داخلة في إجمالي الأسبوع.</div>':''}`;
 }
 function attPaintCell(cell,c,w,sid){
   const d=+cell.dataset.d;
@@ -1448,7 +1450,7 @@ function attPaintCell(cell,c,w,sid){
   const dc=dayCells(w)[d]||{d:'',n:''};
   cell.setAttribute('aria-label',dc.d+' '+dc.n+': '+ATT_LBL[st]);
   const tot=document.getElementById('attTot-'+sid);
-  if(tot){ const t=attRowTotal(c,w,sid); tot.innerHTML=t?ar(t):'<span class="z">٠</span>'; }
+  if(tot){ const t=attRowTotal(c,w,sid); tot.innerHTML=t?ar(t):'<span class="z">0</span>'; }
   const sm=document.getElementById('attSum'); if(sm) sm.innerHTML=attSumHTML(c,w);
   attUndoPaint(c,w);
 }
@@ -1568,7 +1570,7 @@ function scrWeek(){
     const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>{const on=shadeCol(c,k,w);
       return `<button class="colh${on?' off':''}" data-a="shadecol" data-k="${k}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${on?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span></button>`;}).join('')}</div></div>`;
     body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
-      <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، والأسبوع بيتحسب على الباقي ويتظبط على ٢٥. باقي الأسابيع زي ما هي.</div>`;
+      <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، والأسبوع بيتحسب على الباقي ويتظبط على 25. باقي الأسابيع زي ما هي.</div>`;
   }
   const search=(db.opts&&db.opts.search&&c.students.length>6)?`<div class="qbar"><input id="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" autocomplete="off"><button data-a="qclear" aria-label="مسح">✕</button></div>`:'';
   const seg=`<div class="seg">
@@ -1781,7 +1783,7 @@ function gsCommit(){
   const cc=toC(v);
   if(v!==''&&(cc===null||cc>maxC)){
     gsFlash(td,'bad');
-    toast(cc===null?('مش رقم صح — اكتب من ٠ لـ '+ar(Math.round(maxC/100))):('الحد '+ar(Math.round(maxC/100))));
+    toast(cc===null?('مش رقم صح — اكتب من 0 لـ '+ar(Math.round(maxC/100))):('الحد '+ar(Math.round(maxC/100))));
     return false;
   }
   if(A.ex){
@@ -2100,7 +2102,7 @@ function scrCalc(){
       <div style="${hd}">أعمال السنة — كل عمود لوحده</div>
       ${colRows}
       <div style="${rl};border-bottom:0;margin-top:4px">
-        <span><b style="font-size:14px">مجموع أعمال السنة</b>${ofMax(25)}<span style="${nm}">${ar(used.length)} من ٤ أعمدة مسجّلة</span></span>
+        <span><b style="font-size:14px">مجموع أعمال السنة</b>${ofMax(25)}<span style="${nm}">${ar(used.length)} من 4 أعمدة مسجّلة</span></span>
         <span>${L(`${chain} = <b style="font-size:16px">${fmtExact(tw.totalC)}</b>`)}</span>
       </div>
     </div>
@@ -2114,13 +2116,13 @@ function scrCalc(){
     </div>
     <div class="hint" style="margin:2px 4px 0">
       الخانة اللي فيها «غ» معناها غياب: بتتحسب صفر وبتفضل في القسمة، وبتضيف صفر لمجموع الأسبوع.<br>
-      المقام: ${RULES().evalWeeks==='nominal'?'التقييم ثابت على ١٢ أسبوع':'التقييم على أسابيعه اللي فيها درجات فعلًا'}،
-      و${RULES().otherWeeks==='nominal'?'الواجب والكراسة والمواظبة ثابتين على ١٦ أسبوع':'الواجب والكراسة والمواظبة على أسابيعهم المسجّلة'}.
+      المقام: ${RULES().evalWeeks==='nominal'?'التقييم ثابت على 12 أسبوع':'التقييم على أسابيعه اللي فيها درجات فعلًا'}،
+      و${RULES().otherWeeks==='nominal'?'الواجب والكراسة والمواظبة ثابتين على 16 أسبوع':'الواجب والكراسة والمواظبة على أسابيعهم المسجّلة'}.
       الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر.
       الأسبوع «بعذر» بيتشال من متوسط الطالب، و«بدون عذر» بيتحسب صفر ويفضل في المقام.
       كل متوسط بيتقرب لمنزلتين عشريتين قبل الجمع، فالأرقام اللي فوق بتتجمع بالورقة.
     </div>
-    <div class="hint" style="margin:6px 4px 14px;opacity:.8">الحضور والسلوك في الأبلكيشن عمود واحد: «المواظبة والسلوك» من ٥، زي ورقة الرصد.</div>
+    <div class="hint" style="margin:6px 4px 14px;opacity:.8">الحضور والسلوك في الأبلكيشن عمود واحد: «المواظبة والسلوك» من 5، زي ورقة الرصد.</div>
   </div>`;
 }
 
@@ -2176,7 +2178,7 @@ function scrSettings(){
     <button class="btn ghost wide" style="margin-top:10px" onclick="forceUpdate()">تحديث التطبيق لآخر نسخة</button>
     ${c?`<h2 class="sec">أدوات</h2>
     <div class="card tight">
-      <button class="btn ghost sm wide" data-a="demo" style="margin-bottom:8px">إضافة ١٢ طالبًا تجريبيًا للتجربة</button>
+      <button class="btn ghost sm wide" data-a="demo" style="margin-bottom:8px">إضافة 12 طالبًا تجريبيًا للتجربة</button>
       <button class="btn danger sm wide" data-a="delclass">حذف هذا الفصل</button>
     </div>`:''}
   </div>`;
@@ -2221,7 +2223,7 @@ function scrReview(){
       </div>
     </div>
     ${wkRows?`<h2 class="sec">الأسابيع الناقصة</h2><div class="card tight" style="padding:0">${wkRows}</div>`:'<div class="hint" style="margin:8px 4px">كل الأسابيع مكتملة.</div>'}
-    <div class="hint" style="margin:14px 4px">الأسبوع اللي فيه خانة فاضية مجموعه بيتحسب على ٢٥ بالنسبة للخانات المرصودة فيه، والخانة المعلّمة كاختبار مش بتتحسب في المجموع ولا في المتوسط.</div>
+    <div class="hint" style="margin:14px 4px">الأسبوع اللي فيه خانة فاضية مجموعه بيتحسب على 25 بالنسبة للخانات المرصودة فيه، والخانة المعلّمة كاختبار مش بتتحسب في المجموع ولا في المتوسط.</div>
   </div>`;
 }
 
@@ -2234,7 +2236,7 @@ function printInfo(){
   const official=BLOCKS.length*2*(empty?2:1);
   let sheets=(cover?2:0)+official+(alt?altPages:0)+(avgs?altPages:0);
   const parts=[];
-  if(cover) parts.push('الغلاف ومحضر فتح السجل (٢)');
+  if(cover) parts.push('الغلاف ومحضر فتح السجل (2)');
   parts.push('أوراق الغياب والدرجات ('+ar(official)+')');
   if(alt) parts.push('الكشف البديل ('+ar(altPages)+')');
   if(avgs) parts.push('كشف المتوسطات ('+ar(altPages)+')');
@@ -2243,7 +2245,7 @@ function printInfo(){
   if(info) info.innerHTML='هيطلع '+ar(sheets)+' ورقة: '+parts.join(' + ')+'.';
   if(st){
     st.style.color=done===reqWeeks(c)?'var(--ok)':'var(--warn)';
-    st.innerHTML='الأسابيع المسجّلة '+ar(rec)+' من '+ar(reqWeeks(c))+' · '+ar(done)+' مكتملة.<br><span style="font-weight:400;color:var(--ink2)">متوسط الترم = مجموع متوسطات الأعمدة (التقييم على ١٢ أسبوع والباقي على ١٦، والمقام بيتبع اللي اتسجل)، والأسبوع الناقص مجموعه بيتحسب على ٢٥ بالنسبة للخانات المرصودة فيه.</span>';
+    st.innerHTML='الأسابيع المسجّلة '+ar(rec)+' من '+ar(reqWeeks(c))+' · '+ar(done)+' مكتملة.<br><span style="font-weight:400;color:var(--ink2)">متوسط الترم = مجموع متوسطات الأعمدة (التقييم على ١٢ أسبوع والباقي على ١٦، والمقام بيتبع اللي اتسجل)، والأسبوع الناقص مجموعه بيتحسب على 25 بالنسبة للخانات المرصودة فيه.</span>';
   }
 }
 function scrPrint(){
@@ -2257,7 +2259,7 @@ function scrPrint(){
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pCover" checked onchange="printInfo()"> الغلاف ومحضر فتح السجل</label>
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pAlt" checked onchange="printInfo()"> النسخة البديلة (كشف واحد أنيق لكل الفصل)</label>
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pAvgs" checked onchange="printInfo()"> كشف المتوسطات (نفس شكل شاشة المتوسطات)</label>
-      <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pEmpty" ${c.students.length>25?'checked':''} onchange="printInfo()"> أوراق الطلاب من ٢٦ إلى ٥٠</label>
+      <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pEmpty" ${c.students.length>25?'checked':''} onchange="printInfo()"> أوراق الطلاب من 26 إلى 50</label>
     </div>
     <button class="btn wide" data-a="doprint">معاينة وطباعة</button>
     <button class="btn ghost wide" data-a="review" style="margin-top:10px">مراجعة الخانات قبل الطباعة</button>
@@ -2274,7 +2276,7 @@ function scrExams(){
   if(!stus.length) return head+`<div class="wrap"><div class="card empty"><div class="ico">📝</div><b>لا يوجد طلاب بعد</b><div class="muted">أضف أسماء الطلاب أولًا من زر «الطلاب».</div><div style="margin-top:14px"><button class="btn" data-a="stus">إضافة الطلاب</button></div></div></div>`;
   const isSum=RULES().exams==='sum';
   const emx=examMaxN(), etot=examMaxC()/100;
-  const rule=isSum?`المجموع = الشهر الأول + الشهر الثاني (من ${mxd(etot)})`:`المتوسط = (الشهر الأول + الشهر الثاني) ÷ ٢ (من ${mxd(etot)})`;
+  const rule=isSum?`المجموع = الشهر الأول + الشهر الثاني (من ${mxd(etot)})`:`المتوسط = (الشهر الأول + الشهر الثاني) ÷ 2 (من ${mxd(etot)})`;
   const avgStyle='height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid #cfe3e8;background:#eef7f9;font-weight:800;font-size:16px;color:var(--teal);font-variant-numeric:tabular-nums';
   const rows=stus.map((s,i)=>{
     const e=(c.exams||{})[s.id]||{};
@@ -2670,7 +2672,7 @@ function scrRules(){
       <h2 class="sec" style="margin-top:0">التقييم الأسبوعي</h2>
       <div class="ruleopts">
         ${opt('evalWeeks','recorded','على الأسابيع المسجّلة','بيتقسم على عدد الأسابيع اللي فيها درجات فعلًا')}
-        ${opt('evalWeeks','nominal','على ١٢ أسبوع','المقام الرسمي ١٢ حتى لو اتسجل أقل')}
+        ${opt('evalWeeks','nominal','على 12 أسبوع','المقام الرسمي 12 حتى لو اتسجل أقل')}
       </div>
     </div>
 
@@ -2678,14 +2680,14 @@ function scrRules(){
       <h2 class="sec" style="margin-top:0">الواجب والكراسة والمواظبة</h2>
       <div class="ruleopts">
         ${opt('otherWeeks','recorded','على الأسابيع المسجّلة','كل عمود بيتقسم على عدد أسابيعه اللي فيها درجات فعلًا')}
-        ${opt('otherWeeks','nominal','على ١٦ أسبوع','المقام الرسمي ١٦ حتى لو اتسجل أقل')}
+        ${opt('otherWeeks','nominal','على 16 أسبوع','المقام الرسمي 16 حتى لو اتسجل أقل')}
       </div>
     </div>
 
     <div class="card tight">
       <h2 class="sec" style="margin-top:0">درجات الشهرين</h2>
       <div class="ruleopts">
-        ${opt('exams','avg','متوسط الشهرين','(الأول + الثاني) ÷ ٢')}
+        ${opt('exams','avg','متوسط الشهرين','(الأول + الثاني) ÷ 2')}
         ${opt('exams','sum','مجموع الشهرين','الأول + الثاني')}
       </div>
       <h2 class="sec" style="margin-top:14px">درجة كل شهر</h2>
@@ -2694,13 +2696,13 @@ function scrRules(){
         ${opt('examMax',15,'من 15','درجة الشهر من 15')}
         ${opt('examMax',20,'من 20','درجة الشهر من 20')}
       </div>
-      <div class="tiny" style="margin-top:8px">الغياب <b>بعذر</b> بيشيل الأسبوع من متوسط الطالب، و<b>بدون عذر</b> دايمًا صفر وبيفضل في المقام. و«غ» في خانة الدرجة صفر وبيفضل في المقام. والحضور والسلوك عمود واحد. والأسبوع الناقص بيتظبط على ٢٥.</div>
+      <div class="tiny" style="margin-top:8px">الغياب <b>بعذر</b> بيشيل الأسبوع من متوسط الطالب، و<b>بدون عذر</b> دايمًا صفر وبيفضل في المقام. و«غ» في خانة الدرجة صفر وبيفضل في المقام. والحضور والسلوك عمود واحد. والأسبوع الناقص بيتظبط على 25.</div>
     </div>
 
     <div class="card tight">
       <h2 class="sec" style="margin-top:0">أثر التغيير على الأرقام</h2>
       <div class="ruletable">${rows||'<div class="tiny" style="padding:10px">مفيش طلاب لسه.</div>'}</div>
-      <div class="tiny" style="margin-top:8px">أعمال السنة (٢٥) · ${RULES().exams==='sum'?'مجموع':'متوسط'} الشهرين (${ar(em)}) · المجموع (${ar(tm)})</div>
+      <div class="tiny" style="margin-top:8px">أعمال السنة (25) · ${RULES().exams==='sum'?'مجموع':'متوسط'} الشهرين (${ar(em)}) · المجموع (${ar(tm)})</div>
     </div>
 
     <button class="btn ghost wide" data-a="ruledef">رجّع الافتراضي</button>
@@ -2730,7 +2732,7 @@ function scrSummary(){
   }).join('');
   return topBar('ملخص الترم','متوسط الترم والاختبارات تُحسب من الأسابيع والدرجات',{})+`<div class="wrap mkpad">
     <div class="list" style="background:transparent;border:0;box-shadow:none">${rows||'<div style="padding:16px;text-align:center;color:var(--ink2)">لا يوجد طلاب</div>'}</div>
-    <div class="hint" style="margin:12px 4px">متوسط الترم = مجموع متوسطات الأعمدة الأربعة (${(RULES().evalWeeks==='nominal'&&RULES().otherWeeks==='nominal')?'المقام ثابت: التقييم ١٢ والباقي ١٦':'كل عمود بيتقسم على أسابيعه المسجّلة أو على مقامه الرسمي حسب إعداد «ظبط المتوسطات»'}). الإجمالي = أعمال السنة + ${RULES().exams==='sum'?'مجموع الشهرين':'متوسط الشهرين'}. <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button></div>
+    <div class="hint" style="margin:12px 4px">متوسط الترم = مجموع متوسطات الأعمدة الأربعة (${(RULES().evalWeeks==='nominal'&&RULES().otherWeeks==='nominal')?'المقام ثابت: التقييم 12 والباقي 16':'كل عمود بيتقسم على أسابيعه المسجّلة أو على مقامه الرسمي حسب إعداد «ظبط المتوسطات»'}). الإجمالي = أعمال السنة + ${RULES().exams==='sum'?'مجموع الشهرين':'متوسط الشهرين'}. <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button></div>
   </div>`;
 }
 
@@ -2837,12 +2839,12 @@ function sheetGrade(c,a,b,from){
   let h1='', h2='';
   ws.forEach(w=>{
     h1+=`<th class="wk" colspan="5">الأسبوع ${WKNAME[w-1]} <span class="dt">${dstr(weekStart(w))}</span></th>`;
-    h2+=MKLAB.map((l,i)=>`<th>${l}<br><span>${ar(MAXES[i])}</span></th>`).join('')+`<th>المجموع<br><span>٢٥</span></th>`;
+    h2+=MKLAB.map((l,i)=>`<th>${l}<br><span>${ar(MAXES[i])}</span></th>`).join('')+`<th>المجموع<br><span>25</span></th>`;
   });
   if(last){
-    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="3">الاختبارات</th><th class="wk" rowspan="2">الإجمالي<br><span>٣٠</span></th><th class="wk abs" rowspan="2">أيام<br>الغياب<br><span>٤٠</span></th>`;
+    h1+=`<th class="wk">متوسط<br>الترم الأول</th><th class="wk" colspan="3">الاختبارات</th><th class="wk" rowspan="2">الإجمالي<br><span>30</span></th><th class="wk abs" rowspan="2">أيام<br>الغياب<br><span>40</span></th>`;
     const em=examMaxC()/100;
-    h2+=`<th>المجموع<br><span>٢٥</span></th><th>الأول<br><span>١٥</span></th><th>الثاني<br><span>١٥</span></th><th>${RULES().exams==='sum'?'المجموع':'المتوسط'}<br><span>${ar(em)}</span></th>`;
+    h2+=`<th>المجموع<br><span>25</span></th><th>الأول<br><span>15</span></th><th>الثاني<br><span>15</span></th><th>${RULES().exams==='sum'?'المجموع':'المتوسط'}<br><span>${ar(em)}</span></th>`;
   }
   let rows='', normAny=false;
   for(let i=0;i<25;i++){
@@ -2870,7 +2872,7 @@ function sheetGrade(c,a,b,from){
       <thead><tr><th class="mc" rowspan="2">م</th><th class="nc" rowspan="2">الأسماء</th>${h1}</tr><tr>${h2}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    ${normAny?'<div class="sh-note">• مجموع معدّل على ٢٥: الأسبوع فيه خانة فاضية أو مظللة، فالمجموع اتحسب على اللي فيه درجة واتظبط على ٢٥.</div>':''}
+    ${normAny?'<div class="sh-note">• مجموع معدّل على 25: الأسبوع فيه خانة فاضية أو مظللة، فالمجموع اتحسب على اللي فيه درجة واتظبط على ٢٥.</div>':''}
     ${shFoot()}
   </section>`;
 }
@@ -3207,7 +3209,7 @@ appEl.addEventListener('click',e=>{
       }});
       return;
     }
-    if(!confirm('عمود «'+MKLAB[k]+'» هيتشال من الأسبوع '+WKNAME[w0-1]+' بس، لكل الطلبة في الفصل.\n\nالأسبوع ده هيتحسب على '+ar(rest)+' ويتظبط على ٢٥. باقي الأسابيع زي ما هي.')) return;
+    if(!confirm('عمود «'+MKLAB[k]+'» هيتشال من الأسبوع '+WKNAME[w0-1]+' بس، لكل الطلبة في الفصل.\n\nالأسبوع ده هيتحسب على '+ar(rest)+' ويتظبط على 25. باقي الأسابيع زي ما هي.')) return;
     cur[k]=true; c.shadeW[w0]=cur;
     save(); render();
     toast('العمود مظلل في الأسبوع '+WKNAME[w0-1]+': '+MKLAB[k], {label:'تراجع', run:()=>{
@@ -4579,11 +4581,14 @@ function rgClose(c){
 }
 
 function regSheets(c){
-  const out=[rgCover(c)];
-  RG_PAGES.forEach(([a,b])=>out.push(rgGradePage(c,a,b,b===18)));
-  RG_PAGES.forEach(([a,b])=>out.push(rgAttPage(c,a,b)));
-  out.push(rgClose(c));
-  return out;
+  PR_MODE=true;
+  try{
+    const out=[rgCover(c)];
+    RG_PAGES.forEach(([a,b])=>out.push(rgGradePage(c,a,b,b===18)));
+    RG_PAGES.forEach(([a,b])=>out.push(rgAttPage(c,a,b)));
+    out.push(rgClose(c));
+    return out;
+  } finally { PR_MODE=false; }
 }
 function printRegister(){
   const c=getClass(); if(!c){ toast('اختاري فصل الأول'); return; }
