@@ -613,7 +613,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v42';
+const BUILD='v43';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2597,7 +2597,7 @@ function sheetAvgs(c){
       if(!s2) break;
       const cells=rows.map(r=>{
         const v=s2?r.get(s2.id):null;
-        return `<td class="${r.tot?'av':''}">${v===null||v===undefined?'':fmtN(v)}</td>`;
+        return `<td class="${r.tot?'av':''}">${v===null||v===undefined?'':fmtC(v)}</td>`;
       }).join('');
       body+=`<tr class="${i%2?'alt':''}"><td class="am">${ar(from+i+1)}</td><td class="an">${s2?esc(s2.name):''}</td>${cells}</tr>`;
     }
