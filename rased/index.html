@@ -723,7 +723,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v75';
+const BUILD='v76';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -754,6 +754,17 @@ function examMaxN(){ const n=num(RULES().examMax); return (n&&n>0)?n:15; }   /* 
 function examMaxC(){ const m=examMaxN()*100; return RULES().exams==='sum'?m*2:m; }
 function totMaxC(){ return 2500+examMaxC(); }
 
+/* تحديث إجباري: يشيل الـservice worker والكاش ويفتح النسخة الجديدة من الشبكة */
+async function forceUpdate(){
+  try{
+    if('serviceWorker' in navigator){
+      const rs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(rs.map(r=>r.unregister()));
+    }
+    if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }
+  }catch(e){}
+  location.replace(location.pathname+'?u='+Date.now());
+}
 /* ============ storage ============ */
 let canStore=true, db=DEF();
 try{
@@ -2152,6 +2163,7 @@ function scrSettings(){
       <div class="hint">النسخة ملف على جهازك تحتفظي به، وتستخدميه لو غيّرتي الموبايل.</div>
     </div>
     <div class="hint" style="margin:14px 4px 0;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
+    <button class="btn ghost wide" style="margin-top:10px" onclick="forceUpdate()">تحديث التطبيق لآخر نسخة</button>
     ${c?`<h2 class="sec">أدوات</h2>
     <div class="card tight">
       <button class="btn ghost sm wide" data-a="demo" style="margin-bottom:8px">إضافة ١٢ طالبًا تجريبيًا للتجربة</button>
