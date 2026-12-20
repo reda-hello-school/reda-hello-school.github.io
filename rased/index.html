@@ -702,7 +702,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v66';
+const BUILD='v67';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1190,7 +1190,7 @@ function viewHTML(){
     case 'sheet': return scrSheet();
     case 'stus': return scrStudents();
     case 'set': return scrSettings();
-    case 'print': return scrPrint();
+    case 'print': return scrRegPrev();   /* مسار الطباعة القديم اتقفل: كله بيعدي على السجل الرسمي */
     case 'sum': return scrSummary();
     case 'rules': return scrRules();
     case 'avgs': return scrAvgs();
@@ -2974,7 +2974,7 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='scan'){ scnOpen(); return; }
   if(a==='week1'){ go({v:'week',c:view.c||db.active,w:1}); return; }
-  if(a==='print'){ go({v:'print',c:view.c||db.active}); return; }
+  if(a==='print'){ go({v:'regprev',c:view.c||db.active}); return; }
   if(a==='sum'){ go({v:'sum',c:view.c||db.active}); return; }
   if(a==='week'){
     const w=+el.dataset.w;
@@ -3162,17 +3162,7 @@ appEl.addEventListener('click',e=>{
   if(a==='regprev'){ go({v:'regprev',c:view.c||db.active}); return; }
   if(a==='regprint'){ printRegister(); return; }
   if(a==='regxlsx'){ regXlsx(); return; }
-  if(a==='doprint'){
-    const root=document.getElementById('printRoot');
-    root.innerHTML=buildSheets({
-      cover:document.getElementById('pCover').checked,
-      empty:document.getElementById('pEmpty').checked,
-      avgs:document.getElementById('pAvgs').checked,
-      alt:document.getElementById('pAlt').checked
-    }).join('');
-    setTimeout(()=>window.print(),60);
-    return;
-  }
+  if(a==='doprint'){ printRegister(); return; }   /* أي طباعة من أي مكان = السجل الرسمي بس */
 });
 
 function normAr(x){
