@@ -385,6 +385,11 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .rgzbtn:active{background:#e8f1f4}
 .rgzbtn.wide{flex:1;font-size:15px}
 .rgzpct{min-width:62px;text-align:center;font-weight:700;color:#0d3b4f;font-variant-numeric:tabular-nums;font-size:15px}
+.rgbars{position:sticky;top:var(--rgtop,64px);z-index:15;background:#eef2f4;padding:2px 0 0;margin:0 0 10px}
+.rgnav{display:flex;gap:8px;align-items:center;margin:0 0 10px;background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 4px rgba(0,0,0,.10)}
+.rgnav .rgzbtn{min-width:52px;font-size:22px;line-height:1}
+.rgnav .rgzbtn[disabled]{opacity:.35}
+.rgpjump{flex:1;height:42px;border-radius:10px;border:1px solid #cfd8dc;background:#fff;color:#0d3b4f;font:700 14.5px/1 inherit;padding:0 6px;text-align:center;appearance:none}
 .rgpvpg{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden}
 .rgpvpg .rgsheet{position:absolute;top:0;right:0}
 @media print{
@@ -702,7 +707,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v67';
+const BUILD='v69';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4682,30 +4687,82 @@ function scrRegPrev(){
       <button class="btn" data-a="regprint" style="flex:1">طباعة</button>
       <button class="btn ghost" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
     </div>
+    <div class="rgbars" id="rgbars">
     <div class="rgzbar" id="rgzbar">
       <button class="rgzbtn" data-rgz="out" aria-label="تصغير">−</button>
       <span class="rgzpct" id="rgzpct">١٠٠٪</span>
       <button class="rgzbtn" data-rgz="in" aria-label="تكبير">+</button>
       <button class="rgzbtn wide" data-rgz="fit">ملاءمة الصفحة</button>
     </div>
+    <div class="rgnav" id="rgnav">
+      <button class="rgzbtn" data-rgnav="prev" aria-label="الصفحة السابقة">›</button>
+      <select class="rgpjump" id="rgpjump" aria-label="انتقال لصفحة">${rgPageOpts(c)}</select>
+      <button class="rgzbtn" data-rgnav="next" aria-label="الصفحة التالية">‹</button>
+    </div>
+    </div>
     <div class="rgpv" id="rgpv">${regSheets(c).join('')}</div>
-    <div class="hint" style="margin:10px 4px 24px">دي نفس الصفحات اللي هتطلع في الطباعة، بنفس المقاسات (A4). كبّري و صغّري بالزرارين أو بإصبعين على الشاشة، واسحبي بإصبعك عشان تتحركي في الصفحة. الزوم للمعاينة بس — الطباعة وملف الإكسل مش بيتأثروا.</div>
+    <div class="hint" style="margin:10px 4px 24px">دي نفس الصفحات اللي هتطلع في الطباعة، بنفس المقاسات (A4). كبّري و صغّري بالزرارين أو بإصبعين على الشاشة. للتنقل بين الصفحات: الأسهم أو القائمة أو سحب بإصبعك (عند ١٠٠٪)، ولما تكبّري السحب بيحرّك جوه الصفحة. الزوم للمعاينة بس — الطباعة وملف الإكسل مش بيتأثروا.</div>
   </div>`;
 }
 /* ==== زوم المعاينة (١٠٠٪ = ملاءمة العرض، لحد ٥٠٠٪) ==== */
 const RGZ_STEPS=[1,1.25,1.5,1.75,2,2.5,3,3.5,4,5];
 function rgzGet(){ return window.__rgZ||1; }
-function rgzSet(z){
+function rgRecalcPage(){
+  const bx=document.getElementById('rgpv'); if(!bx) return;
+  const hs=[...bx.querySelectorAll('.rgpvpg')]; if(!hs.length) return;
+  const off=rgOff()+10;
+  let cur=0; hs.forEach((h,i)=>{ if(h.getBoundingClientRect().top<=off) cur=i; });
+  window.__rgPage=cur; rgNavSync();
+}
+function rgzSet(z,keep){
   window.__rgZ=Math.min(5,Math.max(1,z));
   rgFit();
   const lab=document.getElementById('rgzpct');
   if(lab) lab.textContent=ar(Math.round(rgzGet()*100))+'٪';
+  /* نفضل على نفس الصفحة اللي كانت قدامها */
+  if(keep===false) rgRecalcPage(); else rgNavTo(window.__rgPage||0);
 }
 function rgzStep(d){
   const z=rgzGet();
   const nx = d>0 ? (RGZ_STEPS.find(v=>v>z+0.001)||5) : ([].concat(RGZ_STEPS).reverse().find(v=>v<z-0.001)||1);
   rgzSet(nx);
 }
+/* ==== تنقل بين صفحات المعاينة ==== */
+function rgPageLabels(c){
+  const out=['الغلاف'];
+  RG_PAGES.forEach(([a,b])=>out.push('درجات · أسابيع '+ar(a)+' إلى '+ar(b)));
+  RG_PAGES.forEach(([a,b])=>out.push('غياب · أسابيع '+ar(a)+' إلى '+ar(b)));
+  out.push('محضر الغلق');
+  return out;
+}
+function rgPageOpts(c){
+  return rgPageLabels(c).map((t,i)=>`<option value="${i}">صفحة ${ar(i+1)} — ${esc(t)}</option>`).join('');
+}
+function rgNavSync(){
+  const box=document.getElementById('rgpv'); if(!box) return;
+  const hs=[...box.querySelectorAll('.rgpvpg')];
+  const sel=document.getElementById('rgpjump');
+  const i=Math.max(0,Math.min(hs.length-1, window.__rgPage||0));
+  if(sel&&sel.value!==String(i)) sel.value=String(i);
+  const pv=document.querySelector('[data-rgnav="prev"]'), nx=document.querySelector('[data-rgnav="next"]');
+  if(pv) pv.disabled=(i<=0); if(nx) nx.disabled=(i>=hs.length-1);
+}
+function rgOff(){
+  const bars=document.getElementById('rgbars');
+  if(bars){ const r=bars.getBoundingClientRect(); if(r.height>0) return Math.round(r.bottom); }
+  return 70;
+}
+function rgNavTo(i){
+  const box=document.getElementById('rgpv'); if(!box) return;
+  const hs=[...box.querySelectorAll('.rgpvpg')]; if(!hs.length) return;
+  i=Math.max(0,Math.min(hs.length-1,i));
+  window.__rgPage=i;
+  const y=hs[i].getBoundingClientRect().top+window.scrollY-rgOff()-6;
+  window.__rgNavLock=Date.now()+400;
+  window.scrollTo({top:Math.max(0,y),behavior:'auto'});
+  rgNavSync();
+}
+function rgNavStep(d){ rgNavTo((window.__rgPage||0)+d); }
 function rgFit(){
   const box=document.getElementById('rgpv'); if(!box) return;
   const w=Math.max(120,box.clientWidth-16), z=rgzGet();   /* ١٦ = بادنج المعاينة */
@@ -4748,11 +4805,52 @@ function rgPrevMount(){
     if(pinch&&ev.touches.length===2){
       ev.preventDefault();
       const d=dist(ev.touches);
-      if(pinch.d>10) rgzSet(pinch.z*(d/pinch.d));
+      if(pinch.d>10){ pinch.moved=1; rgzSet(pinch.z*(d/pinch.d),false); }
     }
   },{passive:false});
-  box.addEventListener('touchend',ev=>{ if(ev.touches.length<2) pinch=null; },{passive:true});
+  box.addEventListener('touchend',ev=>{ if(ev.touches.length<2){ if(pinch&&pinch.moved) rgNavTo(window.__rgPage||0); pinch=null; } },{passive:true});
+  /* سحب بإصبع واحد: تنقّل بين الصفحات لما الزوم ١٠٠٪، وبعد كده بيتحرك جوه الصفحة */
+  let swipe=null;
+  const swipeCheck=(x,y)=>{
+    if(!swipe||swipe.fired) return;
+    const dx=x-swipe.x, dy=y-swipe.y;
+    if(rgzGet()>1.01) return;                                  /* مكبّرة: السحب جوه الصفحة */
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4){ swipe.fired=1; rgNavStep(dx<0?1:-1); }
+  };
+  box.addEventListener('touchstart',ev=>{ if(ev.touches.length===1) swipe={x:ev.touches[0].clientX,y:ev.touches[0].clientY,fired:0}; },{passive:true});
+  box.addEventListener('touchmove',ev=>{ if(ev.touches.length===1) swipeCheck(ev.touches[0].clientX,ev.touches[0].clientY); },{passive:true});
+  box.addEventListener('touchend',ev=>{ if(ev.changedTouches&&ev.changedTouches.length) swipeCheck(ev.changedTouches[0].clientX,ev.changedTouches[0].clientY); swipe=null; },{passive:true});
+  box.addEventListener('touchcancel',()=>{ swipe=null; },{passive:true});
   box.addEventListener('wheel',ev=>{ if(ev.ctrlKey){ ev.preventDefault(); rgzStep(ev.deltaY<0?1:-1); } },{passive:false});
+  /* زراير التنقل + قائمة الصفحات */
+  const nav=document.getElementById('rgnav');
+  if(nav) nav.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-rgnav]'); if(!b||b.disabled) return;
+    rgNavStep(b.getAttribute('data-rgnav')==='next'?1:-1);
+  });
+  const jump=document.getElementById('rgpjump');
+  if(jump) jump.addEventListener('change',()=>rgNavTo(parseInt(jump.value,10)||0));
+  /* الصفحة الحالية مع أي سكرول */
+  if(!window.__rgNavScroll){
+    window.__rgNavScroll=1;
+    let tick=0;
+    window.addEventListener('scroll',()=>{
+      if(tick) return; tick=1;
+      requestAnimationFrame(()=>{
+        tick=0;
+        if(window.__rgNavLock&&Date.now()<window.__rgNavLock) return;
+        const bx=document.getElementById('rgpv'); if(!bx) return;
+        const hs=[...bx.querySelectorAll('.rgpvpg')]; if(!hs.length) return;
+        const off=rgOff()+10;
+        let cur=0;
+        hs.forEach((h,i)=>{ if(h.getBoundingClientRect().top<=off) cur=i; });
+        if(cur!==window.__rgPage){ window.__rgPage=cur; rgNavSync(); }
+      });
+    },{passive:true});
+  }
+  const setTop=()=>{ const hd=document.querySelector('.top'); if(hd) document.documentElement.style.setProperty('--rgtop',Math.round(hd.getBoundingClientRect().height)+'px'); };
+  setTop(); if(!window.__rgTopOn){ window.__rgTopOn=1; window.addEventListener('resize',setTop); }
+  window.__rgPage=0; rgNavSync();
 }
 
 /* ترحيل الغياب: من ٥ أيام (السبت ← الأربعاء) لـ ٥ أيام (الأحد ← الخميس) */
