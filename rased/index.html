@@ -589,7 +589,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v33';
+const BUILD='v34';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -768,17 +768,54 @@ function colValuesC(c,sid,k){        /* قيم عمود واحد في الأسا
   }
   return {vals:vals,gh:gh};
 }
+/* التقييم الأسبوعي بيتحسب شهر ورا شهر: الشهر الأول الأسابيع ١–٩، والشهر الثاني ١٠–١٨،
+   كل شهر على عدد خاناته المسجّلة (المظللة والغياب بعذر مش في المقام)، وبعد كده متوسط الشهرين. */
+const MONTH_SPLIT=9;
+function evalMonthC(c,sid,from,to){
+  const vals=[], cells=[]; let shaded=0, gh=0;
+  const end=Math.min(to,WEEKS);
+  for(let w=from;w<=end;w++){
+    if(isSkip(c,w)) continue;
+    const ab=absOf(c,w,sid);
+    if(ab===1) continue;
+    if(ab===2){ vals.push(0); cells.push({w:w,v:0,abs:true}); continue; }
+    if(shadeCol(c,2,w)||isCellSkip(c,w,sid,2)){ shaded++; continue; }
+    const raw=rowMarks(c,w,sid)[2];
+    if(isGhCell(raw)){ gh++; vals.push(0); cells.push({w:w,v:0,gh:true}); continue; }
+    const v=toC(raw);
+    if(v===null) continue;
+    vals.push(v); cells.push({w:w,v:v});
+  }
+  const sumC=vals.reduce((a,b)=>a+b,0);
+  const nom=Math.round(RULE_NOMINAL[2]/2);
+  const den=(RULES().evalWeeks==='nominal')?nom:vals.length;
+  const avgC=(vals.length&&den)?showC(divRound(sumC,den)):null;
+  return {from:from,to:end,vals:vals,cells:cells,sumC:sumC,n:vals.length,den:den,avgC:avgC,shaded:shaded,gh:gh};
+}
 function termWorkAvgC(c,sid){        /* ① متوسط أعمال السنة (سنتي، من ٢٥٠٠ = ٢٥) */
   const cols=[]; let totalC=0, missC=0;
   for(let k=0;k<4;k++){
-    const got=colValuesC(c,sid,k), vals=got.vals;
-    const sumC=vals.reduce((a,b)=>a+b,0);
-    const nom=RULE_NOMINAL[k];
-    const wkey=(k===2)?'evalWeeks':'otherWeeks';
-    const den=(RULES()[wkey]==='nominal'&&nom>0)?nom:vals.length;
-    const avgC=(vals.length&&den)?showC(divRound(sumC,den)):null;
+    let vals, sumC, avgC, months=null, gh=0;
+    if(k===2){
+      const m1=evalMonthC(c,sid,1,MONTH_SPLIT);
+      const m2=evalMonthC(c,sid,MONTH_SPLIT+1,WEEKS);
+      months=[m1,m2];
+      vals=m1.vals.concat(m2.vals);
+      sumC=m1.sumC+m2.sumC;
+      gh=m1.gh+m2.gh;
+      const ms=[m1,m2].filter(x=>x.avgC!==null);
+      avgC=ms.length?showC(divRound(ms.reduce((a,b)=>a+b.avgC,0),ms.length)):null;
+    }else{
+      const got=colValuesC(c,sid,k);
+      vals=got.vals; gh=got.gh;
+      sumC=vals.reduce((a,b)=>a+b,0);
+      const nom=RULE_NOMINAL[k];
+      const wkey='otherWeeks';
+      const den=(RULES()[wkey]==='nominal'&&nom>0)?nom:vals.length;
+      avgC=(vals.length&&den)?showC(divRound(sumC,den)):null;
+    }
     if(avgC===null) missC++; else totalC+=avgC;
-    cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC,gh:got.gh});
+    cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC,gh:gh,months:months});
   }
   return {cols,totalC,missC};
 }
@@ -1677,12 +1714,39 @@ function scrCalc(){
   const hd='font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:4px';
   const L=t=>`<span style="direction:ltr;unicode-bidi:bidi-override;display:inline-block;white-space:nowrap">${t}</span>`;
   const ofMax=m=>`<span style="font-size:11.5px;font-weight:700;color:var(--ink2);margin-inline-start:6px">من ${ar(m)}</span>`;
+  const monthBlock=(col)=>{
+    const mm=col.months.map((m,idx)=>{
+      const list=m.cells.map(x=>'أسبوع '+ar(x.w)+': '+(x.gh?'غ':fmtExact(x.v))).join('، ');
+      const val=m.avgC===null
+        ? '<span style="color:var(--warn);font-size:12.5px">مفيش خانات مسجّلة في الشهر ده</span>'
+        : L(`${fmtExact(m.sumC)} ÷ ${ar(m.den)} = <b style="font-size:14px">${fmtExact(m.avgC)}</b>`);
+      return `<div style="padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.09)">
+        <div style="font-size:12.5px;font-weight:800">الشهر ${idx===0?'الأول':'الثاني'} <span style="font-weight:600;color:var(--ink2)">(الأسابيع ${ar(m.from)}–${ar(m.to)})</span></div>
+        ${list?`<div style="font-size:11.5px;color:var(--ink2);margin:3px 0;line-height:1.6">الخانات: ${list}</div>`:''}
+        <div style="font-size:11px;color:var(--ink2);margin-bottom:3px">${ar(m.n)} خانة مسجّلة${m.shaded?'، و'+ar(m.shaded)+' مظللة مش داخلة في القسمة':''}${m.gh?'، و'+ar(m.gh)+' غياب':''}</div>
+        <div>${val}</div>
+      </div>`;
+    }).join('');
+    const used=col.months.filter(m=>m.avgC!==null);
+    const comb=used.length>1
+      ? L(`(${used.map(m=>fmtExact(m.avgC)).join(' + ')}) ÷ ${ar(used.length)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)
+      : (used.length?L(`= <b style="font-size:15px">${fmtExact(col.avgC)}</b>`):'');
+    return `<div style="padding:2px 0 6px">${mm}
+      <div style="margin-top:7px;font-size:12px;font-weight:800;color:var(--ink2)">متوسط الشهرين</div>
+      <div style="margin-top:2px">${comb}</div>
+    </div>`;
+  };
   const colRows=tw.cols.map(col=>{
-    const val=col.n
-      ? L(`${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)
-      : `<span style="color:var(--warn);font-size:13px">${col.gh?'كل أسابيعه غياب':'مفيش ولا أسبوع مسجّل'}</span>`;
-    const note=col.n?(ar(col.n)+' أسبوع مسجّل'+(col.gh?' · '+ar(col.gh)+' أسبوع غياب':'')):'';
-    return `<div style="${rl}"><span><b style="font-size:13.5px">${col.label}</b>${ofMax(col.max)}${note?`<span style="${nm}">${note}</span>`:''}</span><span>${val}</span></div>`;
+    const isEval=!!col.months;
+    const val=col.avgC===null
+      ? `<span style="color:var(--warn);font-size:13px">${col.gh&&!isEval?'كل أسابيعه غياب':'مفيش ولا خانة مسجّلة'}</span>`
+      : (isEval?L(`= <b style="font-size:15px">${fmtExact(col.avgC)}</b>`)
+               :L(`${fmtExact(col.sumC)} ÷ ${ar(col.n)} = <b style="font-size:15px">${fmtExact(col.avgC)}</b>`));
+    const note=isEval
+      ? `<span style="${nm}">شهر ورا شهر، ${ar(col.n)} خانة مسجّلة</span>`
+      : (col.n?(ar(col.n)+' أسبوع مسجّل'+(col.gh?' · '+ar(col.gh)+' أسبوع غياب':'')):'');
+    return `<div style="${rl}"><span><b style="font-size:13.5px">${col.label}</b>${ofMax(col.max)}${note?`<span style="${nm}">${note}</span>`:''}</span><span>${val}</span></div>`
+      +(col.months?monthBlock(col):'');
   }).join('');
   const used=tw.cols.filter(x=>x.avgC!==null);
   const chain=used.map(x=>fmtExact(x.avgC)).join(' + ');
@@ -1724,7 +1788,8 @@ function scrCalc(){
     </div>
     <div class="hint" style="margin:2px 4px 0">
       الخانة اللي فيها «غ» معناها غياب: بتتحسب صفر وبتفضل في القسمة، وبتضيف صفر لمجموع الأسبوع.<br>
-      المقام: ${RULES().evalWeeks==='nominal'?'التقييم ثابت على ١٢ أسبوع':'التقييم على أسابيعه المسجّلة'}،
+      التقييم بيتحسب شهر ورا شهر: كل شهر على خاناته المسجّلة (المظللة مش في القسمة)، وبعد كده متوسط الشهرين.
+      المقام: ${RULES().evalWeeks==='nominal'?'التقييم ثابت على ٦ أسابيع في الشهر':'التقييم على خاناته المسجّلة'}،
       و${RULES().otherWeeks==='nominal'?'الواجب والكراسة والمواظبة ثابتين على ١٦ أسبوع':'الواجب والكراسة والمواظبة على أسابيعهم المسجّلة'}.
       الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر.
       الأسبوع «بعذر» بيتشال من متوسط الطالب، و«بدون عذر» بيتحسب صفر ويفضل في المقام.
