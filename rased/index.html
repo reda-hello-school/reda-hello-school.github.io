@@ -461,6 +461,14 @@ table.alt td.ab{color:#a32020;font-weight:700}
 
 .sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
 .sheet th.dayc span{display:block;font-size:5.2pt;font-weight:400;opacity:.85;letter-spacing:-.2px}
+/* ---------- شريط «غ غياب» لشاشة الأسبوع ---------- */
+.mkbar{position:fixed;left:50%;transform:translateX(-50%);z-index:70;display:none;gap:8px;
+  padding:7px 8px;border-radius:15px;background:#fff;border:1px solid var(--line);
+  box-shadow:0 8px 26px rgba(10,40,50,.26)}
+.mkbar button{min-height:44px;padding:0 18px;border-radius:12px;font-weight:800;font-size:15.5px;
+  background:var(--teal);color:#fff}
+.mkbar button[data-mk="clr"]{background:#fff;color:var(--teal);border:1.5px solid var(--line)}
+input.mk.ghcell{color:#a32020;font-weight:800;text-align:center}
 /* ---------- صوّر ورقة: قراءة الدرجات من صورة ---------- */
 .scn{position:fixed;inset:0;z-index:120;background:#eef2f4;display:flex;flex-direction:column}
 .scn[hidden]{display:none}
@@ -513,6 +521,12 @@ table.alt td.ab{color:#a32020;font-weight:700}
   background:#fff;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
 .scn-in:focus{outline:none;border-color:var(--teal2);box-shadow:0 0 0 3px rgba(20,101,124,.12)}
 .scn-in.flag{background:var(--warn-soft);border-color:#e6c08a;color:var(--warn)}
+.scn-tb button.attc{width:100%;max-width:62px;min-height:36px;border-radius:9px;border:1.5px solid var(--line);
+  background:#fff;font-weight:800;font-size:15px;color:var(--ink2)}
+.scn-tb button.attc.g{background:var(--danger-soft);color:var(--danger);border-color:#e7b7b7}
+.scn-tb button.attc.o{background:var(--ok-soft);color:var(--ok);border-color:#b7dcc6}
+.scn-tb button.attc.e{color:#c6d2d8}
+.scn-tb button.attc.flag{box-shadow:inset 0 0 0 2px #e0a33a}
 .scn-magrow{display:flex;align-items:center;gap:12px;margin:12px 2px 0}
 .scn-mag{flex:0 0 auto;width:150px;height:150px;border-radius:14px;overflow:hidden;border:2px solid var(--line);
   background:#fff;box-shadow:var(--shadow)}
@@ -549,7 +563,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v28';
+const BUILD='v29';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1215,7 +1229,7 @@ function scrWeek(){
     const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>{const on=shadeCol(c,k,w);
       return `<button class="colh${on?' off':''}" data-a="shadecol" data-k="${k}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${on?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span></button>`;}).join('')}</div></div>`;
     body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
-      <div class="hint" style="margin:10px 4px 0">تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، والأسبوع بيتحسب على الباقي ويتظبط على ٢٥. باقي الأسابيع زي ما هي.</div>`;
+      <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، والأسبوع بيتحسب على الباقي ويتظبط على ٢٥. باقي الأسابيع زي ما هي.</div>`;
   }
   const search=(db.opts&&db.opts.search&&c.students.length>6)?`<div class="qbar"><input id="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" autocomplete="off"><button data-a="qclear" aria-label="مسح">✕</button></div>`:'';
   const seg=`<div class="seg">
@@ -1311,7 +1325,7 @@ function scrSheet(){
   return head+`<div class="sheetwrap" id="sw"><table class="gs" id="gs"><colgroup>${cols.join('')}</colgroup>
     <thead><tr class="wkrow">${h1.join('')}</tr><tr class="subrow">${h2.join('')}</tr></thead>
     <tbody>${rows}</tbody></table></div><div class="edgehint" id="edge"></div>
-    <div class="hint" style="margin:8px 14px 0">اضغطي على أي خانة واكتبي الرقم، والكيبورد بيفتح لوحده. إنتر بينزّل للخانة اللي تحت، والأسهم بتتنقل. اسحبي بصباعك يمين وشمال عشان تشوفي باقي الأسابيع — الاسم والمتوسط ثابتين.</div>`;
+    <div class="hint" style="margin:8px 14px 0">اضغطي على أي خانة واكتبي الرقم، والكيبورد بيفتح لوحده. إنتر بينقّل للخانة اللي جنبها في نفس الصف، والأسهم بتتنقل. اسحبي بصباعك يمين وشمال عشان تشوفي باقي الأسابيع — الاسم والمتوسط ثابتين.</div>`;
 }
 function gsWeekTotalText(c,w,sid){
   const ab=absOf(c,w,sid);
@@ -1552,7 +1566,7 @@ function gsActivate(r,w,k,ex){
   td.classList.add('act');
   gsActive={r,w,k,ex};
   const inp=document.createElement('input');
-  inp.className='cin'; inp.type='text'; inp.inputMode='numeric'; inp.autocomplete='off';
+  inp.className='cin'; inp.type='text'; inp.inputMode='numeric'; inp.autocomplete='off'; inp.setAttribute('enterkeyhint','next');
   inp.setAttribute('dir','ltr'); inp.value=td.textContent.trim();
   td.textContent=''; td.appendChild(inp);
   inp.focus({preventScroll:true});
@@ -1572,7 +1586,7 @@ function gsActivate(r,w,k,ex){
     const cur={w:w,k:k,ex:ex||null};
     const goTo=t=>{ if(t) gsMoveTo(t.r,t.col.w,t.col.k,t.col.ex); else gsMoveTo(r,w,k,ex); };
     const commitOk=()=>gsCommit();
-    if(key==='Enter'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
+    if(key==='Enter'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,0,1)); return; }
     if(key==='Escape'){ ev.preventDefault(); gsCloseInput(); return; }
     if(key==='ArrowDown'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,1,0)); return; }
     if(key==='ArrowUp'){ ev.preventDefault(); if(!commitOk()){ inp.select(); return; } gsCloseInput(); goTo(gsStep(r,cur,-1,0)); return; }
@@ -2051,9 +2065,10 @@ function scheduleAdvance(el){
     if(document.activeElement!==el) return;
     const v=el.value.trim();
     if(!filled(v)||num(v)===null) return;
-    const rows=gridRows(); const r=rows.indexOf(el.dataset.s), k=+el.dataset.k;
-    if(r<0||r>=rows.length-1) return;
-    const nx=document.querySelector('#app input[data-s="'+rows[r+1]+'"][data-k="'+k+'"]');
+    /* الخانة بتنقل للخانة اللي جنبها في نفس صف الطالب، مش للي تحتها */
+    const k=+el.dataset.k;
+    if(k>=3) return;
+    const nx=document.querySelector('#app input[data-s="'+el.dataset.s+'"][data-k="'+(k+1)+'"]');
     if(nx&&!filled(nx.value)){ nx.focus({preventScroll:true}); try{nx.select();}catch(e){} nx.scrollIntoView({block:'center'}); }
   },560);
 }
@@ -2325,7 +2340,8 @@ appEl.addEventListener('input',e=>{
     const m=marksOf(c,w)[sid]||['','','',''];
     m[k]=t.value.trim(); marksOf(c,w)[sid]=m;
     const v=t.value.trim(), n=num(v);
-    t.classList.toggle('nan',filled(v)&&n===null);
+    t.classList.toggle('ghcell',isGhCell(v));
+    t.classList.toggle('nan',filled(v)&&n===null&&!isGhCell(v));
     t.classList.toggle('over',n!==null&&n>MAXES[k]);
     const tt=rowTotal(c,w,sid);
     const tot=document.querySelector('[data-tot="'+sid+'"]');
@@ -2381,6 +2397,75 @@ appEl.addEventListener('change',e=>{
   }
 });
 
+
+/* ============ شريط «غ غياب» في شاشة الأسبوع ============ */
+/* كيبورد الأرقام في الموبايل مفيش فيه حرف غ، فبنعطيها زرار جاهز بيحط غ في الخانة اللي شغالة */
+let mkBarEl=null, mkBarTarget=null;
+function mkBarPos(){
+  if(!mkBarEl) return;
+  /* فوق سهم التنقل اللي تحت، مش فوقه */
+  mkBarEl.style.bottom=(74+(window.__kbInset||0))+'px';
+}
+function mkBarShow(t){
+  if(!mkBarEl){
+    const b=document.createElement('div');
+    b.id='mkBar'; b.className='mkbar';
+    b.innerHTML='<button type="button" data-mk="gh">غ غياب</button><button type="button" data-mk="clr">مسح</button>';
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); });
+    b.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-mk]'); if(!btn) return;
+      e.preventDefault();
+      const t2=mkBarTarget;
+      if(!t2||!document.body.contains(t2)) return;
+      setWeekCell(t2, btn.dataset.mk==='gh'?GH:'');
+    });
+    document.body.appendChild(b);
+    mkBarEl=b;
+  }
+  mkBarTarget=t;
+  mkBarEl.style.display='flex';
+  mkBarPos();
+}
+function mkBarHide(){ if(mkBarEl) mkBarEl.style.display='none'; mkBarTarget=null; }
+function setWeekCell(t,val){
+  const c=getClass(); if(!c) return;
+  const sid=t.dataset.s, k=+t.dataset.k, w=view.w;
+  const m=marksOf(c,w)[sid]||['','','',''];
+  m[k]=val; marksOf(c,w)[sid]=m;
+  t.value=val; t.dataset.prev=val;
+  t.classList.remove('nan','over');
+  t.classList.toggle('ghcell',isGhCell(val));
+  t.classList.toggle('empty',!filled(val));
+  const tt=rowTotal(c,w,sid);
+  const tot=document.querySelector('[data-tot="'+sid+'"]');
+  if(tot){ tot.textContent=tt.ok?fmtN(tt.sum):'—'; tot.classList.toggle('pend',!tt.ok); }
+  const row=t.closest('.stu'); if(row) row.classList.toggle('pend',!tt.ok);
+  const cs=colSums(c,w);
+  [0,1,2,3].forEach(i=>{ const el2=document.querySelector('[data-col="'+i+'"]'); if(el2) el2.textContent=cs[i].n?fmtN(cs[i].sum):'—'; });
+  save();
+  const nx=document.querySelector('#app input[data-s="'+sid+'"][data-k="'+(k+1)+'"]');
+  if(nx){ nx.focus({preventScroll:true}); try{ nx.select(); }catch(e){} nx.scrollIntoView({block:'center',inline:'nearest'}); }
+}
+document.addEventListener('focusin',e=>{
+  const t=e.target;
+  if(t&&t.matches&&t.matches('#app input[data-k]')&&view.v==='week'&&view.tab==='mk'){ mkBarShow(t); return; }
+  if(t&&t.matches&&t.matches('.mkbar button')) return;
+  if(t&&t.matches&&t.matches('input[data-k]')) return;
+  mkBarHide();
+});
+document.addEventListener('focusout',e=>{
+  const t=e.target;
+  if(!(t&&t.matches&&t.matches('#app input[data-k]'))) return;
+  setTimeout(()=>{
+    const a=document.activeElement;
+    if(a&&a.matches&&(a.matches('#app input[data-k]')||a.matches('.mkbar button'))) return;
+    mkBarHide();
+  },140);
+});
+if(window.visualViewport){
+  visualViewport.addEventListener('resize',mkBarPos);
+  visualViewport.addEventListener('scroll',mkBarPos);
+}
 
 /* ============ arrow cluster ============ */
 const dpad=document.getElementById('dpad');
@@ -2628,7 +2713,8 @@ function scnOpen(){
   const c=getClass(); if(!c) return;
   if(!students(c).length){ toast('ضيفي الطلاب الأول'); return; }
   scn={ stage:'pick', cid:c.id, corners:null, img:null, W:0, H:0, px:null, hm:null,
-        block:scnDefaultBlock(c), cells:[], flagN:0, blankN:0, skipN:0, wkSel:null, busy:false, prog:0, tot:0, err:'' };
+        block:scnDefaultBlock(c), cells:[], flagN:0, blankN:0, skipN:0, wkSel:null, busy:false, prog:0, tot:0, err:'',
+        mode:'grades', attTotal:'left' };
   const el=scnEl(); el.hidden=false; document.body.style.overflow='hidden';
   scnRender();
 }
@@ -2688,12 +2774,18 @@ function scnRender(){
   const bd=document.getElementById('scnBd'), ft=document.getElementById('scnFt');
   const c=getClass();
   const ttl=document.getElementById('scnTtl');
-  if(ttl) ttl.textContent = scn.stage==='review' ? 'راجعي الدرجات' : 'صوّر ورقة';
+  if(ttl) ttl.textContent = scn.stage==='review'
+      ? (scn.mode==='att'?'راجعي الغياب':'راجعي الدرجات')
+      : (scn.mode==='att'?'صوّر ورقة الغياب':'صوّر ورقة');
   if(scn.stage==='pick'||scn.stage==='load'){
     bd.innerHTML='<div class="scn-pick">'+
       (scn.stage==='load'?'<div class="scn-load"><span class="scn-spin"></span>بفتح الصورة…</div>':
-      '<div class="scn-ico">📷</div><b>صوّري ورقة الدرجات</b>'+
+      '<div class="scn-ico">📷</div><b>'+(scn.mode==='att'?'صوّري ورقة الغياب':'صوّري ورقة الدرجات')+'</b>'+
       '<div class="muted" style="margin:6px 0 0">صوّري الورقة كاملة، والجدول واضح في الصورة. بعد كده تظبطي الأركان الأربعة.</div>'+
+      '<div class="scn-blk" style="justify-content:center;margin-top:12px">'+
+        '<button class="scn-seg'+(scn.mode!=='att'?' on':'')+'" data-scn="mode" data-v="grades">ورقة الدرجات</button>'+
+        '<button class="scn-seg'+(scn.mode==='att'?' on':'')+'" data-scn="mode" data-v="att">ورقة الغياب</button>'+
+      '</div>'+
       (scn.err?'<div class="scn-err">'+esc(scn.err)+'</div>':''))+'</div>';
     ft.innerHTML= scn.stage==='load' ? '' :
       '<button class="btn wide" data-scn="file">اختاري صورة الورقة</button>'+
@@ -2709,7 +2801,7 @@ function scnRender(){
     ft.innerHTML='';
     return;
   }
-  if(scn.stage==='review'){ scnRenderReview(bd,ft,c); return; }
+  if(scn.stage==='review'){ (scn.mode==='att'?scnRenderReviewAtt:scnRenderReview)(bd,ft,c); return; }
 }
 function scnRenderAlign(bd,ft,c){
   const B=[[1,5],[6,10],[11,15],[16,18]];
@@ -2727,9 +2819,15 @@ function scnRenderAlign(bd,ft,c){
       '<div class="scn-magrow"><div class="scn-mag"><canvas id="scnMagCv" width="150" height="150"></canvas></div>'+
         '<div class="scn-magtip">ده تكبير الركن اللي بتظبطيه دلوقتي.<br>خلي خط الجدول في نص الصليب.</div></div>'+
       '<div class="scn-blk"><span>أول أسبوع في الورقة دي (اللي على اليمين):</span>'+seg+'</div>'+
+      (scn.mode==='att'
+        ? '<div class="scn-blk"><span>عمود مجموع الأسبوع:</span>'+
+            '<button class="scn-seg'+(scn.attTotal!=='right'?' on':'')+'" data-scn="attside" data-v="left">على الشمال</button>'+
+            '<button class="scn-seg'+(scn.attTotal==='right'?' on':'')+'" data-scn="attside" data-v="right">على اليمين</button>'+
+          '</div>'
+        : '')+
       '<div class="scn-tip" style="margin-top:6px">الرقم الأحمر فوق كل مجموعة هو الأسبوع اللي هتتكتب فيه الدرجات.</div>'+
     '</div>';
-  ft.innerHTML='<button class="btn wide" data-scn="read">اقرأ الدرجات</button>'+
+  ft.innerHTML='<button class="btn wide" data-scn="read">'+(scn.mode==='att'?'اقرأ الغياب':'اقرأ الدرجات')+'</button>'+
     '<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-scn="file">صورة تانية</button>'+
     '<button class="btn ghost sm" data-scn="close">إلغاء</button></div>';
   scnDrawAlign();
@@ -2747,6 +2845,7 @@ function scnDrawAlign(){
   cx.drawImage(scn.img,0,0,dw,dh);
   const h=scnH(scn.corners);
   const P=(u,v)=>{ const p=scnMap(h,u,v); return [p[0]*s,p[1]*s]; };
+  if(scn.mode==='att'){ scnDrawAtt(cx,P,dw,s); return; }
   /* أعمدة الدرجات الأربعة */
   for(let g=0;g<5;g++){
     const u0=(5*g+1)/25, u1=(5*g+5)/25;
@@ -2785,6 +2884,9 @@ function scnDrawAlign(){
   cx.strokeStyle='rgba(255,60,60,.95)'; cx.lineWidth=2.5;
   const c0=P(0,0), c1=P(1,0), c2=P(1,1), c3=P(0,1);
   cx.beginPath(); cx.moveTo(c0[0],c0[1]); cx.lineTo(c1[0],c1[1]); cx.lineTo(c2[0],c2[1]); cx.lineTo(c3[0],c3[1]); cx.closePath(); cx.stroke();
+  scnAlignFinish(s);
+}
+function scnAlignFinish(s){
   /* المقابض */
   document.querySelectorAll('#scnWrap .scn-h').forEach((el,i)=>{
     const p=scn.corners[i];
@@ -2793,6 +2895,39 @@ function scnDrawAlign(){
   });
   scnBindHandles();
   scnMag(scn.magI||0);
+}
+function scnDrawAtt(cx,P,dw,s){
+  const wk=scnBlockWeeks(), side=scn.attTotal||'left';
+  const DL=['س','ح','ن','ث','ر'];
+  cx.strokeStyle='rgba(0,230,140,.5)'; cx.lineWidth=1;
+  for(let i=0;i<=25;i++){ const a=P(i/25,0), b=P(i/25,1); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); }
+  for(let j=0;j<=25;j++){ const a=P(0,j/25), b=P(1,j/25); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); }
+  cx.strokeStyle='rgba(255,90,90,.9)'; cx.lineWidth=1.8;
+  for(let g=0;g<=4;g++){ const a=P((g*6)/25,0), b=P((g*6)/25,1); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); }
+  cx.textAlign='center';
+  const fSmall='700 '+Math.max(9,Math.round(dw*0.026))+'px system-ui';
+  const fBig='800 '+Math.max(11,Math.round(dw*0.036))+'px system-ui';
+  for(let g=0;g<4;g++){
+    const w=wk[0]+g;
+    if(w>wk[1]||w>WEEKS) continue;
+    for(let d=0;d<5;d++){
+      const i= side==='left' ? (24-6*g-d) : (23-6*g-d);
+      const p=P((i-0.5)/25,0);
+      cx.font=fSmall; cx.fillStyle='rgba(20,101,124,.95)';
+      cx.fillText(DL[d],p[0],Math.max(11,p[1]-14));
+    }
+    const it= side==='left' ? (19-6*g) : (24-6*g);
+    const pt=P((it-0.5)/25,0);
+    cx.font=fSmall; cx.fillStyle='rgba(184,137,43,.95)';
+    cx.fillText('م',pt[0],Math.max(11,pt[1]-14));
+    const pc=P((19-6*g-2.5)/25,0);
+    cx.font=fBig; cx.fillStyle='rgba(255,90,90,.95)';
+    cx.fillText(ar(w),pc[0],Math.max(12,pc[1]-2));
+  }
+  cx.strokeStyle='rgba(255,60,60,.95)'; cx.lineWidth=2.5;
+  const c0=P(0,0), c1=P(1,0), c2=P(1,1), c3=P(0,1);
+  cx.beginPath(); cx.moveTo(c0[0],c0[1]); cx.lineTo(c1[0],c1[1]); cx.lineTo(c2[0],c2[1]); cx.lineTo(c3[0],c3[1]); cx.closePath(); cx.stroke();
+  scnAlignFinish(s);
 }
 function scnMag(i){
   const cv=document.getElementById('scnMagCv');
@@ -2886,9 +3021,12 @@ function scnClick(e){
     if(a==='file'){ scnPickFile(); return; }
     if(a==='blk'){ scn.block=+el.dataset.i; scnRender(); return; }
     if(a==='read'){ scnRead(); return; }
+    if(a==='mode'){ scn.mode=el.dataset.v; scnRender(); return; }
+    if(a==='attside'){ scn.attTotal=el.dataset.v; scnRender(); return; }
+    if(a==='cyc'){ scnCycleCell(el); return; }
     if(a==='wk'){ scn.wkSel=+el.dataset.w; scnRender(); return; }
     if(a==='next'){ scnNextFlag(); return; }
-    if(a==='commit'){ scnCommit(); return; }
+    if(a==='commit'){ scn.mode==='att'?scnCommitAtt():scnCommit(); return; }
   }
   const inp=e.target.closest('.scn-in');
   if(inp) inp.select();
@@ -2938,9 +3076,18 @@ function scnTasks(c){
 function scnRead(){
   const c=getClass(); if(!c||!scn.corners) return;
   scn.hm=scnH(scn.corners);
+  scn.cells=[]; scn.flagN=0; scn.blankN=0; scn.skipN=0; scn.prog=0;
+  scn.busy=true; scn.stage='read'; scn.err='';
+  if(scn.mode==='att'){
+    scn.tasks=attScanTasks(c);
+    scn.smallN=0;
+    scn.tot=scn.tasks.length;
+    scnRender();
+    setTimeout(scnStep,0);
+    return;
+  }
   scn.tasks=scnTasks(c);
-  scn.cells=[]; scn.flagN=0; scn.blankN=0; scn.skipN=0;
-  scn.prog=0; scn.tot=scn.tasks.length; scn.busy=true; scn.stage='read'; scn.err='';
+  scn.tot=scn.tasks.length;
   scnRender();
   scnInitTemplates().then(()=>scnStep()).catch(err=>{
     scn.busy=false; scn.stage='pick';
@@ -2952,6 +3099,7 @@ function scnRead(){
 }
 function scnStep(){
   if(!scn||!scn.busy) return;
+  if(scn.mode==='att') return scnStepAtt();
   const c=getClass(); if(!c){ scn.busy=false; scnClose(); return; }
   const CH=6, end=Math.min(scn.prog+CH,scn.tasks.length);
   for(let i=scn.prog;i<end;i++){
@@ -2994,6 +3142,237 @@ function scnCommit(){
   toast(n?'اتسجلت '+ar(n)+' خانة':'مفيش حاجة اتسجلت');
 }
 
+
+/* ===================== ورقة الغياب — قراءة «غ» و«ع» ===================== */
+/* الصفحة زي ورقتها: عمود الأسماء + ٤ أسابيع، كل أسبوع ٥ أيام (السبت ← الأربعاء) + عمود مجموع */
+const ATT_N=25, ATT_WEEKS_PAGE=4, ATT_COLS_WEEK=6;
+const ATT_BLANK=13;      /* أقل من كده الخانة فاضية */
+const ATT_GATE=0.72;     /* أقل من كده العلامة تتعلّم للمراجعة */
+function attScanCols(c){
+  const side=(scn&&scn.attTotal)||'left';
+  const wk=scnBlockWeeks(), out=[];
+  for(let g=0;g<ATT_WEEKS_PAGE;g++){
+    const w=wk[0]+g;
+    if(w>wk[1]||w>WEEKS) continue;
+    if(isSkip(c,w)) continue;
+    for(let d=0;d<5;d++){
+      const i= side==='left' ? (24-ATT_COLS_WEEK*g-d) : (23-ATT_COLS_WEEK*g-d);
+      out.push({w:w,d:d,i:i});
+    }
+  }
+  return out;
+}
+function attScanTasks(c){
+  const stus=students(c), out=[];
+  attScanCols(c).forEach(t=>{
+    for(let r=1;r<=ATT_N;r++){
+      const s=stus[r-1]; if(!s) break;
+      out.push({w:t.w,d:t.d,i:t.i,r:r,sid:s.id});
+    }
+  });
+  return out;
+}
+/* بصمة الحبر في خانة واحدة (٣٢×٣٢) — نفس طريقة قراءة الدرجات: حبر غامق، والخط الأحمر بيتشال */
+function scnInkMap(i,r){
+  const sz=SCN_SZ, d=sz*sz, px=scn.px, W=scn.W, H2=scn.H, h=scn.hm, n=ATT_N;
+  const u0=(i-1+SCN_INSET)/n, u1=(i-SCN_INSET)/n;
+  const v0=(r-1+SCN_INSET)/n, v1=(r-SCN_INSET)/n;
+  const lum=new Float32Array(d), df=new Float32Array(d);
+  for(let j=0;j<sz;j++){
+    const v=v0+(j+0.5)/sz*(v1-v0);
+    for(let ii=0;ii<sz;ii++){
+      const u=u0+(ii+0.5)/sz*(u1-u0);
+      const den=h.g*u+h.h*v+1;
+      let x=(h.a*u+h.b*v+h.c)/den, y=(h.d*u+h.e*v+h.f)/den;
+      if(!(x>=0)) x=0; else if(x>W-1.001) x=W-1.001;
+      if(!(y>=0)) y=0; else if(y>H2-1.001) y=H2-1.001;
+      const x0=x|0, y0=y|0, fx=x-x0, fy=y-y0;
+      const p00=(y0*W+x0)*4, p10=p00+4, p01=p00+W*4, p11=p01+4;
+      const w00=(1-fx)*(1-fy), w10=fx*(1-fy), w01=(1-fx)*fy, w11=fx*fy;
+      const R=px[p00]*w00+px[p10]*w10+px[p01]*w01+px[p11]*w11;
+      const G=px[p00+1]*w00+px[p10+1]*w10+px[p01+1]*w01+px[p11+1]*w11;
+      const B=px[p00+2]*w00+px[p10+2]*w10+px[p01+2]*w01+px[p11+2]*w11;
+      const t=j*sz+ii;
+      lum[t]=0.299*R+0.587*G+0.114*B;
+      df[t]=B-R;
+    }
+  }
+  const srt=Float32Array.from(lum); srt.sort();
+  const paper=srt[Math.floor(0.9*(d-1))]||1;
+  const ink=new Float32Array(d);
+  for(let t=0;t<d;t++){
+    let c2=(df[t]-4)/50; if(c2<0) c2=0; else if(c2>1) c2=1;
+    let k=(paper-lum[t])/(paper*0.5); if(k<0) k=0; else if(k>1) k=1;
+    ink[t]=c2*k;
+  }
+  return ink;
+}
+/* غ = ع + نقطة فوقها. بنشوف نقطة صغيرة منفصلة فوق الجسم ولا لأ */
+function scnMarkOf(i,r){
+  const sz=SCN_SZ, d=sz*sz, ink=scnInkMap(i,r);
+  let sum=0;
+  for(let y=4;y<sz-4;y++){ const row=y*sz; for(let x=4;x<sz-4;x++) sum+=ink[row+x]; }
+  if(sum<ATT_BLANK) return null;
+  const bin=new Uint8Array(d);
+  for(let t=0;t<d;t++) bin[t]=ink[t]>0.28?1:0;
+  const seen=new Uint8Array(d), comps=[];
+  const NB=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(let t=0;t<d;t++){
+    if(!bin[t]||seen[t]) continue;
+    const st=[t]; seen[t]=1;
+    let n=0, sy=0, sx=0, miny=sz, maxy=-1;
+    while(st.length){
+      const q=st.pop(); n++;
+      const y=(q/sz)|0, x=q-y*sz;
+      sy+=y; sx+=x; if(y<miny) miny=y; if(y>maxy) maxy=y;
+      for(let z=0;z<4;z++){
+        const yy=y+NB[z][0], xx=x+NB[z][1];
+        if(yy<0||yy>=sz||xx<0||xx>=sz) continue;
+        const u=yy*sz+xx;
+        if(bin[u]&&!seen[u]){ seen[u]=1; st.push(u); }
+      }
+    }
+    if(n>=2) comps.push({n:n,cy:sy/n,cx:sx/n,miny:miny,maxy:maxy});
+  }
+  if(!comps.length) return null;
+  comps.sort((a,b)=>b.n-a.n);
+  const body=comps[0];
+  let dot=null;
+  for(let z=1;z<comps.length;z++){
+    const cc=comps[z];
+    if(cc.maxy<body.miny-1 && cc.n<=body.n*0.45 && Math.abs(cc.cx-body.cx)<sz*0.34){ dot=cc; break; }
+  }
+  if(dot){
+    const gap=body.miny-dot.maxy;
+    const ratio=dot.n/body.n;
+    let conf=0.9;
+    if(ratio>0.34||gap<2) conf=0.66;
+    if((body.maxy-body.miny+1)<11) conf=Math.min(conf,0.6);   /* الخط صغير: تتعلّم للمراجعة */
+    return {mark:'غ',conf:conf,ink:sum,hgt:(body.maxy-body.miny+1)};
+  }
+  if(body.n<8) return {mark:'غ',conf:0.5,ink:sum};
+  /* النقطة ممكن تكون لازقة في الجسم: أول صفوف الجسم خفيفة جدًا مقارنة بوسطه */
+  const rows=new Float32Array(sz);
+  for(let y=body.miny;y<=body.maxy;y++){ const row=y*sz; for(let x=0;x<sz;x++) rows[y]+=ink[row+x]; }
+  const hgt=body.maxy-body.miny+1;
+  if(hgt>=8){
+    let mx=0; for(let y=body.miny;y<=body.maxy;y++) if(rows[y]>mx) mx=rows[y];
+    const topEnd=body.miny+Math.max(1,Math.round(hgt*0.22));
+    let topInk=0, tn=0; for(let y=body.miny;y<=topEnd;y++){ topInk+=rows[y]; tn++; }
+    let midInk=0, mn=0; for(let y=topEnd+1;y<=body.maxy;y++){ midInk+=rows[y]; mn++; }
+    const topAvg=tn?topInk/tn:0, midAvg=mn?midInk/mn:0;
+    if(midAvg>0&&mx>0&&topAvg<midAvg*0.30) return {mark:'غ',conf:0.62,ink:sum,hgt:hgt};
+  }
+  /* لو الخط صغير قوي، العلامة تتعلّم للمراجعة */
+  return {mark:'ع',conf:hgt<11?0.6:0.9,ink:sum,hgt:hgt};
+}
+function scnStepAtt(){
+  if(!scn||!scn.busy) return;
+  const c=getClass(); if(!c){ scn.busy=false; scnClose(); return; }
+  const CH=10, end=Math.min(scn.prog+CH,scn.tasks.length);
+  for(let i=scn.prog;i<end;i++){
+    const t=scn.tasks[i];
+    const cur=attOf(c,t.w)[t.sid]||[];
+    if(cur[t.d]===1||cur[t.d]===2){ scn.skipN++; continue; }
+    let m=null;
+    try{ m=scnMarkOf(t.i,t.r); }catch(e){ m=null; }
+    if(!m){ scn.blankN++; continue; }
+    const flag=m.conf<ATT_GATE;
+    scn.cells.push({w:t.w,d:t.d,sid:t.sid,val:(m.mark==='غ'?1:2),conf:m.conf,flag:flag,rev:false});
+    if(flag) scn.flagN++;
+    if(m.hgt&&m.hgt<11) scn.smallN=(scn.smallN||0)+1;
+  }
+  scn.prog=end;
+  if(end>=scn.tasks.length){
+    scn.busy=false; scn.stage='review'; scn.wkSel=null;
+    scnRender();
+    return;
+  }
+  if((scn.prog%60)===0) scnRender();
+  setTimeout(scnStepAtt,0);
+}
+function scnCycleCell(el){
+  const sid=el.dataset.s, d=+el.dataset.d;
+  let idx=el.dataset.i===''?-1:+el.dataset.i;
+  if(idx<0){
+    scn.cells.push({w:scn.wkSel,d:d,sid:sid,val:0,conf:1,flag:false,rev:true});
+    idx=scn.cells.length-1;
+  }
+  const x=scn.cells[idx];
+  x.val = x.val===0?1 : x.val===1?2 : 0;
+  x.rev=true; x.flag=false;
+  scnRender();
+}
+function scnRenderReviewAtt(bd,ft,c){
+  const weeks=Array.from(new Set(scn.cells.map(x=>x.w))).sort((a,b)=>a-b);
+  if(!weeks.length){
+    bd.innerHTML='<div class="scn-pick"><b>مفيش علامات مقروءة</b>'+
+      '<div class="muted" style="margin:6px 0 0">مفيش «غ» ولا «ع» اتقروا في الورقة دي. لو الورقة فيها علامات، ارجعي وظبطي الأركان أو جرّبي صورة أوضح.</div></div>';
+    ft.innerHTML='<button class="btn ghost wide" data-scn="close">إلغاء</button>';
+    return;
+  }
+  if(scn.wkSel===null||weeks.indexOf(scn.wkSel)<0) scn.wkSel=weeks[0];
+  const stus=students(c);
+  const map={};
+  scn.cells.forEach((x,i)=>{ if(x.w!==scn.wkSel) return; map[x.sid+'|'+x.d]=i; });
+  const dc=dayCells(scn.wkSel);
+  let tabs='';
+  weeks.forEach(w=>{
+    const nf=scn.cells.filter(x=>x.w===w&&x.flag&&!x.rev).length;
+    tabs+='<button class="scn-seg'+(w===scn.wkSel?' on':'')+'" data-scn="wk" data-w="'+w+'">'+
+      'أسبوع '+WKNAME[w-1]+(nf?' <i>'+ar(nf)+'</i>':'')+'</button>';
+  });
+  let tbl='<table class="scn-tb"><thead><tr><th>الطالب</th>';
+  for(let d=0;d<5;d++) tbl+='<th>'+dc[d].d+'<br><span style="font-size:10px">'+dc[d].n+'</span></th>';
+  tbl+='</tr></thead><tbody>';
+  const cur=attOf(c,scn.wkSel);
+  stus.forEach(s=>{
+    tbl+='<tr><td class="nm">'+esc(s.name)+'</td>';
+    for(let d=0;d<5;d++){
+      const key=s.id+'|'+d;
+      const has=map[key]!=null;
+      const x=has?scn.cells[map[key]]:null;
+      const v=has?x.val:((cur[s.id]||[])[d]||0);
+      const lbl=v===1?'غ':v===2?'ع':'—';
+      const cls=v===1?'g':v===2?'o':'e';
+      const fl=x&&x.flag&&!x.rev?' flag':'';
+      tbl+='<td><button class="attc '+cls+fl+'" data-scn="cyc" data-i="'+(has?map[key]:'')+'" data-s="'+s.id+'" data-d="'+d+'">'+lbl+'</button></td>';
+    }
+    tbl+='</tr>';
+  });
+  tbl+='</tbody></table>';
+  const nGh=scn.cells.filter(x=>x.val===1).length, nO=scn.cells.filter(x=>x.val===2).length;
+  const flagN=scn.cells.filter(x=>x.flag&&!x.rev).length;
+  bd.innerHTML=
+    '<div class="scn-sum">'+
+      '<b>'+ar(nGh)+'</b> «غ» · <b>'+ar(nO)+'</b> «ع»'+
+      (flagN?' · <b class="warn">'+ar(flagN)+'</b> محتاجة مراجعة':'')+
+      (scn.skipN?' · '+ar(scn.skipN)+' فيها غياب مسجّل بالفعل':'')+
+    '</div>'+
+    ((scn.smallN&&scn.cells.length&&scn.smallN>scn.cells.length*0.3)
+      ? '<div class="scn-err" style="margin:0 0 10px">الصورة صغيرة على القراءة: العلامات طالعة صغيرة قوي. قرّبي الكاميرا من الورقة وصوّريها تاني، أو راجعي الخانات كلها بنفسك.</div>'
+      : '')+
+    '<div class="scn-tabs">'+tabs+'</div>'+
+    '<div class="scn-tbwrap">'+tbl+'</div>'+
+    '<div class="scn-tip">دوسي على أي خانة تغيّريها: فاضي ← غ ← ع. الملوّن محتاج تتأكدي منه.</div>';
+  ft.innerHTML='<button class="btn wide" data-scn="commit">تم، سجّلي الغياب</button>'+
+    '<button class="btn ghost wide" data-scn="close" style="margin-top:8px">إلغاء</button>';
+}
+function scnCommitAtt(){
+  const c=getClass(); if(!c) return;
+  let n=0;
+  scn.cells.forEach(x=>{
+    const row=attOf(c,x.w);
+    let arr=row[x.sid];
+    if(!Array.isArray(arr)) arr=row[x.sid]=[0,0,0,0,0];
+    while(arr.length<5) arr.push(0);
+    const v=x.val===1?1:(x.val===2?2:0);
+    if(v) n++;
+    arr[x.d]=v;
+  });
+  save(); scnClose(); render();
+  toast(n?'اتسجل الغياب: '+ar(n)+' خانة':'مفيش حاجة اتسجلت');
+}
 
 /* init */
 render();
