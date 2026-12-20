@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0d4a5c">
 <title>رصد درجات الفصول</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
@@ -191,7 +193,8 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .swchip.on small{color:#cfe3ea}
 .swrow{display:flex;gap:8px;margin-top:12px}
 .swrow .btn{flex:1}
-th.wk .swico{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.28);font-size:12px;font-weight:800;margin-inline-start:4px;vertical-align:-2px}
+th.wk{position:relative}
+th.wk .swico{position:absolute;inset-inline-start:3px;top:3px;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.3);font-size:11px;font-weight:800;line-height:1}
 .swapbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 14px 0;padding:10px 12px;border:1.5px dashed #9fb2b9;border-radius:12px;background:#f4f9fa;color:#0d4a5c;font:700 13.5px/1 inherit;width:calc(100% - 28px)}
 .swapbar.in{width:100%;margin:0 0 10px}
 .swapmini{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 14px 0;padding:9px 12px;border:1.5px dashed #9fb2b9;border-radius:12px;background:#f4f9fa;color:#0d4a5c;font:700 13px/1 inherit;width:calc(100% - 28px)}
@@ -728,7 +731,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v82';
+const BUILD='v83';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1038,6 +1041,7 @@ function shadedInWeek(c,w){
 }
 function weekStatus(c,w){
   if(isSkip(c,w)) return 'shade';
+  if(shadedColsInWeek(c,w)===4) return 'shade';   /* الأربع أعمدة مظللة = الأسبوع كله مظلل */
   const list=students(c);
   for(const s of list){
     const raw=(marksOf(c,w)[s.id]||[]);
