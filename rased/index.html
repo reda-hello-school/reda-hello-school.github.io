@@ -376,7 +376,12 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .rgsheet .rg-signs{display:flex;justify-content:space-between;margin-top:26mm;font-size:12.5pt;font-weight:700}
 .rgsheet .rg-signs span{min-width:48mm;text-align:center;border-top:.8pt solid #000;padding-top:2mm}
 /* معاينة السجل */
-.rgpv{background:#dfe7ea;border-radius:12px;padding:8px;overflow:auto}
+.rgpv{background:#dfe7ea;border-radius:12px;padding:8px;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.rgzbar{display:flex;gap:8px;align-items:center;margin:0 0 10px;background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 4px rgba(0,0,0,.10)}
+.rgzbtn{flex:0 0 auto;min-width:46px;height:42px;border-radius:10px;border:1px solid #cfd8dc;background:#fff;font:700 20px/1 inherit;color:#0d3b4f;cursor:pointer;touch-action:manipulation}
+.rgzbtn:active{background:#e8f1f4}
+.rgzbtn.wide{flex:1;font-size:15px}
+.rgzpct{min-width:62px;text-align:center;font-weight:700;color:#0d3b4f;font-variant-numeric:tabular-nums;font-size:15px}
 .rgpvpg{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden}
 .rgpvpg .rgsheet{position:absolute;top:0;right:0}
 @media print{
@@ -694,7 +699,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v64';
+const BUILD='v65';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4683,21 +4688,42 @@ function scrRegPrev(){
       <button class="btn" data-a="regprint" style="flex:1">طباعة</button>
       <button class="btn ghost" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
     </div>
+    <div class="rgzbar" id="rgzbar">
+      <button class="rgzbtn" data-rgz="out" aria-label="تصغير">−</button>
+      <span class="rgzpct" id="rgzpct">١٠٠٪</span>
+      <button class="rgzbtn" data-rgz="in" aria-label="تكبير">+</button>
+      <button class="rgzbtn wide" data-rgz="fit">ملاءمة الصفحة</button>
+    </div>
     <div class="rgpv" id="rgpv">${regSheets(c).join('')}</div>
-    <div class="hint" style="margin:10px 4px 24px">دي نفس الصفحات اللي هتطلع في الطباعة، بنفس المقاسات (A4). كبّري بإيدك لو عايزة تشوفي تفصيلة.</div>
+    <div class="hint" style="margin:10px 4px 24px">دي نفس الصفحات اللي هتطلع في الطباعة، بنفس المقاسات (A4). كبّري و صغّري بالزرارين أو بإصبعين على الشاشة، واسحبي بإصبعك عشان تتحركي في الصفحة. الزوم للمعاينة بس — الطباعة وملف الإكسل مش بيتأثروا.</div>
   </div>`;
+}
+/* ==== زوم المعاينة (١٠٠٪ = ملاءمة العرض، لحد ٥٠٠٪) ==== */
+const RGZ_STEPS=[1,1.25,1.5,1.75,2,2.5,3,3.5,4,5];
+function rgzGet(){ return window.__rgZ||1; }
+function rgzSet(z){
+  window.__rgZ=Math.min(5,Math.max(1,z));
+  rgFit();
+  const lab=document.getElementById('rgzpct');
+  if(lab) lab.textContent=ar(Math.round(rgzGet()*100))+'٪';
+}
+function rgzStep(d){
+  const z=rgzGet();
+  const nx = d>0 ? (RGZ_STEPS.find(v=>v>z+0.001)||5) : ([].concat(RGZ_STEPS).reverse().find(v=>v<z-0.001)||1);
+  rgzSet(nx);
 }
 function rgFit(){
   const box=document.getElementById('rgpv'); if(!box) return;
-  const w=box.clientWidth;
+  const w=Math.max(120,box.clientWidth-16), z=rgzGet();   /* ١٦ = بادنج المعاينة */
   [...box.querySelectorAll('.rgsheet')].forEach(sh=>{
     const pw=sh.offsetWidth, ph=sh.offsetHeight; if(!pw) return;
-    const s=Math.min(1,(w-2)/pw);
+    const s=Math.min(1,(w-2)/pw)*z;
     sh.style.transform='scale('+s+')';
     sh.style.transformOrigin='top right';
     const holder=sh.parentElement;
     if(holder&&holder.classList.contains('rgpvpg')){ holder.style.height=Math.round(ph*s)+'px'; holder.style.width=Math.round(pw*s)+'px'; }
   });
+  const lab=document.getElementById('rgzpct'); if(lab) lab.textContent=ar(Math.round(z*100))+'٪';
 }
 function rgPrevMount(){
   const box=document.getElementById('rgpv'); if(!box) return;
@@ -4708,6 +4734,31 @@ function rgPrevMount(){
   });
   rgFit();
   if(!window.__rgFitOn){ window.__rgFitOn=1; window.addEventListener('resize',()=>{ if(document.getElementById('rgpv')) rgFit(); }); }
+  if(box.__rgz) return;
+  box.__rgz=1;
+  const bar=document.getElementById('rgzbar');
+  if(bar) bar.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-rgz]'); if(!b) return;
+    const k=b.getAttribute('data-rgz');
+    if(k==='in') rgzStep(1);
+    else if(k==='out') rgzStep(-1);
+    else if(k==='fit'){ rgzSet(1); box.scrollTop=0; }
+  });
+  /* إصبعين = تكبير/تصغير (إحنا اللي بنعمله)، وإصبع واحد = سحب عادي للمعاينة */
+  let pinch=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  box.addEventListener('touchstart',ev=>{
+    if(ev.touches.length===2) pinch={d:dist(ev.touches),z:rgzGet()};
+  },{passive:true});
+  box.addEventListener('touchmove',ev=>{
+    if(pinch&&ev.touches.length===2){
+      ev.preventDefault();
+      const d=dist(ev.touches);
+      if(pinch.d>10) rgzSet(pinch.z*(d/pinch.d));
+    }
+  },{passive:false});
+  box.addEventListener('touchend',ev=>{ if(ev.touches.length<2) pinch=null; },{passive:true});
+  box.addEventListener('wheel',ev=>{ if(ev.ctrlKey){ ev.preventDefault(); rgzStep(ev.deltaY<0?1:-1); } },{passive:false});
 }
 
 /* ترحيل الغياب: من ٥ أيام (السبت ← الأربعاء) لـ ٥ أيام (الأحد ← الخميس) */
