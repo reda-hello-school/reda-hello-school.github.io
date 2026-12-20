@@ -395,11 +395,16 @@ table.alt thead th{background:#0d4a5c;color:#fff;font-weight:700;border-color:#0
 table.alt thead th.blk{background:#0d4a5c;font-size:8pt;padding:1.6mm 0;border-left:1.2pt solid #fff;border-right:1.2pt solid #fff}
 table.alt thead th.wn{background:#1b6a80;font-size:8pt;height:5mm;border-color:#1b6a80}
 table.alt thead th.wd{background:#eaf3f5;color:#33555f;font-size:6.8pt;font-weight:600;height:4.6mm}
-table.alt th.am,table.alt td.am{width:8mm;color:#5a6f78;font-size:7.2pt}
-table.alt th.an,table.alt td.an{width:50mm;text-align:right;padding:0 2mm;font-size:8.6pt;font-weight:600;color:#12232b;background:#f7fbfc}
-table.alt th.av,table.alt td.av{width:18mm;background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:8.6pt}
+table.alt{table-layout:fixed;width:100%}
+table.alt th.am,table.alt td.am{width:7mm;color:#5a6f78;font-size:7.2pt}
+table.alt th.an,table.alt td.an{width:42mm;text-align:right;padding:0 2mm;font-size:8.6pt;font-weight:600;color:#12232b;background:#f7fbfc}
+table.alt th.av,table.alt td.av{width:13mm;background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:8.6pt}
+table.alt.avgprint th.av,table.alt.avgprint td.av{width:24mm}
+table.alt.avgprint thead th{height:auto;padding:1.4mm 1mm;font-size:7.6pt;line-height:1.2}
+table.alt.avgprint thead th span{display:block;margin-top:.6mm;font-size:6.6pt;opacity:.85}
+table.alt.avgprint th.an,table.alt.avgprint td.an{width:46mm}
 table.alt th.av span{display:inline;font-weight:400;font-size:6.6pt;opacity:.85}
-table.alt th.ab,table.alt td.ab{width:13mm}
+table.alt th.ab,table.alt td.ab{width:11mm}
 table.alt tr.alt td{background:#f6fafb}
 table.alt tr.alt td.an{background:#f2f8f9}
 table.alt td.ok{font-weight:700;color:#123c53}
@@ -627,7 +632,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v52';
+const BUILD='v56';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -650,9 +655,12 @@ const ABOUT={
   supName:'أستاذة / غادة حسانين',
   photo:'principal.jpg'
 };
-const RULES_DEF={evalWeeks:'recorded',otherWeeks:'recorded',exams:'avg'};
+const RULES_DEF={evalWeeks:'recorded',otherWeeks:'recorded',exams:'avg',examMax:15};
 function RULES(){ db.rules=Object.assign({},RULES_DEF,db.rules||{}); return db.rules; }
-function examMaxC(){ return RULES().exams==='sum'?3000:1500; }
+function mxd(n){ return String(n); }
+function exTxt(v){ return isGhCell(v)?'0':esc(ar(v)); }   /* في الطباعة: غ بتطلع صفر */   /* حدود الدرجات (من ٢٥ / من ١٥ / من ٤٠) بتتعرض بأرقام إنجليزية عشان متتلغبطش */
+function examMaxN(){ const n=num(RULES().examMax); return (n&&n>0)?n:15; }   /* درجة الشهر الواحد — من الإعدادات */
+function examMaxC(){ const m=examMaxN()*100; return RULES().exams==='sum'?m*2:m; }
 function totMaxC(){ return 2500+examMaxC(); }
 
 /* ============ storage ============ */
@@ -710,7 +718,7 @@ function marksOf(c,w){ c.marks=c.marks||{}; return c.marks[w]=c.marks[w]||{}; }
 /* ==== calc-core:start ====
    كل الحساب بأعداد صحيحة بوحدة «سنتي» (١ نقطة = ١٠٠ سنتي).
    مفيش كسور عشرية عائمة في أي جمع أو قسمة؛ التقريب مرة واحدة في الآخر بنفس القاعدة
-   (نص لفوق) وبأعداد صحيحة. العرض بيقرّب لرقم عشري واحد بنفس الطريقة. */
+   (نص لفوق) وبأعداد صحيحة. العرض بيعرض منزلتين عشريتين كحد أقصى. */
 const MAXES_C=[500,500,1000,500];
 function toC(v){
   const s=String(v==null?'':v).trim();
@@ -763,9 +771,9 @@ function termC(weeks){
   }
   return meanC(list);
 }
-function showC(c){                 /* التقريب النهائي للعرض: رقم عشري واحد */
+function showC(c){                 /* العرض بالسنتي كما هو: منزلتين عشريتين لو محتاج، ومنزلة لو الرقم مدوّر */
   if(c===null||c===undefined) return null;
-  return divRound(c,10)*10;
+  return Math.round(c);
 }
 function fmtC(c){
   if(c===null||c===undefined) return '';
@@ -786,7 +794,7 @@ function fmtC(c){
    - الأسبوع «بعذر» بيتشال، و«بدون عذر» بيتحسب صفر ويفضل في المقام.
    - المقام الرسمي: التقييم ١٢، والباقي ١٦؛ ولو اللي اتسجل أقل، المقام يتبع اللي اتسجل
      والشاشة بتقول كده.
-   - كل متوسط بيتقرب لرقم عشري واحد قبل الجمع، عشان الأرقام اللي على الشاشة تتجمع بالورقة. */
+   - كل متوسط بيتقرب لمنزلتين عشريتين (سنتي) قبل الجمع، عشان الأرقام اللي على الشاشة تتجمع بالورقة. */
 const RULE_NOMINAL=[16,16,12,16];   /* واجب ١٦، حصة ١٦، تقييم ١٢، مواظبة وسلوك ١٦ */
 function fmtExact(c){               /* سنتي → نص بلا تقريب (للمجاميع والمتوسطات اللي اتقربت خلاص) */
   if(c===null||c===undefined) return '';
@@ -824,16 +832,17 @@ function termWorkAvgC(c,sid){        /* ① متوسط أعمال السنة (س
     const nom=RULE_NOMINAL[k];
     const wkey=(k===2)?'evalWeeks':'otherWeeks';
     const den=(RULES()[wkey]==='nominal'&&nom>0)?nom:vals.length;
-    const avgC=(vals.length&&den)?showC(divRound(sumC,den)):null;
+    const avgC=(vals.length&&den)?divRound(sumC,den):null;
     if(avgC===null) missC++; else totalC+=avgC;
     cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC,
       gh:got.gh,cells:got.cells,shaded:got.shaded,den:den});
   }
   return {cols,totalC,missC};
 }
+function examC(v){ return isGhCell(v)?0:toC(v); }   /* غ في الشهر = صفر، وبيعد شهر مسجل */
 function examAvgC(c,sid){            /* الشهرين: متوسط (من ١٥) أو مجموع (من ٣٠) حسب القاعدة */
   const e=(c.exams&&c.exams[sid])||{};
-  const vals=[toC(e.e1),toC(e.e2)].filter(v=>v!==null);
+  const vals=[examC(e.e1),examC(e.e2)].filter(v=>v!==null);
   if(!vals.length) return null;
   const sum=vals.reduce((a,b)=>a+b,0);
   if(RULES().exams==='sum') return showC(sum);
@@ -908,7 +917,7 @@ function colSums(c,w){
 function summaryFor(c,sid){
   const av=studentAvg(c,sid);
   const ex=(c.exams&&c.exams[sid])||{};
-  const n1=num(ex.e1), n2=num(ex.e2);
+  const n1=isGhCell(ex.e1)?0:num(ex.e1), n2=isGhCell(ex.e2)?0:num(ex.e2);
   const vals=[n1,n2].filter(v=>v!==null);
   const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
   const tot=vals.length?vals.reduce((a,b)=>a+b,0):null;
@@ -1023,6 +1032,7 @@ function validView(v){
   if(v.v==='rules') return c?{v:'rules',c:c.id}:{v:'home'};
   if(v.v==='avgs') return c?{v:'avgs',c:c.id}:{v:'home'};
   if(v.v==='exams') return c?{v:'exams',c:c.id}:{v:'home'};
+  if(v.v==='term1') return c?{v:'term1',c:c.id}:{v:'home'};
   if(v.v==='calc'){
     const s=c.students.find(x=>x.id===v.s);
     return s?{v:'calc',c:c.id,s:s.id}:{v:'sheet',c:c.id};
@@ -1052,6 +1062,7 @@ function parentOf(v){
   if(v.v==='rules') return {v:'cls',c:v.c};
   if(v.v==='avgs') return {v:'cls',c:v.c};
   if(v.v==='exams') return {v:'cls',c:v.c};
+  if(v.v==='term1') return {v:'cls',c:v.c};
   if(v.v==='cls'||v.v==='home'||v.v==='newclass') return {v:'home'};
   return v.c?{v:'cls',c:v.c}:{v:'home'};
 }
@@ -1111,6 +1122,7 @@ function viewHTML(){
     case 'rules': return scrRules();
     case 'avgs': return scrAvgs();
     case 'exams': return scrExams();
+    case 'term1': return scrTerm1();
     case 'review': return scrReview();
     case 'calc': return scrCalc();
     case 'about': return scrAbout();
@@ -1227,9 +1239,16 @@ function scrClass(){
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
         <div style="font-size:14px;font-weight:800">امتحانات الشهور</div>
-        <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ١٥ · الشهر الثاني من ١٥ — ${RULES().exams==='sum'?'المجموع من ٣٠':'المتوسط من ١٥'}</div>
+        <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ${mxd(examMaxN())} · الشهر الثاني من ${mxd(examMaxN())} — ${RULES().exams==='sum'?'المجموع':'المتوسط'} من ${mxd(examMaxC()/100)}</div>
       </div>
       <button class="btn sm" data-a="exams">ارصد</button>
+    </div>
+    <div class="card tight" style="margin-top:10px;display:flex;align-items:center;gap:12px">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:800">متوسط الفصل الدراسي الأول</div>
+        <div class="tiny" style="margin-top:2px;color:var(--ink2)">أعمال السنة من 25 + ${RULES().exams==='sum'?'مجموع':'متوسط'} الشهرين من ${mxd(examMaxC()/100)} — المتوسط من ${mxd(totMaxC()/100)}</div>
+      </div>
+      <button class="btn sm ghost" data-a="term1">اعرض</button>
     </div>
     ${n>50?`<div class="hint" style="margin:12px 4px 0;color:var(--warn)">السجل الرسمي بيغطي ٥٠ طالب في الفصل. عندك ${ar(n)} طالب، والزيادة مش هتطلع في الأوراق المطبوعة.</div>`:''}
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:10px">
@@ -1418,9 +1437,9 @@ function scrSheet(){
     h1.push(`<th colspan="5" class="wk${sk?' sh':''}">${WKNAME[w-1]}<i>${ar(shortDate(weekStart(w)))}</i></th>`);
     for(let k=0;k<4;k++){
       const off=shadeCol(c,k,w);
-      h2.push(`<th class="ch${off?' sh':''}" title="${MKLAB[k]} من ${ar(MAXES[k])}">${SHORT[k]}<b>من ${ar(MAXES[k])}</b></th>`);
+      h2.push(`<th class="ch${off?' sh':''}" title="${MKLAB[k]} من ${mxd(MAXES[k])}">${SHORT[k]}<b>من ${mxd(MAXES[k])}</b></th>`);
     }
-    h2.push(`<th class="wt${sk?' sh':''}" title="مجموع الأسبوع من ٢٥">المجموع<b>من ٢٥</b></th>`);
+    h2.push(`<th class="wt${sk?' sh':''}" title="مجموع الأسبوع من 25">المجموع<b>من 25</b></th>`);
   }
   ['الأول','الثاني','الإجمالي','المتوسط'].forEach(t=>h1.push(`<th class="tt" rowspan="2">${t}</th>`));
   const rows=list.map((s,r)=>{
@@ -1843,7 +1862,7 @@ function scrCalc(){
   const nm='color:var(--ink2);font-size:11.5px;font-weight:600;display:block;margin-top:2px';
   const hd='font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:4px';
   const L=t=>`<span style="direction:ltr;unicode-bidi:bidi-override;display:inline-block;white-space:nowrap">${t}</span>`;
-  const ofMax=m=>`<span style="font-size:11.5px;font-weight:700;color:var(--ink2);margin-inline-start:6px">من ${ar(m)}</span>`;
+  const ofMax=m=>`<span style="font-size:11.5px;font-weight:700;color:var(--ink2);margin-inline-start:6px">من ${mxd(m)}</span>`;
   const weeksBlock=(col)=>{          /* التقييم: الأسابيع كلها مرة واحدة، بالخانات */
     const list=(col.cells||[]).map(x=>'أسبوع '+ar(x.w)+': '+(x.gh?'غ':fmtExact(x.v))).join('، ');
     return `<div style="padding:2px 0 8px;border-top:1px dashed rgba(0,0,0,.09);margin-top:2px">
@@ -1905,7 +1924,7 @@ function scrCalc(){
       و${RULES().otherWeeks==='nominal'?'الواجب والكراسة والمواظبة ثابتين على ١٦ أسبوع':'الواجب والكراسة والمواظبة على أسابيعهم المسجّلة'}.
       الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر.
       الأسبوع «بعذر» بيتشال من متوسط الطالب، و«بدون عذر» بيتحسب صفر ويفضل في المقام.
-      كل متوسط بيتقرب لرقم عشري واحد قبل الجمع، فالأرقام اللي فوق بتتجمع بالورقة.
+      كل متوسط بيتقرب لمنزلتين عشريتين قبل الجمع، فالأرقام اللي فوق بتتجمع بالورقة.
     </div>
     <div class="hint" style="margin:6px 4px 14px;opacity:.8">الحضور والسلوك في الأبلكيشن عمود واحد: «المواظبة والسلوك» من ٥، زي ورقة الرصد.</div>
   </div>`;
@@ -2059,47 +2078,85 @@ function scrExams(){
   const head=topBar('امتحانات الشهور',sub,{});
   if(!stus.length) return head+`<div class="wrap"><div class="card empty"><div class="ico">📝</div><b>لا يوجد طلاب بعد</b><div class="muted">أضف أسماء الطلاب أولًا من زر «الطلاب».</div><div style="margin-top:14px"><button class="btn" data-a="stus">إضافة الطلاب</button></div></div></div>`;
   const isSum=RULES().exams==='sum';
-  const rule=isSum?'المجموع = الشهر الأول + الشهر الثاني (من ٣٠)':'المتوسط = (الشهر الأول + الشهر الثاني) ÷ ٢ (من ١٥)';
+  const emx=examMaxN(), etot=examMaxC()/100;
+  const rule=isSum?`المجموع = الشهر الأول + الشهر الثاني (من ${mxd(etot)})`:`المتوسط = (الشهر الأول + الشهر الثاني) ÷ ٢ (من ${mxd(etot)})`;
+  const avgStyle='height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid #cfe3e8;background:#eef7f9;font-weight:800;font-size:16px;color:var(--teal);font-variant-numeric:tabular-nums';
   const rows=stus.map((s,i)=>{
     const e=(c.exams||{})[s.id]||{};
     const fld=(key,lab)=>{
       const v=e[key]==null?'':String(e[key]); const n=num(v);
-      const cls=!filled(v)?'empty':(n===null?'nan':(n>15?'over':''));
+      const cls=!filled(v)?'empty':(isGhCell(v)?'ghcell':(n===null?'nan':(n>emx?'over':'')));
       return `<label><input class="mk ${cls}" inputmode="numeric" data-s="${s.id}" data-x="${key}" value="${esc(v)}" maxlength="4" autocomplete="off" enterkeyhint="next"><i>${lab}</i></label>`;
     };
     const sm=summaryFor(c,s.id);
     const calc=isSum?sm.tot:sm.avg;
     return `<div class="stu mkrow" data-row="${s.id}">
-      <div class="mkhead"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
-        <span class="tot" data-calc="ex" data-s="${s.id}">${calc===null?'—':fmtA(calc)}</span></div>
-      <div class="mkfields">${fld('e1','الشهر الأول / ١٥')}${fld('e2','الشهر الثاني / ١٥')}</div></div>`;
+      <div class="mkhead"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span></div>
+      <div class="mkfields">${fld('e1','الشهر الأول / '+mxd(emx))}${fld('e2','الشهر الثاني / '+mxd(emx))}
+        <label><div style="${avgStyle}" data-calc="ex" data-s="${s.id}">${calc===null?'—':fmtA(calc)}</div><i>${isSum?'المجموع':'المتوسط'} / ${mxd(etot)}</i></label></div></div>`;
   }).join('');
   const hdr=`<div class="mkhdr"><div class="mkfields" style="background:var(--teal);border-radius:12px;padding:8px 10px;color:#fff;display:flex;gap:6px">
-      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">الشهر الأول<b style="display:block;font-size:10px;opacity:.85">من ١٥</b></div>
-      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">الشهر الثاني<b style="display:block;font-size:10px;opacity:.85">من ١٥</b></div>
+      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">الشهر الأول<b style="display:block;font-size:10px;opacity:.85">من ${mxd(emx)}</b></div>
+      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">الشهر الثاني<b style="display:block;font-size:10px;opacity:.85">من ${mxd(emx)}</b></div>
+      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">${isSum?'المجموع':'المتوسط'}<b style="display:block;font-size:10px;opacity:.85">من ${mxd(etot)}</b></div>
     </div></div>`;
   const body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
     <div class="card tight" style="margin-top:12px">
       <div style="font-size:13px;font-weight:800;color:var(--ink2)">إزاي بتتحسب</div>
-      <div class="tiny" style="margin-top:4px;color:var(--ink2)">${rule} — والرقم اللي جنب اسم كل طالب هو الناتج. القاعدة بتتغير من «ظبط المتوسطات».</div>
+      <div class="tiny" style="margin-top:4px;color:var(--ink2)">${rule} — والغياب «غ» بيتحسب صفر وبيعد شهر مسجل. القاعدة بتتغير من «ظبط المتوسطات».</div>
       <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button>
     </div>
-    <div class="hint" style="margin:10px 4px 24px">اكتبي درجة كل شهر من ١٥. الخانة الفاضية مش بتتحسب. الدرجات دي بتدخل في «المتوسطات» و«الملخص» والمجموع النهائي لوحدها.</div>`;
+    <div class="hint" style="margin:10px 4px 24px">اكتبي درجة كل شهر من ${mxd(emx)}، أو دوسي «غ غياب» تحت عشان تحطي غ من غير كيبورد. العمود الأخير بيتحدث لوحده وإنت بتسجلي. الدرجات دي بتدخل في «المتوسطات» و«الملخص» و«متوسط الفصل الدراسي الأول» لوحدها.</div>`;
   return head+`<div class="wrap">${body}</div>`;
+}
+
+/* ============ screen: متوسط الفصل الدراسي الأول ============ */
+function scrTerm1(){
+  const c=getClass(); if(!c) return scrHome();
+  const stus=students(c);
+  const sub=(c.name||'')+(stus.length?' · '+ar(stus.length)+' طالب':'');
+  const head=topBar('متوسط الفصل الدراسي الأول',sub,{});
+  if(!stus.length) return head+`<div class="wrap"><div class="card empty"><div class="ico">📊</div><b>لا يوجد طلاب بعد</b><div class="muted">أضف أسماء الطلاب أولًا من زر «الطلاب».</div><div style="margin-top:14px"><button class="btn" data-a="stus">إضافة الطلاب</button></div></div></div>`;
+  const isSum=RULES().exams==='sum';
+  const tm=totMaxC()/100;
+  const rows=stus.map((s,i)=>{
+    const f=finalTotalC(c,s.id), sm=summaryFor(c,s.id);
+    const ok=f.totalC!==null;
+    const parts=`أعمال السنة ${f.termC===null?'—':fmtC(f.termC)} + ${isSum?'مجموع الشهرين':'متوسط الشهرين'} ${f.examC===null?'—':fmtC(f.examC)} = <b style="color:var(--ink)">${ok?fmtC(f.totalC):'—'}</b> من ${mxd(tm)}`;
+    const months=`الشهر الأول ${examC(sm.e1)===null?'—':fmtC(examC(sm.e1))} · الشهر الثاني ${examC(sm.e2)===null?'—':fmtC(examC(sm.e2))}`;
+    return `<div style="padding:11px 12px;${i?'border-top:1px solid #eef3f5':''}">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="flex:0 0 20px;text-align:center;color:var(--ink2);font-size:12px;font-weight:700">${ar(i+1)}</span>
+        <span style="flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span>
+        <b style="font-size:17px;color:var(--teal);font-variant-numeric:tabular-nums">${ok?fmtC(f.totalC):'—'}</b>
+      </div>
+      <div class="tiny" style="margin:6px 0 0 26px;color:var(--ink2)">${parts}</div>
+      <div class="tiny" style="margin:2px 0 0 26px;color:var(--ink2);opacity:.8">${months}</div>
+    </div>`;
+  }).join('');
+  return head+`<div class="wrap">
+    <div class="card tight" style="padding:2px 0">${rows}</div>
+    <div class="card tight" style="margin-top:12px">
+      <div style="font-size:13px;font-weight:800;color:var(--ink2)">إزاي بتتحسب</div>
+      <div class="tiny" style="margin-top:4px;color:var(--ink2)">أعمال السنة (من 25) + ${isSum?'مجموع':'متوسط'} الشهرين (من ${mxd(examMaxC()/100)}) = متوسط الفصل الدراسي الأول من ${mxd(tm)}. القاعدة بتتغير من «ظبط المتوسطات».</div>
+      <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button>
+    </div>
+    <div class="hint" style="margin:10px 4px 24px">نفس الرقم اللي في «المتوسطات» و«الملخص» وعمود «متوسط الفصل الدراسي الأول» في الطباعة والإكسل.</div>
+  </div>`;
 }
 
 /* ============ screen: averages table + xlsx ============ */
 function avgsRows(c){
   const em=examMaxC()/100, tm=totMaxC()/100;
   return [
-    {key:'ev', col:'التقييم', short:'التقييم', label:'التقييم من ١٠', max:10, get:sid=>termWorkAvgC(c,sid).cols[2].avgC},
-    {key:'hw', col:'الواجب', short:'الواجب', label:'الواجب من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[0].avgC},
-    {key:'nb', col:'الكراسة', short:'الكراسة', label:'الكراسة من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[1].avgC},
-    {key:'bh', col:'المواظبة', short:'المواظبة والسلوك', label:'المواظبة والسلوك من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[3].avgC},
-    {key:'work', col:'أعمال السنة', short:'أعمال السنة', label:'أعمال السنة من ٢٥', max:25, tot:true, get:sid=>termWorkAvgC(c,sid).totalC},
-    {key:'e1', col:'الشهر الأول', short:'الشهر الأول', label:'الشهر الأول من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e1)},
-    {key:'e2', col:'الشهر الثاني', short:'الشهر الثاني', label:'الشهر الثاني من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e2)},
-    {key:'tot', col:'المجموع النهائي', short:'المجموع النهائي', label:'المجموع النهائي من '+ar(tm), max:tm, tot:true, get:sid=>finalTotalC(c,sid).totalC}
+    {key:'ev', col:'التقييم', short:'التقييم', label:'التقييم من 10', max:10, get:sid=>termWorkAvgC(c,sid).cols[2].avgC},
+    {key:'hw', col:'الواجب', short:'الواجب', label:'الواجب من 5', max:5, get:sid=>termWorkAvgC(c,sid).cols[0].avgC},
+    {key:'nb', col:'الكراسة', short:'الكراسة', label:'الكراسة من 5', max:5, get:sid=>termWorkAvgC(c,sid).cols[1].avgC},
+    {key:'bh', col:'المواظبة', short:'المواظبة والسلوك', label:'المواظبة والسلوك من 5', max:5, get:sid=>termWorkAvgC(c,sid).cols[3].avgC},
+    {key:'work', col:'أعمال السنة', short:'أعمال السنة', label:'أعمال السنة من 25', max:25, tot:true, get:sid=>termWorkAvgC(c,sid).totalC},
+    {key:'e1', col:'الشهر الأول', short:'الشهر الأول', label:'الشهر الأول من '+mxd(examMaxN()), max:examMaxN(), get:sid=>examC(((c.exams||{})[sid]||{}).e1)},
+    {key:'e2', col:'الشهر الثاني', short:'الشهر الثاني', label:'الشهر الثاني من '+mxd(examMaxN()), max:examMaxN(), get:sid=>examC(((c.exams||{})[sid]||{}).e2)},
+    {key:'tot', col:'متوسط الفصل الدراسي الأول', short:'متوسط الفصل', label:'متوسط الفصل الدراسي الأول من '+mxd(tm), max:tm, tot:true, get:sid=>finalTotalC(c,sid).totalC}
   ];
 }
 function scrAvgs(){
@@ -2107,7 +2164,7 @@ function scrAvgs(){
   const stus=students(c);
   if(!stus.length) return topBar('المتوسطات',c.name||'',{})+`<div class="wrap"><div class="card empty"><b>لا يوجد طلاب بعد</b></div></div>`;
   const rows=avgsRows(c);
-  const head=rows.map(r=>`<th class="${r.tot?'tot':''}">${r.col}<b>من ${ar(r.max)}</b></th>`).join('');
+  const head=rows.map(r=>`<th class="${r.tot?'tot':''}">${r.col}<b>من ${mxd(r.max)}</b></th>`).join('');
   const body=stus.map((s,i)=>{
     const cells=rows.map(r=>{
       const v=r.get(s.id);
@@ -2192,7 +2249,7 @@ function avgsXlsxBytes(){
   const stus=students(c), rows=avgsRows(c);
   const num=v=>{
     if(v===null||v===undefined) return '';
-    const r=Math.round(v/100*10)/10;
+    const r=Math.round(v/100*100)/100;      /* منزلتين عشريتين زي الشاشة */
     return String(r);
   };
   const nCol=rows.length;
@@ -2407,9 +2464,9 @@ function scrRules(){
     const tw=termWorkAvgC(c,s.id), ea=examAvgC(c,s.id), fin=finalTotalC(c,s.id);
     return `<div class="rulerow">
       <span class="nm">${ar(i+1)}. ${esc(s.name)}</span>
-      <span>${tw.totalC===null?'—':fmtC(tw.totalC)}<i>من ٢٥</i></span>
-      <span>${ea===null?'—':fmtC(ea)}<i>من ${ar(em)}</i></span>
-      <span class="tot">${fin.totalC===null?'—':fmtC(fin.totalC)}<i>من ${ar(tm)}</i></span>
+      <span>${tw.totalC===null?'—':fmtC(tw.totalC)}<i>من 25</i></span>
+      <span>${ea===null?'—':fmtC(ea)}<i>من ${mxd(em)}</i></span>
+      <span class="tot">${fin.totalC===null?'—':fmtC(fin.totalC)}<i>من ${mxd(tm)}</i></span>
     </div>`;
   }).join('');
   return topBar('ظبط المتوسطات',(c.name||'')+' · القواعد اللي بتحسب بيها',{})+`<div class="wrap">
@@ -2434,8 +2491,14 @@ function scrRules(){
     <div class="card tight">
       <h2 class="sec" style="margin-top:0">درجات الشهرين</h2>
       <div class="ruleopts">
-        ${opt('exams','avg','متوسط من ١٥','(الأول + الثاني) ÷ ٢')}
-        ${opt('exams','sum','مجموع من ٣٠','الأول + الثاني')}
+        ${opt('exams','avg','متوسط الشهرين','(الأول + الثاني) ÷ ٢')}
+        ${opt('exams','sum','مجموع الشهرين','الأول + الثاني')}
+      </div>
+      <h2 class="sec" style="margin-top:14px">درجة كل شهر</h2>
+      <div class="ruleopts">
+        ${opt('examMax',10,'من 10','درجة الشهر من 10')}
+        ${opt('examMax',15,'من 15','درجة الشهر من 15')}
+        ${opt('examMax',20,'من 20','درجة الشهر من 20')}
       </div>
       <div class="tiny" style="margin-top:8px">الغياب <b>بعذر</b> بيشيل الأسبوع من متوسط الطالب، و<b>بدون عذر</b> دايمًا صفر وبيفضل في المقام. و«غ» في خانة الدرجة صفر وبيفضل في المقام. والحضور والسلوك عمود واحد. والأسبوع الناقص بيتظبط على ٢٥.</div>
     </div>
@@ -2447,7 +2510,7 @@ function scrRules(){
     </div>
 
     <button class="btn ghost wide" data-a="ruledef">رجّع الافتراضي</button>
-    <div class="hint" style="margin:10px 4px 24px">رجوع للافتراضي بيرجّع: التقييم والواجب والكراسة والمواظبة على الأسابيع المسجّلة، والشهرين متوسط من ١٥.</div>
+    <div class="hint" style="margin:10px 4px 24px">رجوع للافتراضي بيرجّع: التقييم والواجب والكراسة والمواظبة على الأسابيع المسجّلة، والشهرين متوسط، ودرجة الشهر من 15.</div>
   </div>`;
 }
 
@@ -2455,8 +2518,8 @@ function scrRules(){
 function scrSummary(){
   const c=getClass(); if(!c) return scrHome();
   const em=examMaxC()/100, tm=totMaxC()/100;
-  const F=[['term','متوسط الترم','/ ٢٥'],['e1','الاختبار الأول','/ ١٥'],['e2','الاختبار الثاني','/ ١٥'],
-    ['avg',(RULES().exams==='sum'?'مجموع الاختبارين':'متوسط الاختبارين'),'/ '+ar(em)],['tot','الإجمالي','/ '+ar(tm)]];
+  const F=[['term','متوسط الترم','/ 25'],['e1','الاختبار الأول','/ '+mxd(examMaxN())],['e2','الاختبار الثاني','/ '+mxd(examMaxN())],
+    ['avg',(RULES().exams==='sum'?'مجموع الاختبارين':'متوسط الاختبارين'),'/ '+mxd(em)],['tot','الإجمالي','/ '+mxd(tm)]];
   const rows=c.students.map((s,i)=>{
     const sm=summaryFor(c,s.id);
     const ab=absentCount(c,s.id);
@@ -2602,7 +2665,7 @@ function sheetGrade(c,a,b,from){
     if(last){
       const sm=s?summaryFor(c,s.id):{term:null,e1:'',e2:'',avg:null,tot:null};
       const ab=s?absentCount(c,s.id):{total:0};
-      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${esc(ar(sm.e1))}</td><td>${esc(ar(sm.e2))}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${sm.tot===null?'':fmtA(sm.tot)}</td><td>${ab.total?ar(ab.total):''}</td>`;
+      cells+=`<td>${sm.term===null?'':fmtA(sm.term)}</td><td>${exTxt(sm.e1)}</td><td>${exTxt(sm.e2)}</td><td>${sm.avg===null?'':fmtA(sm.avg)}</td><td>${sm.tot===null?'':fmtA(sm.tot)}</td><td>${ab.total?ar(ab.total):''}</td>`;
     }
     rows+=`<tr><td class="mc">${ar(from+i)}</td><td class="nc">${s?esc(s.name):''}</td>${cells}</tr>`;
   }
@@ -2650,9 +2713,10 @@ function sheetAlt(c){
         <td class="am">${ar(from+i+1)}</td>
         <td class="an">${s2?esc(s2.name):''}</td>
         ${cells}
-        <td class="av">${esc(ar(smx.e1))}</td>
-        <td class="av">${esc(ar(smx.e2))}</td>
+        <td class="av">${s2?exTxt(smx.e1):''}</td>
+        <td class="av">${s2?exTxt(smx.e2):''}</td>
         <td class="av">${avg.n?fmtN(avg.avg):'—'}</td>
+        <td class="av">${s2?(finalTotalC(c,s2.id).totalC===null?'—':fmtC(finalTotalC(c,s2.id).totalC)):''}</td>
         <td class="ab">${ab.total?ar(ab.total):''}</td>
       </tr>`;
     }
@@ -2669,13 +2733,13 @@ function sheetAlt(c){
       </div>
       <table class="alt">
         <thead>
-          <tr><th class="am" rowspan="3">م</th><th class="an" rowspan="3">اسم الطالب</th>${band}<th class="av" rowspan="3">الشهر الأول<span>/ ١٥</span></th><th class="av" rowspan="3">الشهر الثاني<span>/ ١٥</span></th><th class="av" rowspan="3">المتوسط<span>/ ٢٥</span></th><th class="ab" rowspan="3">أيام<br>الغياب</th></tr>
+          <tr><th class="am" rowspan="3">م</th><th class="an" rowspan="3">اسم الطالب</th>${band}<th class="av" rowspan="3">الشهر الأول<span>/ ${mxd(examMaxN())}</span></th><th class="av" rowspan="3">الشهر الثاني<span>/ ${mxd(examMaxN())}</span></th><th class="av" rowspan="3">المتوسط<span>/ 25</span></th><th class="av" rowspan="3">متوسط الفصل<span>/ ${mxd(totMaxC()/100)}</span></th><th class="ab" rowspan="3">أيام<br>الغياب</th></tr>
           <tr>${wnum}</tr>
           <tr>${wdate}</tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="afoot"><span>كل خانة = مجموع الأسبوع من ٢٥</span><span>• = مجموع معدّل على ٢٥</span><span>— = لا توجد درجات</span><span>الشهران من ١٥ لكل شهر</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
+      <div class="afoot"><span>كل خانة = مجموع الأسبوع من 25</span><span>• = مجموع معدّل على 25</span><span>— = لا توجد درجات</span><span>الشهران من ${mxd(examMaxN())} لكل شهر</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
     </section>`;
   }
   return out;
@@ -2686,7 +2750,7 @@ function sheetAvgs(c){
   let out='';
   for(let pg=0;pg<pages;pg++){
     const from=pg*per;
-    const head=rows.map(r=>`<th class="av">${r.col}<span>من ${ar(r.max)}</span></th>`).join('');
+    const head=rows.map(r=>`<th class="av">${r.col}<span>من ${mxd(r.max)}</span></th>`).join('');
     let body='';
     for(let i=0;i<per;i++){
       const s2=c.students[from+i];
@@ -2712,7 +2776,7 @@ function sheetAvgs(c){
         <thead><tr><th class="am">م</th><th class="an">اسم الطالب</th>${head}</tr></thead>
         <tbody>${body}</tbody>
       </table>
-      <div class="afoot"><span>التقييم والواجب والكراسة والمواظبة = متوسط الأسابيع المسجّلة</span><span>أعمال السنة من ٢٥</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
+      <div class="afoot"><span>التقييم والواجب والكراسة والمواظبة = متوسط الأسابيع المسجّلة</span><span>أعمال السنة من 25</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
     </section>`;
   }
   return out;
@@ -2742,6 +2806,13 @@ function scheduleAdvance(el){
     if(document.activeElement!==el) return;
     const v=el.value.trim();
     if(!filled(v)||num(v)===null) return;
+    if(el.dataset.x){                       /* شاشة الشهور: الأول ← الثاني ← أول شهر في الطالب اللي بعده */
+      let nx=null;
+      if(el.dataset.x==='e1') nx=document.querySelector('#app input[data-x="e2"][data-s="'+el.dataset.s+'"]');
+      else{ const row=el.closest('.stu'); const nxt=row&&row.nextElementSibling; nx=nxt?nxt.querySelector('input[data-x="e1"]'):null; }
+      if(nx&&!filled(nx.value)){ nx.focus({preventScroll:true}); try{nx.select();}catch(e){} nx.scrollIntoView({block:'center'}); }
+      return;
+    }
     /* الخانة بتنقل للخانة اللي جنبها في نفس صف الطالب، مش للي تحتها */
     const k=+el.dataset.k;
     if(k>=3) return;
@@ -2806,10 +2877,12 @@ appEl.addEventListener('click',e=>{
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
   if(a==='avgs'){ go({v:'avgs',c:view.c||db.active}); return; }
   if(a==='exams'){ go({v:'exams',c:view.c||db.active}); return; }
+  if(a==='term1'){ go({v:'term1',c:view.c||db.active}); return; }
   if(a==='xlsx'){ avgsDownload(); return; }
   if(a==='xgx'){ gradesDownload(); return; }
   if(a==='rule'){
-    const R2=RULES(); R2[el.dataset.k]=el.dataset.v; db.rules=R2; save(); render();
+    const R2=RULES(); const k2=el.dataset.k, v2=el.dataset.v;
+    R2[k2]=(k2==='examMax')?Number(v2):v2; db.rules=R2; save(); render();
     toast('اتغيّرت القاعدة — الأرقام اتحدثت');
     return;
   }
@@ -3066,11 +3139,15 @@ appEl.addEventListener('input',e=>{
     c.exams[sid][key]=t.value.trim();
     t.classList.toggle('empty',!filled(t.value));
     const sm=summaryFor(c,sid);
-    const nv=num(t.value); t.classList.toggle('over',nv!==null&&nv>15); t.classList.toggle('nan',filled(t.value)&&nv===null);
+    const nv=num(t.value), gv=isGhCell(t.value);
+    t.classList.toggle('over',nv!==null&&nv>examMaxN());
+    t.classList.toggle('ghcell',gv);
+    t.classList.toggle('nan',filled(t.value)&&nv===null&&!gv);
     [['avg',sm.avg],['tot',sm.tot],['ex',RULES().exams==='sum'?sm.tot:sm.avg]].forEach(([k,v])=>{
       const el2=document.querySelector('[data-calc="'+k+'"][data-s="'+sid+'"]');
-      if(el2){ el2.textContent=v===null?'':fmtA(v); el2.classList.toggle('empty',v===null); }
+      if(el2){ el2.textContent=v===null?'—':fmtA(v); el2.classList.toggle('empty',v===null); }
     });
+    scheduleAdvance(t);
     save(); return;
   }
   if(t.matches('.ed input.nm')&&c){
@@ -3124,7 +3201,8 @@ function mkBarShow(t){
       e.preventDefault();
       const t2=mkBarTarget;
       if(!t2||!document.body.contains(t2)) return;
-      setWeekCell(t2, btn.dataset.mk==='gh'?GH:'');
+      const v2=btn.dataset.mk==='gh'?GH:'';
+      if(t2.dataset.x) setExamCell(t2,v2); else setWeekCell(t2,v2);
     });
     document.body.appendChild(b);
     mkBarEl=b;
@@ -3134,6 +3212,26 @@ function mkBarShow(t){
   mkBarPos();
 }
 function mkBarHide(){ if(mkBarEl) mkBarEl.style.display='none'; mkBarTarget=null; }
+function setExamCell(t,val){
+  const c=getClass(); if(!c) return;
+  const sid=t.dataset.s, key=t.dataset.x;
+  c.exams=c.exams||{}; c.exams[sid]=c.exams[sid]||{};
+  c.exams[sid][key]=val;
+  t.value=val;
+  t.classList.remove('nan','over');
+  t.classList.toggle('ghcell',isGhCell(val));
+  t.classList.toggle('empty',!filled(val));
+  const sm=summaryFor(c,sid);
+  [['avg',sm.avg],['tot',sm.tot],['ex',RULES().exams==='sum'?sm.tot:sm.avg]].forEach(([k,v])=>{
+    const el2=document.querySelector('[data-calc="'+k+'"][data-s="'+sid+'"]');
+    if(el2){ el2.textContent=v===null?'—':fmtA(v); el2.classList.toggle('empty',v===null); }
+  });
+  save();
+  let nx=null;
+  if(key==='e1') nx=document.querySelector('#app input[data-x="e2"][data-s="'+sid+'"]');
+  else{ const row=t.closest('.stu'); const nxt=row&&row.nextElementSibling; nx=nxt?nxt.querySelector('input[data-x="e1"]'):null; }
+  if(nx){ nx.focus({preventScroll:true}); try{ nx.select(); }catch(e){} nx.scrollIntoView({block:'center',inline:'nearest'}); }
+}
 function setWeekCell(t,val){
   const c=getClass(); if(!c) return;
   const sid=t.dataset.s, k=+t.dataset.k, w=view.w;
@@ -3156,16 +3254,17 @@ function setWeekCell(t,val){
 document.addEventListener('focusin',e=>{
   const t=e.target;
   if(t&&t.matches&&t.matches('#app input[data-k]')&&view.v==='week'&&view.tab==='mk'){ mkBarShow(t); return; }
+  if(t&&t.matches&&t.matches('#app input[data-x]')&&view.v==='exams'){ mkBarShow(t); return; }
   if(t&&t.matches&&t.matches('.mkbar button')) return;
   if(t&&t.matches&&t.matches('input[data-k]')) return;
   mkBarHide();
 });
 document.addEventListener('focusout',e=>{
   const t=e.target;
-  if(!(t&&t.matches&&t.matches('#app input[data-k]'))) return;
+  if(!(t&&t.matches&&(t.matches('#app input[data-k]')||t.matches('#app input[data-x]')))) return;
   setTimeout(()=>{
     const a=document.activeElement;
-    if(a&&a.matches&&(a.matches('#app input[data-k]')||a.matches('.mkbar button'))) return;
+    if(a&&a.matches&&(a.matches('#app input[data-k]')||a.matches('#app input[data-x]')||a.matches('.mkbar button'))) return;
     mkBarHide();
   },140);
 });
