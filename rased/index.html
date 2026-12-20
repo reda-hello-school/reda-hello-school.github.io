@@ -694,7 +694,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v63';
+const BUILD='v64';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4287,10 +4287,8 @@ function rgHead(c,title,sub){
     </div>
   </div>`;
 }
-function rgByline(){ return ABOUT.by; }   /* نفس سطر صفحة المقدمة: من إعداد: مس رضا */
-function rgFoot(){
-  return `<div class="rg-by">${esc(rgByline())}</div>`+
-    `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
+function rgFoot(){   /* السجل المطبوع زي الأصل: من غير أي حاجة من صفحة المقدمة */
+  return `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
 }
 function rgPage(inner,cls){ return `<section class="rgsheet ${cls||''}">${inner}</section>`; }
 
@@ -4402,7 +4400,6 @@ function rgCover(c){
         <tr><td>اسم المعلم</td><td>${esc(db.teacher||'')}</td></tr>
         <tr><td>عدد التلاميذ</td><td>${ar(n)}</td></tr>
       </table>
-      <div class="rg-by2">${esc(rgByline())}</div>
       <div class="rg-sign"><span>مدير المدرسة</span></div>
     </div>
   </div>`;
@@ -4423,7 +4420,6 @@ function rgClose(c){
     <p class="rg-p">للفصل الدراسي الأول للعام الدراسي ${yr} بأنني انتهيت من تدريس المنهج كاملاً، وأقر بأن درجات أعمال السنة مطابقة لمستوى تلاميذ الفصل الفعلي، و أي كشط أو شطب أو مزيل أو أي تعديلات في الدرجات تحت مسئوليتي و دون أدني مسئولية على لجنة النظام و المراقبة</p>
     <p class="rg-p rg-pr">وهذا إقرار مني بذلك</p>
     <p class="rg-p rg-pr">المقر بما فيه/ ......................................................</p>
-    <div class="rg-by2">${esc(rgByline())}</div>
     <div class="rg-signs"><span>مدير المدرسة</span><span>الموجه</span><span>المعلم المشرف</span></div>
   </div>`;
   return rgPage(inner,'rg-port');
