@@ -351,6 +351,9 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .rgsheet .rgtab th.rgm,.rgsheet .rgtab th.rgn{font-size:8.4pt}
 .rgsheet .rgtab td.rgn2{text-align:right;padding:0 1.6mm;font-size:7.8pt;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
 .rgsheet .rgtab td.rgtot{font-weight:700}
+/* التظليل الرمادي: لون خلفية بس — الخط والحجم والحدود ومكان الأرقام زي ما هما */
+.rgsheet,.rgsheet .rgtab th,.rgsheet .rgtab td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rgsheet .rgtab td.rgsh,.rgsheet .rgtab th.rgsh{background:#d8d8d8!important}
 .rgsheet .rgtab col.rgc-m{width:5.5mm}
 .rgsheet .rgtab col.rgc-n{width:37mm}
 .rgsheet .rg-by{text-align:center;font-size:8.6pt;font-weight:700;margin-top:1mm;letter-spacing:0}
@@ -699,7 +702,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v65';
+const BUILD='v66';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4303,8 +4306,9 @@ function rgGradePage(c,a,b,last){
   const nWeek=ws.length*5, nTail=last?11:0, nCols=nWeek+nTail;
   let r1='<th class="rgm" rowspan="3">م</th><th class="rgn" rowspan="3">الأسماء</th>', r2='', r3='';
   ws.forEach(w=>{
-    r1+=`<th class="rgwk" colspan="5">الأسبوع ${WKNAME[w-1]}<span class="rgdt">${rgD(w)}</span></th>`;
-    RG_MKMAX.forEach((m,i)=>{ r2+=`<th class="rgmk">${RG_MKLAB[i]}</th>`; r3+=`<th class="rgmx">${ar(m)}</th>`; });
+    const wkShaded=[0,1,2,3].every(k=>shadeCol(c,k,w));
+    r1+=`<th class="rgwk${wkShaded?' rgsh':''}" colspan="5">الأسبوع ${WKNAME[w-1]}<span class="rgdt">${rgD(w)}</span></th>`;
+    RG_MKMAX.forEach((m,i)=>{ const sh=shadeCol(c,i,w); r2+=`<th class="rgmk${sh?' rgsh':''}">${RG_MKLAB[i]}</th>`; r3+=`<th class="rgmx${sh?' rgsh':''}">${ar(m)}</th>`; });
     r2+=`<th class="rgmk">المجموع</th>`; r3+=`<th class="rgmx">${ar(RG_WKMAX)}</th>`;
   });
   if(last){
@@ -4326,9 +4330,9 @@ function rgGradePage(c,a,b,last){
     const s=c.students[i];
     let cells='';
     ws.forEach(w=>{
-      if(!s){ cells+='<td></td><td></td><td></td><td></td><td></td>'; return; }
+      if(!s){ cells+=[0,1,2,3].map(k=>`<td${shadeCol(c,k,w)?' class="rgsh"':''}></td>`).join('')+'<td></td>'; return; }
       const m=rowMarks(c,w,s.id);
-      m.forEach((v,k)=>{ cells+=`<td>${(isCellSkip(c,w,s.id,k)||shadeCol(c,k,w))?'':rgCell(v)}</td>`; });
+      m.forEach((v,k)=>{ const sh=isCellSkip(c,w,s.id,k)||shadeCol(c,k,w); cells+=`<td${sh?' class="rgsh"':''}>${sh?'':rgCell(v)}</td>`; });
       const t=rowTotal(c,w,s.id);
       cells+=`<td class="rgtot">${t.any?rgP(t.sum):''}</td>`;
     });
