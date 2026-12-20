@@ -191,7 +191,8 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .swchip.on small{color:#cfe3ea}
 .swrow{display:flex;gap:8px;margin-top:12px}
 .swrow .btn{flex:1}
-th.wk .swico{font-size:10px;margin-inline-start:3px;opacity:.75}
+th.wk .swico{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.28);font-size:12px;font-weight:800;margin-inline-start:4px;vertical-align:-2px}
+.swapbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 14px 0;padding:10px 12px;border:1.5px dashed #9fb2b9;border-radius:12px;background:#f4f9fa;color:#0d4a5c;font:700 13.5px/1 inherit;width:calc(100% - 28px)}
 .swbanner{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;background:#0d4a5c;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(6,26,34,.35);font-size:13.5px}
 .swbanner b{flex:1;font-weight:700}
 .swbanner button{background:#fff;color:#0d4a5c;border:0;border-radius:10px;padding:8px 14px;font:800 13px inherit}
@@ -723,7 +724,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v76';
+const BUILD='v77';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1465,13 +1466,14 @@ function closeSwapSheet(){ const el=document.getElementById('swapSheet'); if(el)
 function openSwapSheet(w){
   const c=getClass(); if(!c) return;
   closeSwapSheet();
+  const start=w||0;
   const chips=Array.from({length:WEEKS},(_,i)=>{const x=i+1;
-    return `<button class="swchip${x===w?' on':''}" data-swapwith="${x}"${x===w?' disabled':''}>${WKNAME[x-1]}<small>${ar(shortDate(weekStart(x)))}${isSkip(c,x)?' · مظلل':''}</small></button>`;}).join('');
+    return `<button class="swchip${x===start?' on':''}" data-swapwith="${x}"${x===start?' disabled':''}>${WKNAME[x-1]}<small>${ar(shortDate(weekStart(x)))}${isSkip(c,x)?' · مظلل':''}</small></button>`;}).join('');
   const el=document.createElement('div');
-  el.id='swapSheet'; el.className='swsheet'; el.dataset.w1=String(w); window.__swFrom=w;
+  el.id='swapSheet'; el.className='swsheet'; el.dataset.w1=start?String(start):''; window.__swFrom=start;
   el.innerHTML=`<div class="swcard">
-    <h3>بدّل الأسبوع ${WKNAME[w-1]} مع…</h3>
-    <div class="swsub">${ar(shortDate(weekStart(w)))} · المعطيات بس اللي بتتنقل، أسماء الأسابيع زي ما هي</div>
+    <h3>${start?'بدّل الأسبوع '+WKNAME[start-1]+' مع…':'بدّل الأسابيع — اختاري الأسبوع الأول'}</h3>
+    <div class="swsub">${start?ar(shortDate(weekStart(start)))+' · ':''}المعطيات بس اللي بتتنقل، أسماء الأسابيع وتواريخها زي ما هي</div>
     <div class="swgrid" id="swGrid">${chips}</div>
     <div class="swrow"><button class="btn ghost" data-swclose="1">إلغاء</button></div>
   </div>`;
@@ -1480,8 +1482,9 @@ function openSwapSheet(w){
     if(ev.target.closest('[data-swclose]')){ closeSwapSheet(); return; }
     const chip=ev.target.closest('[data-swapwith]');
     if(chip&&!chip.disabled){
-      const w2=parseInt(chip.dataset.swapwith,10), w1=parseInt(el.dataset.w1,10);
-      if(w1&&w2&&w1!==w2) swapConfirm(getClass(),w1,w2);
+      const w2=parseInt(chip.dataset.swapwith,10), w1=parseInt(el.dataset.w1,10)||0;
+      if(!w1){ openSwapSheet(w2); return; }                 /* اختارت الأول، ندور على التاني */
+      if(w2&&w1!==w2) swapConfirm(getClass(),w1,w2);
       return;
     }
     if(ev.target.closest('[data-swok]')){
@@ -1654,7 +1657,8 @@ function scrSheet(){
       <button class="gbtn" data-a="newclass">+ فصل جديد</button>
       <button class="gbtn" data-a="stus">+ إضافة طالب</button>
       <button class="gbtn ghost" data-a="week1">عرض الأسبوع</button>
-    </div>`;
+    </div>
+    <button class="swapbar" data-a="swapopen">بدّل الأسابيع ⇄</button>`;
   return head+`<div class="sheetwrap" id="sw"><table class="gs" id="gs"><colgroup>${cols.join('')}</colgroup>
     <thead><tr class="wkrow">${h1.join('')}</tr><tr class="subrow">${h2.join('')}</tr></thead>
     <tbody>${rows}</tbody></table></div><div class="edgehint" id="edge"></div>
@@ -3088,6 +3092,7 @@ appEl.addEventListener('click',e=>{
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
+  if(a==='swapopen'){ openSwapSheet(0); return; }
   if(a==='swapundo'){
     const c=getClass(); if(!c||!c.lastSwap) return;
     const ls=c.lastSwap;
