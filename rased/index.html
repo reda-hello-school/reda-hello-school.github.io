@@ -578,21 +578,20 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v31';
+const BUILD='v32';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
   classes:[], active:null, markMode:'numeric',
   opts:{advance:true, fill:false, search:true},
-  rules:{weeks:'recorded', exams:'avg', excused:'drop'}
+  rules:{evalWeeks:'recorded', otherWeeks:'recorded', exams:'avg'}
 });
 /* ==== قواعد الحساب اللي تقدر تغيّرها من «ظبط المتوسطات» ====
-   weeks:   'recorded' = القسمة على عدد الأسابيع اللي فيها أرقام (الافتراضي)
-            'nominal'  = القسمة على ١٢/١٦ الرسمي حتى لو اتسجل أقل
-   exams:   'avg' = متوسط الشهرين من ١٥ (الافتراضي) | 'sum' = مجموعهم من ٣٠
-   excused: 'drop' = الغياب بعذر بيشيل الأسبوع من متوسط الطالب (الافتراضي)
-            'keep' = بيتحسب صفر ويفضل في المقام */
-const RULES_DEF={weeks:'recorded',exams:'avg',excused:'drop'};
+   evalWeeks:  التقييم  — 'recorded' القسمة على الأسابيع المسجّلة (الافتراضي) | 'nominal' على ١٢
+   otherWeeks: الواجب والكراسة والمواظبة — 'recorded' (الافتراضي) | 'nominal' على ١٦
+   exams:      'avg' = متوسط الشهرين من ١٥ (الافتراضي) | 'sum' = مجموعهم من ٣٠
+   ملاحظة: الغياب بعذر مالوش اختيار — دايمًا بيشيل الأسبوع من متوسط الطالب. */
+const RULES_DEF={evalWeeks:'recorded',otherWeeks:'recorded',exams:'avg'};
 function RULES(){ db.rules=Object.assign({},RULES_DEF,db.rules||{}); return db.rules; }
 function examMaxC(){ return RULES().exams==='sum'?3000:1500; }
 function totMaxC(){ return 2500+examMaxC(); }
@@ -743,7 +742,7 @@ function colValuesC(c,sid,k){        /* قيم عمود واحد في الأسا
   for(let w=1;w<=WEEKS;w++){
     if(isSkip(c,w)) continue;
     const ab=absOf(c,w,sid);
-    if(ab===1){ if(RULES().excused==='keep') vals.push(0); continue; }   /* بعذر: بيتشال (أو صفر لو غيّرت القاعدة) */
+    if(ab===1) continue;                                                /* بعذر: بيتشال من متوسط الطالب (قاعدة ثابتة) */
     if(ab===2){ vals.push(0); continue; }
     if(shadeCol(c,k,w)||isCellSkip(c,w,sid,k)) continue;
     const raw=rowMarks(c,w,sid)[k];
@@ -764,7 +763,8 @@ function termWorkAvgC(c,sid){        /* ① متوسط أعمال السنة (س
     const got=colValuesC(c,sid,k), vals=got.vals;
     const sumC=vals.reduce((a,b)=>a+b,0);
     const nom=RULE_NOMINAL[k];
-    const den=(RULES().weeks==='nominal'&&nom>0)?nom:vals.length;
+    const wkey=(k===2)?'evalWeeks':'otherWeeks';
+    const den=(RULES()[wkey]==='nominal'&&nom>0)?nom:vals.length;
     const avgC=(vals.length&&den)?showC(divRound(sumC,den)):null;
     if(avgC===null) missC++; else totalC+=avgC;
     cols.push({k,label:MKLAB[k],short:MKSHORT[k],max:MAXES[k],nominal:RULE_NOMINAL[k],n:vals.length,sumC,avgC,gh:got.gh});
@@ -1709,10 +1709,10 @@ function scrCalc(){
     </div>
     <div class="hint" style="margin:2px 4px 0">
       الخانة اللي فيها «غ» معناها غياب: بتتحسب صفر وبتفضل في القسمة، وبتضيف صفر لمجموع الأسبوع.<br>
-      ${RULES().weeks==='nominal'
-        ? 'المقام ثابت على الرسمي: التقييم ١٢ أسبوع، والواجب والحصة والمواظبة ١٦ أسبوع — حتى لو اتسجل أقل.'
-        : 'المقام = عدد الأسابيع اللي فيها درجة فعلًا. الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر.'}
-      ${RULES().excused==='keep'?'الأسبوع «بعذر» بيتحسب صفر ويفضل في المقام.':'الأسبوع «بعذر» بيتشال من متوسط الطالب، و«بدون عذر» بيتحسب صفر ويفضل في المقام.'}
+      المقام: ${RULES().evalWeeks==='nominal'?'التقييم ثابت على ١٢ أسبوع':'التقييم على أسابيعه المسجّلة'}،
+      و${RULES().otherWeeks==='nominal'?'الواجب والكراسة والمواظبة ثابتين على ١٦ أسبوع':'الواجب والكراسة والمواظبة على أسابيعهم المسجّلة'}.
+      الأسبوع الفاضي بيتشال من الحساب، مش بيتحسب صفر.
+      الأسبوع «بعذر» بيتشال من متوسط الطالب، و«بدون عذر» بيتحسب صفر ويفضل في المقام.
       كل متوسط بيتقرب لرقم عشري واحد قبل الجمع، فالأرقام اللي فوق بتتجمع بالورقة.
     </div>
     <div class="hint" style="margin:6px 4px 14px;opacity:.8">الحضور والسلوك في الأبلكيشن عمود واحد: «المواظبة والسلوك» من ٥، زي ورقة الرصد.</div>
@@ -1878,28 +1878,28 @@ function scrRules(){
     <div class="hint" style="margin:2px 4px 12px">دي القواعد الشغالة دلوقتي، وهي اللي اتفقنا عليها. أي تغيير بيتحسب على طول في الجدول اللي تحت وفي كل شاشات الأبلكيشن.</div>
 
     <div class="card tight">
-      <h2 class="sec" style="margin-top:0">القسمة على كام</h2>
+      <h2 class="sec" style="margin-top:0">التقييم الأسبوعي</h2>
       <div class="ruleopts">
-        ${opt('weeks','recorded','الأسابيع المسجّلة','كل عمود بيتقسم على عدد أسابيعه اللي فيها أرقام فعلًا')}
-        ${opt('weeks','nominal','١٢ و١٦ الرسمي','التقييم على ١٢ أسبوع، والباقي على ١٦، حتى لو اتسجل أقل')}
+        ${opt('evalWeeks','recorded','على الأسابيع المسجّلة','بيتقسم على عدد الأسابيع اللي فيها درجات فعلًا')}
+        ${opt('evalWeeks','nominal','على ١٢ أسبوع','المقام الرسمي ١٢ حتى لو اتسجل أقل')}
+      </div>
+    </div>
+
+    <div class="card tight">
+      <h2 class="sec" style="margin-top:0">الواجب والكراسة والمواظبة</h2>
+      <div class="ruleopts">
+        ${opt('otherWeeks','recorded','على الأسابيع المسجّلة','كل عمود بيتقسم على عدد أسابيعه اللي فيها درجات فعلًا')}
+        ${opt('otherWeeks','nominal','على ١٦ أسبوع','المقام الرسمي ١٦ حتى لو اتسجل أقل')}
       </div>
     </div>
 
     <div class="card tight">
       <h2 class="sec" style="margin-top:0">درجات الشهرين</h2>
       <div class="ruleopts">
-        ${opt('exams','avg','متوسط الشهرين','(الأول + الثاني) ÷ ٢ — من ١٥')}
-        ${opt('exams','sum','مجموع الشهرين','الأول + الثاني — من ٣٠')}
+        ${opt('exams','avg','متوسط من ١٥','(الأول + الثاني) ÷ ٢')}
+        ${opt('exams','sum','مجموع من ٣٠','الأول + الثاني')}
       </div>
-    </div>
-
-    <div class="card tight">
-      <h2 class="sec" style="margin-top:0">الغياب بعذر</h2>
-      <div class="ruleopts">
-        ${opt('excused','drop','يشيل الأسبوع','الأسبوع اللي فيه غياب بعذر مبيتحسبش في متوسط الطالب')}
-        ${opt('excused','keep','يتحسب صفر','بيفضل في المقام وبياخد صفر')}
-      </div>
-      <div class="tiny" style="margin-top:8px">الغياب <b>بدون عذر</b> دايمًا صفر وبيفضل في المقام. و«غ» في خانة الدرجة دايمًا صفر وبيفضل في المقام. والحضور والسلوك عمود واحد. والأسبوع الناقص بيتظبط على ٢٥.</div>
+      <div class="tiny" style="margin-top:8px">الغياب <b>بعذر</b> بيشيل الأسبوع من متوسط الطالب، و<b>بدون عذر</b> دايمًا صفر وبيفضل في المقام. و«غ» في خانة الدرجة صفر وبيفضل في المقام. والحضور والسلوك عمود واحد. والأسبوع الناقص بيتظبط على ٢٥.</div>
     </div>
 
     <div class="card tight">
@@ -1909,7 +1909,7 @@ function scrRules(){
     </div>
 
     <button class="btn ghost wide" data-a="ruledef">رجّع الافتراضي</button>
-    <div class="hint" style="margin:10px 4px 24px">رجوع للافتراضي بيرجّع: القسمة على الأسابيع المسجّلة، متوسط الشهرين من ١٥، والغياب بعذر بيشيل الأسبوع.</div>
+    <div class="hint" style="margin:10px 4px 24px">رجوع للافتراضي بيرجّع: التقييم والواجب والكراسة والمواظبة على الأسابيع المسجّلة، والشهرين متوسط من ١٥.</div>
   </div>`;
 }
 
@@ -1935,7 +1935,7 @@ function scrSummary(){
   }).join('');
   return topBar('ملخص الترم','متوسط الترم والاختبارات تُحسب من الأسابيع والدرجات',{})+`<div class="wrap mkpad">
     <div class="list" style="background:transparent;border:0;box-shadow:none">${rows||'<div style="padding:16px;text-align:center;color:var(--ink2)">لا يوجد طلاب</div>'}</div>
-    <div class="hint" style="margin:12px 4px">متوسط الترم = مجموع متوسطات الأعمدة الأربعة (${RULES().weeks==='nominal'?'المقام ثابت: التقييم ١٢ والباقي ١٦':'كل عمود بيتقسم على أسابيعه المسجّلة'}). الإجمالي = أعمال السنة + ${RULES().exams==='sum'?'مجموع الشهرين':'متوسط الشهرين'}. <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button></div>
+    <div class="hint" style="margin:12px 4px">متوسط الترم = مجموع متوسطات الأعمدة الأربعة (${(RULES().evalWeeks==='nominal'&&RULES().otherWeeks==='nominal')?'المقام ثابت: التقييم ١٢ والباقي ١٦':'كل عمود بيتقسم على أسابيعه المسجّلة أو على مقامه الرسمي حسب إعداد «ظبط المتوسطات»'}). الإجمالي = أعمال السنة + ${RULES().exams==='sum'?'مجموع الشهرين':'متوسط الشهرين'}. <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button></div>
   </div>`;
 }
 
