@@ -627,7 +627,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v51';
+const BUILD='v52';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1022,6 +1022,7 @@ function validView(v){
   if(v.v==='sheet') return {v:'sheet',c:c.id};
   if(v.v==='rules') return c?{v:'rules',c:c.id}:{v:'home'};
   if(v.v==='avgs') return c?{v:'avgs',c:c.id}:{v:'home'};
+  if(v.v==='exams') return c?{v:'exams',c:c.id}:{v:'home'};
   if(v.v==='calc'){
     const s=c.students.find(x=>x.id===v.s);
     return s?{v:'calc',c:c.id,s:s.id}:{v:'sheet',c:c.id};
@@ -1050,6 +1051,7 @@ function parentOf(v){
   if(v.v==='week') return {v:'cls',c:v.c};
   if(v.v==='rules') return {v:'cls',c:v.c};
   if(v.v==='avgs') return {v:'cls',c:v.c};
+  if(v.v==='exams') return {v:'cls',c:v.c};
   if(v.v==='cls'||v.v==='home'||v.v==='newclass') return {v:'home'};
   return v.c?{v:'cls',c:v.c}:{v:'home'};
 }
@@ -1108,6 +1110,7 @@ function viewHTML(){
     case 'sum': return scrSummary();
     case 'rules': return scrRules();
     case 'avgs': return scrAvgs();
+    case 'exams': return scrExams();
     case 'review': return scrReview();
     case 'calc': return scrCalc();
     case 'about': return scrAbout();
@@ -1221,6 +1224,13 @@ function scrClass(){
     </div>
     <h2 class="sec">الأسابيع</h2>
     <div class="wgrid">${weeks.join('')}</div>
+    <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:12px">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:800">امتحانات الشهور</div>
+        <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ١٥ · الشهر الثاني من ١٥ — ${RULES().exams==='sum'?'المجموع من ٣٠':'المتوسط من ١٥'}</div>
+      </div>
+      <button class="btn sm" data-a="exams">ارصد</button>
+    </div>
     ${n>50?`<div class="hint" style="margin:12px 4px 0;color:var(--warn)">السجل الرسمي بيغطي ٥٠ طالب في الفصل. عندك ${ar(n)} طالب، والزيادة مش هتطلع في الأوراق المطبوعة.</div>`:''}
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:10px">
       <div style="flex:1;font-size:13.5px;font-weight:700;color:${miss===0?'var(--ok)':'var(--warn)'}">
@@ -2041,6 +2051,43 @@ function scrPrint(){
   </div>`;
 }
 
+/* ============ screen: امتحانات الشهور ============ */
+function scrExams(){
+  const c=getClass(); if(!c) return scrHome();
+  const stus=students(c);
+  const sub=(c.name||'')+(stus.length?' · '+ar(stus.length)+' طالب':'');
+  const head=topBar('امتحانات الشهور',sub,{});
+  if(!stus.length) return head+`<div class="wrap"><div class="card empty"><div class="ico">📝</div><b>لا يوجد طلاب بعد</b><div class="muted">أضف أسماء الطلاب أولًا من زر «الطلاب».</div><div style="margin-top:14px"><button class="btn" data-a="stus">إضافة الطلاب</button></div></div></div>`;
+  const isSum=RULES().exams==='sum';
+  const rule=isSum?'المجموع = الشهر الأول + الشهر الثاني (من ٣٠)':'المتوسط = (الشهر الأول + الشهر الثاني) ÷ ٢ (من ١٥)';
+  const rows=stus.map((s,i)=>{
+    const e=(c.exams||{})[s.id]||{};
+    const fld=(key,lab)=>{
+      const v=e[key]==null?'':String(e[key]); const n=num(v);
+      const cls=!filled(v)?'empty':(n===null?'nan':(n>15?'over':''));
+      return `<label><input class="mk ${cls}" inputmode="numeric" data-s="${s.id}" data-x="${key}" value="${esc(v)}" maxlength="4" autocomplete="off" enterkeyhint="next"><i>${lab}</i></label>`;
+    };
+    const sm=summaryFor(c,s.id);
+    const calc=isSum?sm.tot:sm.avg;
+    return `<div class="stu mkrow" data-row="${s.id}">
+      <div class="mkhead"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
+        <span class="tot" data-calc="ex" data-s="${s.id}">${calc===null?'—':fmtA(calc)}</span></div>
+      <div class="mkfields">${fld('e1','الشهر الأول / ١٥')}${fld('e2','الشهر الثاني / ١٥')}</div></div>`;
+  }).join('');
+  const hdr=`<div class="mkhdr"><div class="mkfields" style="background:var(--teal);border-radius:12px;padding:8px 10px;color:#fff;display:flex;gap:6px">
+      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">الشهر الأول<b style="display:block;font-size:10px;opacity:.85">من ١٥</b></div>
+      <div style="flex:1;text-align:center;font-size:11.5px;font-weight:800">الشهر الثاني<b style="display:block;font-size:10px;opacity:.85">من ١٥</b></div>
+    </div></div>`;
+  const body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
+    <div class="card tight" style="margin-top:12px">
+      <div style="font-size:13px;font-weight:800;color:var(--ink2)">إزاي بتتحسب</div>
+      <div class="tiny" style="margin-top:4px;color:var(--ink2)">${rule} — والرقم اللي جنب اسم كل طالب هو الناتج. القاعدة بتتغير من «ظبط المتوسطات».</div>
+      <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button>
+    </div>
+    <div class="hint" style="margin:10px 4px 24px">اكتبي درجة كل شهر من ١٥. الخانة الفاضية مش بتتحسب. الدرجات دي بتدخل في «المتوسطات» و«الملخص» والمجموع النهائي لوحدها.</div>`;
+  return head+`<div class="wrap">${body}</div>`;
+}
+
 /* ============ screen: averages table + xlsx ============ */
 function avgsRows(c){
   const em=examMaxC()/100, tm=totMaxC()/100;
@@ -2598,10 +2645,13 @@ function sheetAlt(c){
       }
       const avg=s2?studentAvg(c,s2.id):{avg:null,n:0};
       const ab=s2?absentCount(c,s2.id):{total:0};
+      const smx=s2?summaryFor(c,s2.id):{e1:'',e2:''};
       rows+=`<tr class="${i%2?'alt':''}">
         <td class="am">${ar(from+i+1)}</td>
         <td class="an">${s2?esc(s2.name):''}</td>
         ${cells}
+        <td class="av">${esc(ar(smx.e1))}</td>
+        <td class="av">${esc(ar(smx.e2))}</td>
         <td class="av">${avg.n?fmtN(avg.avg):'—'}</td>
         <td class="ab">${ab.total?ar(ab.total):''}</td>
       </tr>`;
@@ -2619,13 +2669,13 @@ function sheetAlt(c){
       </div>
       <table class="alt">
         <thead>
-          <tr><th class="am" rowspan="3">م</th><th class="an" rowspan="3">اسم الطالب</th>${band}<th class="av" rowspan="3">المتوسط<span>/ ٢٥</span></th><th class="ab" rowspan="3">أيام<br>الغياب</th></tr>
+          <tr><th class="am" rowspan="3">م</th><th class="an" rowspan="3">اسم الطالب</th>${band}<th class="av" rowspan="3">الشهر الأول<span>/ ١٥</span></th><th class="av" rowspan="3">الشهر الثاني<span>/ ١٥</span></th><th class="av" rowspan="3">المتوسط<span>/ ٢٥</span></th><th class="ab" rowspan="3">أيام<br>الغياب</th></tr>
           <tr>${wnum}</tr>
           <tr>${wdate}</tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="afoot"><span>كل خانة = مجموع الأسبوع من ٢٥</span><span>• = مجموع معدّل على ٢٥</span><span>— = لا توجد درجات</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
+      <div class="afoot"><span>كل خانة = مجموع الأسبوع من ٢٥</span><span>• = مجموع معدّل على ٢٥</span><span>— = لا توجد درجات</span><span>الشهران من ١٥ لكل شهر</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
     </section>`;
   }
   return out;
@@ -2755,6 +2805,7 @@ appEl.addEventListener('click',e=>{
   if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
   if(a==='avgs'){ go({v:'avgs',c:view.c||db.active}); return; }
+  if(a==='exams'){ go({v:'exams',c:view.c||db.active}); return; }
   if(a==='xlsx'){ avgsDownload(); return; }
   if(a==='xgx'){ gradesDownload(); return; }
   if(a==='rule'){
@@ -3015,7 +3066,8 @@ appEl.addEventListener('input',e=>{
     c.exams[sid][key]=t.value.trim();
     t.classList.toggle('empty',!filled(t.value));
     const sm=summaryFor(c,sid);
-    [['avg',sm.avg],['tot',sm.tot]].forEach(([k,v])=>{
+    const nv=num(t.value); t.classList.toggle('over',nv!==null&&nv>15); t.classList.toggle('nan',filled(t.value)&&nv===null);
+    [['avg',sm.avg],['tot',sm.tot],['ex',RULES().exams==='sum'?sm.tot:sm.avg]].forEach(([k,v])=>{
       const el2=document.querySelector('[data-calc="'+k+'"][data-s="'+sid+'"]');
       if(el2){ el2.textContent=v===null?'':fmtA(v); el2.classList.toggle('empty',v===null); }
     });
