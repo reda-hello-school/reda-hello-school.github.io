@@ -600,7 +600,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v38';
+const BUILD='v40';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1571,7 +1571,7 @@ function gsToolsPos(){
   const el=document.getElementById('gsTools'); if(!el) return;
   el.style.bottom=(12+(window.__kbInset||0))+'px';
 }
-function gsToolsShow(r,w,k,ex){
+function gsToolsShow(r,w,k,ex,shaded){
   gsToolsRemove();
   const bar=document.createElement('div');
   bar.id='gsTools';
@@ -1583,6 +1583,7 @@ function gsToolsShow(r,w,k,ex){
     bt.addEventListener('click',e=>{ e.preventDefault(); fn(); });
     return bt;
   };
+  if(!shaded){
   bar.appendChild(mkBtn('غايب بعذر','exc',()=>gsSetAbs(r,w,k,1)));
   bar.appendChild(mkBtn('غايب بدون عذر','unexc',()=>gsSetAbs(r,w,k,2)));
   bar.appendChild(mkBtn('حاضر','pres',()=>gsSetAbs(r,w,k,0)));
@@ -1605,6 +1606,7 @@ function gsToolsShow(r,w,k,ex){
     toast(on?'الخانة مظللة: مش بتتحسب ومش ناقصة':'الخانة رجعت للرصد');
   });
   bar.appendChild(b);
+  }
   /* تظليل عمود واحد من أعمدة الأسبوع لكل الطلاب مرة واحدة */
   const gc=gsClass();
   if(gc&&w!=null){
@@ -1612,10 +1614,25 @@ function gsToolsShow(r,w,k,ex){
     grp.className='gsgrp';
     const h=document.createElement('span');
     h.className='gsgrp-h';
-    h.textContent='تظليل عمود لكل الطلاب — الأسبوع '+WKNAME[w-1];
+    h.textContent=isSkip(gc,w)?'الأسبوع '+WKNAME[w-1]+' مظلل بالكامل':('تظليل عمود لكل الطلاب — الأسبوع '+WKNAME[w-1]);
     grp.appendChild(h);
     const rowb=document.createElement('div');
     rowb.className='gsgrp-b';
+    if(isSkip(gc,w)){
+      const un=document.createElement('button');
+      un.type='button'; un.className='gsgc'; un.style.flexBasis='100%';
+      const u1=document.createElement('b'); u1.textContent='شيل تظليل الأسبوع';
+      const u2=document.createElement('span'); u2.textContent='يرجع الأسبوع للاحتساب — الدرجات زي ما هي';
+      un.appendChild(u1); un.appendChild(u2);
+      un.addEventListener('pointerdown',e=>{ e.preventDefault(); });
+      un.addEventListener('click',e=>{
+        e.preventDefault();
+        const c=gsClass(); if(!c||!c.skip||!c.skip[w]) return;
+        delete c.skip[w];
+        save(); render(); toast('الأسبوع '+WKNAME[w-1]+' رجع للرصد والاحتساب — الدرجات زي ما هي');
+      });
+      rowb.appendChild(un);
+    }else{
     [0,1,2,3].forEach(kk=>{
       const on=shadeCol(gc,kk,w);
       const bt=document.createElement('button');
@@ -1628,8 +1645,8 @@ function gsToolsShow(r,w,k,ex){
       bt.addEventListener('click',e=>{
         e.preventDefault();
         const c=gsClass(); if(!c||w==null) return;
-        const snapS=JSON.parse(JSON.stringify(c.shadeW||{})), snapK=JSON.parse(JSON.stringify(c.skip||{}));
         const was=shadeCol(c,kk,w);
+        const prevWeekShade=JSON.parse(JSON.stringify((c.shadeW&&c.shadeW[w])||null));
         c.shadeW=c.shadeW||{};
         const cur=c.shadeW[w]||{};
         let full=false;
@@ -1642,9 +1659,17 @@ function gsToolsShow(r,w,k,ex){
           }
         }
         save(); gsActive=null; render(); gsToolsShow(r,w,k,ex);
+        /* تراجع بيفك اللي الزرار ده عمله بس — مش بيمسح أي تظليل تاني */
         const undo={label:'تراجع', run:()=>{
           const cc=gsClass(); if(!cc) return;
-          cc.shadeW=JSON.parse(JSON.stringify(snapS)); cc.skip=JSON.parse(JSON.stringify(snapK));
+          cc.shadeW=cc.shadeW||{};
+          if(was){ (cc.shadeW[w]=cc.shadeW[w]||{})[kk]=true; }
+          else{
+            if(cc.shadeW[w]) delete cc.shadeW[w][kk];
+            if(cc.shadeW[w]&&!Object.keys(cc.shadeW[w]).length) delete cc.shadeW[w];
+            if(full&&cc.skip) delete cc.skip[w];
+            if(prevWeekShade){ cc.shadeW[w]=JSON.parse(JSON.stringify(prevWeekShade)); }
+          }
           save(); render(); toast('رجع زي ما كان');
         }};
         if(full) toast('ظلّلتي الأربع أعمدة: الأسبوع '+WKNAME[w-1]+' كله مظلل ومش بيتحسب', undo);
@@ -1653,9 +1678,11 @@ function gsToolsShow(r,w,k,ex){
       });
       rowb.appendChild(bt);
     });
+    }
     grp.appendChild(rowb);
     bar.appendChild(grp);
   }
+  if(shaded) bar.appendChild(mkBtn('تم','pres',()=>gsToolsRemove()));
   document.body.appendChild(bar);
   gsToolsPos();
 }
@@ -1675,7 +1702,14 @@ function gsActivate(r,w,k,ex){
   const list=students(c); if(r<0||r>=list.length) return;
   gsCloseInput();
   const td=gsFind(r,w,k,ex); if(!td) return;
-  if(td.classList.contains('sh')){ toast('الخانة دي مظللة — مش بتترصد'); return; }
+  if(td.classList.contains('sh')){
+    gsActive=null;
+    gsToolsShow(r,w,k,ex,true);
+    toast(isSkip(c,w)?'الأسبوع ده مظلل بالكامل — من الشريط تحت تقدر تشيل التظليل'
+      :(k!=null&&shadeCol(c,k,w))?'عمود «'+MKLAB[k]+'» مظلل في الأسبوع ده — من الشريط تحت تقدر تشيل التظليل'
+      :'الخانة دي مظللة — مش بتترصد');
+    return;
+  }
   td.classList.add('act');
   gsActive={r,w,k,ex};
   const inp=document.createElement('input');
@@ -2691,24 +2725,35 @@ appEl.addEventListener('click',e=>{
     if(cur[k]){
       delete cur[k]; if(!Object.keys(cur).length) delete c.shadeW[w0];
       save(); render();
-      toast('العمود رجع للرصد في الأسبوع ده: '+MKLAB[k]);
+      toast('العمود رجع للرصد في الأسبوع ده: '+MKLAB[k], {label:'تراجع', run:()=>{
+        const cc=getClass(); if(!cc) return;
+        cc.shadeW=cc.shadeW||{}; (cc.shadeW[w0]=cc.shadeW[w0]||{})[k]=true; save(); render(); toast('رجع التظليل تاني');
+      }});
       return;
     }
     const before=shadedColsInWeek(c,w0);
     const rest=MAXES.reduce((t,v,i)=>t+((i===k||shadeCol(c,i,w0))?0:v),0);
     if(before+1>=4){
       if(!confirm('تظليل «'+MKLAB[k]+'» هيسيب الأسبوع '+WKNAME[w0-1]+' من غير أي عمود، وده معناه تظليل الأسبوع كله.\n\nأظلل الأسبوع كله؟ مش هيتحسب لأي طالب ولا في متوسط الترم.')) return;
+      const keepShade=JSON.parse(JSON.stringify(c.shadeW[w0]||{}));
       c.skip=c.skip||{}; c.skip[w0]=true; delete c.shadeW[w0];
       save(); render();
       toast('الأسبوع '+WKNAME[w0-1]+' مظلل بالكامل: مش بيتحسب', {label:'تراجع', run:()=>{
-        const cc=getClass(); if(!cc||!cc.skip) return; delete cc.skip[w0]; save(); render(); toast('الأسبوع رجع للاحتساب');
+        const cc=getClass(); if(!cc) return;
+        if(cc.skip) delete cc.skip[w0];
+        if(Object.keys(keepShade).length){ cc.shadeW=cc.shadeW||{}; cc.shadeW[w0]=JSON.parse(JSON.stringify(keepShade)); }
+        save(); render(); toast('رجع زي ما كان');
       }});
       return;
     }
     if(!confirm('عمود «'+MKLAB[k]+'» هيتشال من الأسبوع '+WKNAME[w0-1]+' بس، لكل الطلبة في الفصل.\n\nالأسبوع ده هيتحسب على '+ar(rest)+' ويتظبط على ٢٥. باقي الأسابيع زي ما هي.')) return;
     cur[k]=true; c.shadeW[w0]=cur;
     save(); render();
-    toast('العمود مظلل في الأسبوع '+WKNAME[w0-1]+': '+MKLAB[k]);
+    toast('العمود مظلل في الأسبوع '+WKNAME[w0-1]+': '+MKLAB[k], {label:'تراجع', run:()=>{
+      const cc=getClass(); if(!cc||!cc.shadeW||!cc.shadeW[w0]) return;
+      delete cc.shadeW[w0][k]; if(!Object.keys(cc.shadeW[w0]).length) delete cc.shadeW[w0];
+      save(); render(); toast('العمود رجع للاحتساب');
+    }});
     return;
   }
   if(a==='skipweek'){
