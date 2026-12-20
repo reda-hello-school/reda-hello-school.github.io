@@ -322,6 +322,61 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .mahdar table.commit caption{font-weight:700;font-size:11pt;background:#eef6ef;border:.6pt solid #000;border-bottom:0;padding:1.5mm;text-align:center}
 .mahdar .sh-foot{margin-top:10mm}
 
+/* ---------- السجل الرسمي ---------- */
+.rgsheet{width:297mm;height:210mm;box-sizing:border-box;padding:5.5mm 6mm 4mm;background:#fff;color:#000;overflow:hidden;
+  font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic","Times New Roman",serif;display:flex;flex-direction:column}
+.rgsheet.rg-port{width:210mm;height:297mm;padding:12mm 14mm}
+.rgsheet .rg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:5mm;margin-bottom:1.8mm}
+.rgsheet .rg-r{width:62mm;font-size:8.6pt;line-height:1.55;font-weight:700;text-align:right}
+.rgsheet .rg-l{width:46mm;font-size:8.6pt;line-height:1.55;font-weight:700;text-align:left}
+.rgsheet .rg-c{flex:1;text-align:center;font-size:13.5pt;font-weight:700;line-height:1.2}
+.rgsheet .rg-c .rg-s{display:block;font-size:8.2pt;font-weight:400;margin-top:.9mm}
+.rgsheet table.rgtab{width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl}
+.rgsheet .rgtab th,.rgsheet .rgtab td{border:.6pt solid #000;padding:0;text-align:center;vertical-align:middle;
+  font-size:7.6pt;font-weight:600;line-height:1.02;overflow:hidden;background:#fff;color:#000}
+.rgsheet .rgtab thead th{font-weight:700}
+.rgsheet .rgtab th.rgwk{font-size:7.8pt;padding:.5mm .2mm;border-bottom:1pt solid #000}
+.rgsheet .rgtab th.rgwk .rgdt{display:block;font-size:6.9pt;font-weight:600;margin-top:.3mm}
+.rgsheet .rgtab th.rgmk{font-size:6.6pt;font-weight:700;padding:.5mm .1mm;height:6.4mm;line-height:1.12;white-space:normal}
+.rgsheet .rgtab th.rgmx{font-size:8pt;font-weight:700;padding:.3mm 0}
+.rgsheet .rgtab th.rgsum{font-size:7.4pt;line-height:1.1;padding:.4mm .2mm}
+.rgsheet .rgtab tbody td{height:3.18mm}
+.rgsheet .rgtab thead tr:nth-child(1) th{height:6.2mm}
+.rgsheet .rgtab.rgatt thead tr:nth-child(1) th{height:4.6mm}
+.rgsheet .rgtab.rgatt thead tr:nth-child(2) th{height:10.6mm}
+.rgsheet .rgtab.rgatt tbody td{height:2.98mm}
+.rgsheet .rgtab th.rgday{writing-mode:vertical-rl;text-orientation:sideways;font-size:6.9pt;font-weight:700;padding:1.2mm 0;letter-spacing:0}
+.rgsheet .rgtab th.rg3{font-size:6.6pt;line-height:1.16;padding:.4mm 0}
+.rgsheet .rgtab td.rgm{font-size:7pt;font-weight:400}
+.rgsheet .rgtab th.rgm,.rgsheet .rgtab th.rgn{font-size:8.4pt}
+.rgsheet .rgtab td.rgn2{text-align:right;padding:0 1.6mm;font-size:7.8pt;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+.rgsheet .rgtab td.rgtot{font-weight:700}
+.rgsheet .rgtab col.rgc-m{width:5.5mm}
+.rgsheet .rgtab col.rgc-n{width:37mm}
+.rgsheet .rg-foot{display:flex;justify-content:space-between;margin-top:2.4mm;font-size:8.4pt;font-weight:700}
+.rgsheet .rg-foot span{border-top:.7pt solid #000;padding-top:1.6mm;min-width:52mm;text-align:center}
+.rgsheet .rg-pg{font-size:7pt;margin-top:1.2mm;text-align:left;font-weight:700}
+.rgsheet .rg-cover,.rgsheet .rg-close{flex:1;display:flex;flex-direction:column}
+.rgsheet .rg-frame{flex:1;border:1.8pt solid #000;padding:12mm 12mm 10mm;position:relative;display:flex;flex-direction:column;align-items:center}
+.rgsheet .rg-frame:after{content:'';position:absolute;inset:2.6mm;border:.7pt solid #000;pointer-events:none}
+.rgsheet .rg-gov{text-align:center;font-size:12pt;line-height:1.9;font-weight:700}
+.rgsheet .rg-ctitle{margin-top:26mm;font-size:40pt;font-weight:700;line-height:1.25}
+.rgsheet .rg-csub{margin-top:2mm;font-size:22pt;font-weight:700}
+.rgsheet .rg-year{margin-top:6mm;font-size:15pt;font-weight:700;border-top:1pt solid #000;border-bottom:1pt solid #000;padding:2.5mm 8mm}
+.rgsheet .rg-info{margin:14mm auto 0;border-collapse:collapse;font-size:12.5pt;min-width:120mm}
+.rgsheet .rg-info td{border:.8pt solid #000;padding:2.2mm 4mm;font-weight:700}
+.rgsheet .rg-info td:first-child{width:44mm;text-align:right}
+.rgsheet .rg-sign{margin-top:auto;padding-top:10mm;font-size:12pt;font-weight:700}
+.rgsheet .rg-govc{text-align:left;font-size:11pt;line-height:1.9;font-weight:700}
+.rgsheet .rg-boxt{margin:18mm auto 14mm;border:1.6pt solid #000;border-radius:4mm;padding:6mm 12mm;font-size:19pt;font-weight:700;text-align:center}
+.rgsheet .rg-p{font-size:14pt;line-height:2.1;font-weight:700;text-align:right;margin:0 0 5mm}
+.rgsheet .rg-pr{text-align:right;margin-right:6mm}
+.rgsheet .rg-signs{display:flex;justify-content:space-between;margin-top:26mm;font-size:12.5pt;font-weight:700}
+.rgsheet .rg-signs span{min-width:48mm;text-align:center;border-top:.8pt solid #000;padding-top:2mm}
+/* معاينة السجل */
+.rgpv{background:#dfe7ea;border-radius:12px;padding:8px;overflow:auto}
+.rgpvpg{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden}
+.rgpvpg .rgsheet{position:absolute;top:0;right:0}
 @media print{
   @page{size:A4 landscape;margin:0}
   #toast{display:none!important}
@@ -331,7 +386,12 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
   #printRoot{display:block!important}
   .sheet{break-after:page;page-break-after:always;box-shadow:none;margin:0}
   .sheet:last-child{break-after:auto;page-break-after:auto}
+  .rgsheet{break-after:page;page-break-after:always;box-shadow:none;margin:0}
+  .rgsheet:last-child{break-after:auto;page-break-after:auto}
+  .rgsheet.rg-port{page:rgportrait}
+  .sheet .nmk{display:none!important}
 }
+@page rgportrait{size:A4 portrait;margin:0}
 
 /* --- marks row (two-line) --- */
 .stu.mkrow{display:block;padding-bottom:2px}
@@ -632,7 +692,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v56';
+const BUILD='v57';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1063,6 +1123,8 @@ function parentOf(v){
   if(v.v==='avgs') return {v:'cls',c:v.c};
   if(v.v==='exams') return {v:'cls',c:v.c};
   if(v.v==='term1') return {v:'cls',c:v.c};
+  if(v.v==='reg') return {v:'cls',c:v.c};
+  if(v.v==='regprev') return {v:'reg',c:v.c};
   if(v.v==='cls'||v.v==='home'||v.v==='newclass') return {v:'home'};
   return v.c?{v:'cls',c:v.c}:{v:'home'};
 }
@@ -1106,6 +1168,7 @@ function render(){
   if(view.v==='print'&&typeof printInfo==='function') printInfo();
   if(typeof gsToolsRemove==='function'&&view.v!=='sheet') gsToolsRemove();
   if(view.v==='sheet') gsEdges();
+  if(view.v==='regprev'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
 }
 
 function viewHTML(){
@@ -1123,6 +1186,8 @@ function viewHTML(){
     case 'avgs': return scrAvgs();
     case 'exams': return scrExams();
     case 'term1': return scrTerm1();
+    case 'reg': return scrReg();
+    case 'regprev': return scrRegPrev();
     case 'review': return scrReview();
     case 'calc': return scrCalc();
     case 'about': return scrAbout();
@@ -1242,6 +1307,13 @@ function scrClass(){
         <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ${mxd(examMaxN())} · الشهر الثاني من ${mxd(examMaxN())} — ${RULES().exams==='sum'?'المجموع':'المتوسط'} من ${mxd(examMaxC()/100)}</div>
       </div>
       <button class="btn sm" data-a="exams">ارصد</button>
+    </div>
+    <div class="card tight" style="margin-top:10px;display:flex;align-items:center;gap:12px">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:800">السجل الرسمي</div>
+        <div class="tiny" style="margin-top:2px;color:var(--ink2)">غلاف + درجات + غياب + محضر غلق · A4 · طباعة وإكسل</div>
+      </div>
+      <button class="btn sm" data-a="reg">افتحي</button>
     </div>
     <div class="card tight" style="margin-top:10px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
@@ -3077,6 +3149,10 @@ appEl.addEventListener('click',e=>{
     db.active=db.classes[0]?db.classes[0].id:null;
     save(); go({v:'home'}); return;
   }
+  if(a==='reg'){ go({v:'reg',c:view.c||db.active}); return; }
+  if(a==='regprev'){ go({v:'regprev',c:view.c||db.active}); return; }
+  if(a==='regprint'){ printRegister(); return; }
+  if(a==='regxlsx'){ regXlsx(); return; }
   if(a==='doprint'){
     const root=document.getElementById('printRoot');
     root.innerHTML=buildSheets({
@@ -4178,6 +4254,456 @@ function scnCommitAtt(){
   });
   save(); scnClose(); render();
   toast(n?'اتسجل الغياب: '+ar(n)+' خانة':'مفيش حاجة اتسجلت');
+}
+
+/* ============================================================
+   السجل الرسمي — نفس تقسيم الورقة الرسمية (تصميم من الأول)
+   غلاف + صفحات درجات (٤ أسابيع في الصفحة) + صفحات غياب + محضر غلق
+   ============================================================ */
+const RG_PAGES=[[1,4],[5,8],[9,12],[13,16],[17,18]];
+const RG_ROWS=50;
+const RG_MKMAX=[5,5,10,5];                      /* واجب ٥، كراسة ٥، تقييم ١٠، مواظبة ٥ */
+const RG_MKLAB=['واجب<br>منزلي','كراسة<br>الحصة','تقييم<br>أسبوعي','المواظبة<br>والسلوك'];
+const RG_WKMAX=RG_MKMAX.reduce((a,b)=>a+b,0);   /* ٢٥ */
+function rgTermMax(){ return totMaxC()/100; }          /* ٤٠ من الإعدادات */
+function rgYearMax(){ return rgTermMax()*1.5; }        /* ٦٠ */
+function rgAllMax(){ return rgTermMax()+rgYearMax(); }  /* ١٠٠ */
+function rgD(w){ const d=weekStart(w); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
+function rgP(v){ if(v===null||v===undefined||v==='') return ''; const r=Math.round(v*10)/10; return ar(String(r)); }
+function rgC(v){ return v===null||v===undefined?'':fmtC(v); }
+function rgName(c,i){ const s=c.students[i]; return s?esc(s.name):''; }
+function rgCell(v){ return v===''||v===null||v===undefined?'':esc(ar(v)); }
+function rgHead(c,title,sub){
+  return `<div class="rg-head">
+    <div class="rg-r">
+      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+    </div>
+    <div class="rg-c">${title}<span class="rg-s">${sub||''}</span></div>
+    <div class="rg-l">
+      <div>الصف: <b>${esc(c.grade||'.................')}</b></div>
+      <div>المادة: <b>${esc(db.subject||'.................')}</b></div>
+    </div>
+  </div>`;
+}
+function rgFoot(){
+  return `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
+}
+function rgPage(inner,cls){ return `<section class="rgsheet ${cls||''}">${inner}</section>`; }
+
+/* ---------- صفحة درجات ---------- */
+function rgGradePage(c,a,b,last){
+  const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
+  const nWeek=ws.length*5, nTail=last?11:0, nCols=nWeek+nTail;
+  let r1='<th class="rgm" rowspan="3">م</th><th class="rgn" rowspan="3">الأسماء</th>', r2='', r3='';
+  ws.forEach(w=>{
+    r1+=`<th class="rgwk" colspan="5">الأسبوع ${WKNAME[w-1]}<span class="rgdt">${rgD(w)}</span></th>`;
+    RG_MKMAX.forEach((m,i)=>{ r2+=`<th class="rgmk">${RG_MKLAB[i]}</th>`; r3+=`<th class="rgmx">${ar(m)}</th>`; });
+    r2+=`<th class="rgmk">المجموع</th>`; r3+=`<th class="rgmx">${ar(RG_WKMAX)}</th>`;
+  });
+  if(last){
+    r1+=`<th class="rgwk rgsum" colspan="5">متوسط الفصل الدراسي الأول</th>`;
+    RG_MKMAX.forEach((m,i)=>{ r2+=`<th class="rgmk">${RG_MKLAB[i]}</th>`; r3+=`<th class="rgmx">${ar(m)}</th>`; });
+    r2+=`<th class="rgmk">المجموع</th>`; r3+=`<th class="rgmx">${ar(RG_WKMAX)}</th>`;
+    r1+=`<th class="rgwk rgsum" colspan="3">الاختبارات</th>`;
+    r2+=`<th class="rgmk">الأول</th><th class="rgmk">الثاني</th><th class="rgmk">${RULES().exams==='sum'?'المجموع':'المتوسط'}</th>`;
+    r3+=`<th class="rgmx">${mxd(examMaxN())}</th><th class="rgmx">${mxd(examMaxN())}</th><th class="rgmx">${mxd(examMaxC()/100)}</th>`;
+    r1+=`<th class="rgwk rgsum rg3" rowspan="2">درجة<br>الفصل<br>الدراسي<br>الأول</th>`;
+    r3+=`<th class="rgmx">${mxd(rgTermMax())}</th>`;
+    r1+=`<th class="rgwk rgsum rg3" rowspan="2">درجة<br>آخر<br>العام</th>`;
+    r3+=`<th class="rgmx">${mxd(rgYearMax())}</th>`;
+    r1+=`<th class="rgwk rgsum rg3" rowspan="2">الإجمالي</th>`;
+    r3+=`<th class="rgmx">${mxd(rgAllMax())}</th>`;
+  }
+  let body='';
+  for(let i=0;i<RG_ROWS;i++){
+    const s=c.students[i];
+    let cells='';
+    ws.forEach(w=>{
+      if(!s){ cells+='<td></td><td></td><td></td><td></td><td></td>'; return; }
+      const m=rowMarks(c,w,s.id);
+      m.forEach((v,k)=>{ cells+=`<td>${(isCellSkip(c,w,s.id,k)||shadeCol(c,k,w))?'':rgCell(v)}</td>`; });
+      const t=rowTotal(c,w,s.id);
+      cells+=`<td class="rgtot">${t.any?rgP(t.sum):''}</td>`;
+    });
+    if(last&&s){
+      const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
+      tw.cols.forEach(x=>{ cells+=`<td>${rgC(x.avgC)}</td>`; });
+      cells+=`<td class="rgtot">${tw.missC===4?'':rgC(tw.totalC)}</td>`;
+      cells+=`<td>${rgC(examC(e.e1))}</td><td>${rgC(examC(e.e2))}</td><td>${rgC(examAvgC(c,s.id))}</td>`;
+      cells+=`<td class="rgtot">${rgC(finalTotalC(c,s.id).totalC)}</td>`;
+      cells+=`<td></td><td></td>`;
+    }else if(last){ for(let k=0;k<11;k++) cells+='<td></td>'; }
+    body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${rgName(c,i)}</td>${cells}</tr>`;
+  }
+  const pg=RG_PAGES.findIndex(p=>p[0]===a)+1;
+  const inner=rgHead(c,'سجل رصد درجات فصل','مادة: '+esc(db.subject||'')+' — الفصل الدراسي الأول — العام الدراسي '+esc(db.year||''))+
+    `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:nCols},(_,i)=>`<col class="${last&&i>=nWeek?'rgc-s':''}">`).join('')}</colgroup>
+      <thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead><tbody>${body}</tbody></table>`+
+    rgFoot()+
+    `<div class="rg-pg">صفحة ${ar(pg)} من ${ar(RG_PAGES.length)}</div>`;
+  return rgPage(inner,'rg-land');
+}
+
+/* ---------- صفحة غياب ---------- */
+function rgAttPage(c,a,b){
+  const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
+  const days=weekDays(1);
+  const nCols=ws.length*(days+1);
+  let r1='<th class="rgm" rowspan="3">م</th><th class="rgn" rowspan="3">الأسماء</th>', r2='', r3='';
+  ws.forEach(w=>{
+    r1+=`<th class="rgwk" colspan="${days+1}">الأسبوع ${WKNAME[w-1]}<span class="rgdt">${rgD(w)}</span></th>`;
+    const dc=dayCells(w);
+    dc.forEach(x=>{ r2+=`<th class="rgday">${x.d}</th>`; r3+=`<th class="rgmx">${x.n}</th>`; });
+    r2+=`<th class="rgday">الغياب</th>`; r3+=`<th class="rgmx"></th>`;
+  });
+  let body='';
+  for(let i=0;i<RG_ROWS;i++){
+    const s=c.students[i];
+    let cells='';
+    ws.forEach(w=>{
+      if(!s){ cells+=`<td></td>`.repeat(days+1); return; }
+      const row=((c.att&&c.att[w])||{})[s.id]||[];
+      let n=0;
+      for(let d=0;d<days;d++){ const v=row[d]||0; if(v===1||v===2) n++; cells+=`<td>${v===1?'غ':v===2?'ع':''}</td>`; }
+      cells+=`<td class="rgtot">${n?ar(n):''}</td>`;
+    });
+    body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${rgName(c,i)}</td>${cells}</tr>`;
+  }
+  const pg=RG_PAGES.findIndex(p=>p[0]===a)+1;
+  const inner=rgHead(c,'سجل غياب فصل','مادة: '+esc(db.subject||'')+' — الفصل الدراسي الأول — العام الدراسي '+esc(db.year||''))+
+    `<table class="rgtab rgatt"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:nCols},()=>'<col>').join('')}</colgroup>
+      <thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead><tbody>${body}</tbody></table>`+
+    rgFoot()+
+    `<div class="rg-pg">صفحة ${ar(pg)} من ${ar(RG_PAGES.length)}</div>`;
+  return rgPage(inner,'rg-land');
+}
+
+/* ---------- الغلاف ---------- */
+function rgCover(c){
+  const n=(c.students||[]).length;
+  const inner=`<div class="rg-cover">
+    <div class="rg-frame">
+      <div class="rg-gov">
+        <div>مديرية التربية والتعليم بـ <b>${esc(db.directorate||'.................')}</b></div>
+        <div>إدارة <b>${esc(db.admin||'.................')}</b> التعليمية</div>
+        <div>مدرسة <b>${esc(db.school||'.................')}</b></div>
+      </div>
+      <div class="rg-ctitle">سجل الدرجات والغياب</div>
+      <div class="rg-csub">المرحلة الابتدائية</div>
+      <div class="rg-year">العام الدراسي ${esc(db.year||'')}</div>
+      <table class="rg-info">
+        <tr><td>المادة</td><td>${esc(db.subject||'')}</td></tr>
+        <tr><td>الصف</td><td>${esc(c.grade||'')}</td></tr>
+        <tr><td>الفصل</td><td>${esc(c.name||'')}</td></tr>
+        <tr><td>اسم المعلم</td><td>${esc(db.teacher||'')}</td></tr>
+        <tr><td>عدد التلاميذ</td><td>${ar(n)}</td></tr>
+      </table>
+      <div class="rg-sign"><span>مدير المدرسة</span></div>
+    </div>
+  </div>`;
+  return rgPage(inner,'rg-port');
+}
+
+/* ---------- محضر الغلق ---------- */
+function rgClose(c){
+  const yr=esc(db.year||'');
+  const inner=`<div class="rg-close">
+    <div class="rg-govc">
+      <div>محافظة: <b>.................</b></div>
+      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+    </div>
+    <div class="rg-boxt">محضر غلق سجل الدرجات و الغياب للعام الدراسي <span style="white-space:nowrap">${yr}</span></div>
+    <p class="rg-p">أقر أنا: ..................................... معلم مادة ..................................... فصل .....................................</p>
+    <p class="rg-p">للفصل الدراسي الأول للعام الدراسي ${yr} بأنني انتهيت من تدريس المنهج كاملاً، وأقر بأن درجات أعمال السنة مطابقة لمستوى تلاميذ الفصل الفعلي، و أي كشط أو شطب أو مزيل أو أي تعديلات في الدرجات تحت مسئوليتي و دون أدني مسئولية على لجنة النظام و المراقبة</p>
+    <p class="rg-p rg-pr">وهذا إقرار مني بذلك</p>
+    <p class="rg-p rg-pr">المقر بما فيه/ ......................................................</p>
+    <div class="rg-signs"><span>مدير المدرسة</span><span>الموجه</span><span>المعلم المشرف</span></div>
+  </div>`;
+  return rgPage(inner,'rg-port');
+}
+
+function regSheets(c){
+  const out=[rgCover(c)];
+  RG_PAGES.forEach(([a,b])=>out.push(rgGradePage(c,a,b,b===18)));
+  RG_PAGES.forEach(([a,b])=>out.push(rgAttPage(c,a,b)));
+  out.push(rgClose(c));
+  return out;
+}
+function printRegister(){
+  const c=getClass(); if(!c){ toast('اختاري فصل الأول'); return; }
+  const root=document.getElementById('printRoot');
+  root.innerHTML=regSheets(c).join('');
+  setTimeout(()=>window.print(),80);
+}
+
+/* ============ إكسل السجل الرسمي (٣ أوراق في ملف واحد) ============ */
+const RG_STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+'<fonts count="3"><font><sz val="10"/><name val="Arial"/></font>'+
+'<font><b/><sz val="10"/><name val="Arial"/></font>'+
+'<font><b/><sz val="14"/><name val="Arial"/></font></fonts>'+
+'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
+'<fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+'<borders count="2"><border/><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right>'+
+'<top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom></border></borders>'+
+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+'<cellXfs count="7">'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top" wrapText="1"/></xf>'+
+'<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+function rgSheetXml(rows,opts){
+  opts=opts||{};
+  let xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'+
+    '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"'+(opts.tab?' tabSelected="1"':'')+'>'+
+    (opts.freeze?'<pane xSplit="'+opts.freeze[0]+'" ySplit="'+opts.freeze[1]+'" topLeftCell="'+colName(opts.freeze[0])+(opts.freeze[1]+1)+'" activePane="bottomRight" state="frozen"/>':'')+
+    '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/>'+
+    '<cols>'+(opts.cols||'')+'</cols><sheetData>';
+  rows.forEach((row,r)=>{
+    const rn=r+1;
+    if(!row){ xml+='<row r="'+rn+'"/>'; return; }
+    let cells='';
+    row.forEach((cell,ci)=>{
+      if(cell===null||cell===undefined||cell==='') return;
+      const ref=colName(ci)+rn;
+      const s=(typeof cell==='object')?cell.s:2;
+      const v=(typeof cell==='object')?cell.v:cell;
+      if(typeof v==='number'&&isFinite(v)) cells+='<c r="'+ref+'" s="'+s+'"><v>'+v+'</v></c>';
+      else if(v!==''&&v!==null&&v!==undefined) cells+='<c r="'+ref+'" s="'+s+'" t="inlineStr"><is><t>'+xmlEsc(v)+'</t></is></c>';
+    });
+    const h=row.h?(' ht="'+row.h+'" customHeight="1"'):'';
+    xml+='<row r="'+rn+'"'+h+'>'+cells+'</row>';
+  });
+  xml+='</sheetData>';
+  if(opts.merges&&opts.merges.length) xml+='<mergeCells count="'+opts.merges.length+'">'+opts.merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>';
+  xml+='<pageMargins left="0.2" right="0.2" top="0.25" bottom="0.25" header="0.15" footer="0.15"/>'+
+    '<pageSetup paperSize="9" orientation="'+(opts.portrait?'portrait':'landscape')+'" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  return xml;
+}
+function rgNumC(v){ return v===null||v===undefined?'':Math.round(v)/100; }
+function rgXlsxGrade(c){
+  const nCol=2+WEEKS*5+11, last=colName(nCol-1);
+  const rows=[], merges=[];
+  rows.push([{v:'سجل رصد درجات فصل '+(c.name||'')+' — سجل الدرجات والغياب',s:4}]);
+  merges.push('A1:'+last+'1');
+  rows.push([{v:'إدارة: '+(db.admin||'')+'   —   مدرسة: '+(db.school||'')+'   —   الصف: '+(c.grade||'')+'   —   الفصل: '+(c.name||'')+'   —   المادة: '+(db.subject||'')+'   —   العام الدراسي: '+(db.year||''),s:1}]);
+  merges.push('A2:'+last+'2');
+  const band=[{v:'م',s:1},{v:'الأسماء',s:1}], lab=[null,null], mx=[null,null];
+  merges.push('A3:A5','B3:B5');
+  for(let w=1;w<=WEEKS;w++){
+    const c0=2+(w-1)*5;
+    band.push({v:'الأسبوع '+WKNAME[w-1]+'  ('+rgD(w)+')',s:1});
+    merges.push(colName(c0)+'3:'+colName(c0+4)+'3');
+    for(let k=0;k<4;k++) band.push(null);
+    MKLAB.forEach((l,i)=>{ lab[c0+i]={v:l,s:1}; mx[c0+i]={v:RG_MKMAX[i],s:1}; });
+    lab[c0+4]={v:'المجموع',s:1}; mx[c0+4]={v:RG_WKMAX,s:1};
+  }
+  const base=2+WEEKS*5;
+  band.push({v:'متوسط الفصل الدراسي الأول',s:1}); merges.push(colName(base)+'3:'+colName(base+4)+'3');
+  for(let k=0;k<4;k++) band.push(null);
+  MKLAB.forEach((l,i)=>{ lab[base+i]={v:l,s:1}; mx[base+i]={v:RG_MKMAX[i],s:1}; });
+  lab[base+4]={v:'المجموع',s:1}; mx[base+4]={v:RG_WKMAX,s:1};
+  band.push({v:'الاختبارات',s:1}); merges.push(colName(base+5)+'3:'+colName(base+7)+'3');
+  band.push(null,null);
+  lab[base+5]={v:'الأول',s:1}; lab[base+6]={v:'الثاني',s:1}; lab[base+7]={v:RULES().exams==='sum'?'المجموع':'المتوسط',s:1};
+  mx[base+5]={v:examMaxN(),s:1}; mx[base+6]={v:examMaxN(),s:1}; mx[base+7]={v:examMaxC()/100,s:1};
+  band.push({v:'درجة الفصل الدراسي الأول',s:1}); lab.push(null); mx.push({v:rgTermMax(),s:1});
+  band.push({v:'درجة آخر العام',s:1}); lab.push(null); mx.push({v:rgYearMax(),s:1});
+  band.push({v:'الإجمالي',s:1}); lab.push(null); mx.push({v:rgAllMax(),s:1});
+  rows.push(band); rows.push(lab); rows.push(mx);
+  for(let i=0;i<RG_ROWS;i++){
+    const s=c.students[i];
+    const row=[i+1,s?s.name:''];
+    for(let w=1;w<=WEEKS;w++){
+      if(!s){ row.push(null,null,null,null,null); continue; }
+      const m=rowMarks(c,w,s.id);
+      m.forEach((v,k)=>{
+        const sk=isCellSkip(c,w,s.id,k)||shadeCol(c,k,w);
+        const n=sk?null:toC(v);
+        row.push(n===null?null:Math.round(n)/100);
+      });
+      const t=rowTotal(c,w,s.id);
+      row.push(t.any?Math.round(t.sum*100)/100:null);
+    }
+    if(s){
+      const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
+      tw.cols.forEach(x=>row.push(rgNumC(x.avgC)));
+      row.push(rgNumC(tw.totalC));
+      row.push(rgNumC(examC(e.e1)));
+      row.push(rgNumC(examC(e.e2)));
+      row.push(rgNumC(examAvgC(c,s.id)));
+      row.push(rgNumC(finalTotalC(c,s.id).totalC));
+    }else{ for(let k=0;k<11;k++) row.push(null); }
+    row.push(null,null);
+    rows.push(row);
+  }
+  rows.push(null);
+  rows.push([{v:'مدرس المادة: .................',s:0},null,{v:'موجه المادة: .................',s:0},null,null,null,null,null,null,null,{v:'مدير المدرسة: .................',s:0}]);
+  const cols='<col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/>'+
+    '<col min="3" max="'+(2+WEEKS*5)+'" width="5.6" customWidth="1"/>'+
+    '<col min="'+(3+WEEKS*5)+'" max="'+nCol+'" width="9" customWidth="1"/>';
+  return rgSheetXml(rows,{cols,merges,freeze:[2,5],tab:true});
+}
+function rgXlsxAtt(c){
+  const days=weekDays(1), nCol=2+WEEKS*(days+1), last=colName(nCol-1);
+  const rows=[], merges=[];
+  rows.push([{v:'سجل غياب فصل '+(c.name||'')+' — سجل الدرجات والغياب',s:4}]);
+  merges.push('A1:'+last+'1');
+  rows.push([{v:'إدارة: '+(db.admin||'')+'   —   مدرسة: '+(db.school||'')+'   —   الصف: '+(c.grade||'')+'   —   الفصل: '+(c.name||'')+'   —   المادة: '+(db.subject||''),s:1}]);
+  merges.push('A2:'+last+'2');
+  const band=[{v:'م',s:1},{v:'الأسماء',s:1}], lab=[null,null], mx=[null,null];
+  merges.push('A3:A5','B3:B5');
+  for(let w=1;w<=WEEKS;w++){
+    const c0=2+(w-1)*(days+1);
+    band.push({v:'الأسبوع '+WKNAME[w-1]+'  ('+rgD(w)+')',s:1});
+    merges.push(colName(c0)+'3:'+colName(c0+days)+'3');
+    for(let k=0;k<days;k++) band.push(null);
+    const dc=dayCells(w);
+    dc.forEach((x,k)=>{ lab[c0+k]={v:x.d,s:1}; mx[c0+k]={v:+x.n,s:1}; });
+    lab[c0+days]={v:'الغياب',s:1}; mx[c0+days]={v:days,s:1};
+  }
+  rows.push(band); rows.push(lab); rows.push(mx);
+  for(let i=0;i<RG_ROWS;i++){
+    const s=c.students[i];
+    const row=[i+1,s?s.name:''];
+    for(let w=1;w<=WEEKS;w++){
+      if(!s){ for(let k=0;k<=days;k++) row.push(null); continue; }
+      const rr=((c.att&&c.att[w])||{})[s.id]||[];
+      let n=0;
+      for(let d=0;d<days;d++){ const v=rr[d]||0; if(v===1||v===2) n++; row.push(v===1?'غ':v===2?'ع':null); }
+      row.push(n?n:null);
+    }
+    rows.push(row);
+  }
+  rows.push(null);
+  rows.push([{v:'مدرس المادة: .................',s:0},null,{v:'موجه المادة: .................',s:0},null,null,null,null,null,null,null,{v:'مدير المدرسة: .................',s:0}]);
+  const cols='<col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/>'+
+    '<col min="3" max="'+nCol+'" width="4.6" customWidth="1"/>';
+  return rgSheetXml(rows,{cols,merges,freeze:[2,5]});
+}
+function rgXlsxClose(c){
+  const yr=(db.year||'');
+  const W=10, last=colName(W-1);
+  const rows=[], merges=[];
+  const wide=t=>{ rows.push([{v:t,s:5}]); merges.push('A'+rows.length+':'+last+rows.length); };
+  rows.push([{v:'محافظة: .................',s:0}]);
+  rows.push([{v:'إدارة: '+(db.admin||'.................'),s:0}]);
+  rows.push([{v:'مدرسة: '+(db.school||'.................'),s:0}]);
+  rows.push(null);
+  rows.push([{v:'محضر غلق سجل الدرجات و الغياب للعام الدراسي '+yr,s:4}]);
+  merges.push('A5:'+last+'5');
+  rows.push(null);
+  wide('أقر أنا: ..................................... معلم مادة ..................................... فصل .....................................');
+  wide('للفصل الدراسي الأول للعام الدراسي '+yr+' بأنني انتهيت من تدريس المنهج كاملاً، وأقر بأن درجات أعمال السنة مطابقة لمستوى تلاميذ الفصل الفعلي، و أي كشط أو شطب أو مزيل أو أي تعديلات في الدرجات تحت مسئوليتي و دون أدني مسئولية على لجنة النظام و المراقبة');
+  wide('وهذا إقرار مني بذلك');
+  wide('المقر بما فيه/ ......................................................');
+  rows.push(null); rows.push(null);
+  rows.push([{v:'المعلم المشرف: .................',s:0},null,null,{v:'الموجه: .................',s:0},null,null,{v:'مدير المدرسة: .................',s:0}]);
+  const cols='<col min="1" max="'+W+'" width="14" customWidth="1"/>';
+  return rgSheetXml(rows,{cols,merges,portrait:true});
+}
+function xlsxBook(sheets){
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    '</Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+    '</Relationships>';
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets>'+sheets.map((s,i)=>'<sheet name="'+xmlEsc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>';
+  const wbr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+
+    '<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    '</Relationships>';
+  const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:wbr},{name:'xl/styles.xml',data:RG_STYLES}];
+  sheets.forEach((s,i)=>files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:s.xml}));
+  return zipStore(files);
+}
+function regXlsx(){
+  const c=getClass(); if(!c){ toast('اختاري فصل الأول'); return; }
+  try{
+    const bytes=xlsxBook([
+      {name:'سجل الدرجات',xml:rgXlsxGrade(c)},
+      {name:'سجل الغياب',xml:rgXlsxAtt(c)},
+      {name:'محضر الغلق',xml:rgXlsxClose(c)}
+    ]);
+    const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='السجل-الرسمي-'+String(c.name||'فصل').replace(/[\\/:*?"<>|]/g,'-')+'.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast('السجل الرسمي اتنزّل — ٣ أوراق في ملف واحد');
+  }catch(e){ toast('مش عارف أعمل الملف: '+e.message); }
+}
+
+/* ---------- شاشة السجل الرسمي + المعاينة ---------- */
+function scrReg(){
+  const c=getClass(); if(!c) return scrHome();
+  const pages=1+RG_PAGES.length*2+1;
+  return topBar('السجل الرسمي',(c.name||'')+' · A4',{})+`<div class="wrap">
+    <div class="card tight">
+      <div style="font-size:13.5px;line-height:1.8;color:var(--ink2)">
+        نفس تقسيم الورقة الرسمية: غلاف، ${ar(RG_PAGES.length)} صفحات درجات (٤ أسابيع في الصفحة، ${ar(RG_ROWS)} صف)، ${ar(RG_PAGES.length)} صفحات غياب، ومحضر غلق.<br>
+        إجمالي ${ar(pages)} صفحة A4 — الدرجات من المسجّل، والحدود من «ظبط المتوسطات».
+      </div>
+    </div>
+    <button class="btn wide" data-a="regprev">معاينة السجل كامل</button>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-a="regprint" style="flex:1">طباعة</button>
+      <button class="btn ghost" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
+    </div>
+    <div class="hint" style="margin:10px 4px 24px">الإكسل ملف واحد فيه ٣ أوراق: سجل الدرجات، سجل الغياب، محضر الغلق — بنفس ترتيب الورقة، والدرجات أرقام تقدر تحسب عليها.</div>
+  </div>`;
+}
+function scrRegPrev(){
+  const c=getClass(); if(!c) return scrHome();
+  return topBar('معاينة السجل',(c.name||'')+' · زي الطباعة بالظبط',{})+`<div class="wrap">
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" data-a="regprint" style="flex:1">طباعة</button>
+      <button class="btn ghost" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
+    </div>
+    <div class="rgpv" id="rgpv">${regSheets(c).join('')}</div>
+    <div class="hint" style="margin:10px 4px 24px">دي نفس الصفحات اللي هتطلع في الطباعة، بنفس المقاسات (A4). كبّري بإيدك لو عايزة تشوفي تفصيلة.</div>
+  </div>`;
+}
+function rgFit(){
+  const box=document.getElementById('rgpv'); if(!box) return;
+  const w=box.clientWidth;
+  [...box.querySelectorAll('.rgsheet')].forEach(sh=>{
+    const pw=sh.offsetWidth, ph=sh.offsetHeight; if(!pw) return;
+    const s=Math.min(1,(w-2)/pw);
+    sh.style.transform='scale('+s+')';
+    sh.style.transformOrigin='top right';
+    const holder=sh.parentElement;
+    if(holder&&holder.classList.contains('rgpvpg')){ holder.style.height=Math.round(ph*s)+'px'; holder.style.width=Math.round(pw*s)+'px'; }
+  });
+}
+function rgPrevMount(){
+  const box=document.getElementById('rgpv'); if(!box) return;
+  [...box.querySelectorAll('.rgsheet')].forEach(sh=>{
+    if(sh.parentElement&&sh.parentElement.classList.contains('rgpvpg')) return;
+    const holder=document.createElement('div'); holder.className='rgpvpg';
+    sh.parentNode.insertBefore(holder,sh); holder.appendChild(sh);
+  });
+  rgFit();
+  if(!window.__rgFitOn){ window.__rgFitOn=1; window.addEventListener('resize',()=>{ if(document.getElementById('rgpv')) rgFit(); }); }
 }
 
 /* init */
