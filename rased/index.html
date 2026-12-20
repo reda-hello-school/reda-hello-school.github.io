@@ -692,7 +692,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v58';
+const BUILD='v59';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4331,7 +4331,7 @@ function rgGradePage(c,a,b,last){
       const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
       tw.cols.forEach(x=>{ cells+=`<td>${rgC(x.avgC)}</td>`; });
       cells+=`<td class="rgtot">${tw.missC===4?'':rgC(tw.totalC)}</td>`;
-      cells+=`<td>${rgC(examC(e.e1))}</td><td>${rgC(examC(e.e2))}</td><td>${rgC(examAvgC(c,s.id))}</td>`;
+      cells+=`<td>${isGhCell(e.e1)?'غ':rgC(examC(e.e1))}</td><td>${isGhCell(e.e2)?'غ':rgC(examC(e.e2))}</td><td>${rgC(examAvgC(c,s.id))}</td>`;
       cells+=`<td class="rgtot">${rgC(finalTotalC(c,s.id).totalC)}</td>`;
       cells+=`<td></td><td></td>`;
     }else if(last){ for(let k=0;k<11;k++) cells+='<td></td>'; }
@@ -4528,7 +4528,9 @@ function rgXlsxGrade(c){
       const m=rowMarks(c,w,s.id);
       m.forEach((v,k)=>{
         const sk=isCellSkip(c,w,s.id,k)||shadeCol(c,k,w);
-        const n=sk?null:toC(v);
+        if(sk){ row.push(null); return; }
+        if(isGhCell(v)){ row.push('غ'); return; }      /* غ بتتكتب نص زي الشاشة، والفاضي بيفضل فاضي */
+        const n=toC(v);
         row.push(n===null?null:Math.round(n)/100);
       });
       const t=rowTotal(c,w,s.id);
@@ -4538,8 +4540,8 @@ function rgXlsxGrade(c){
       const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
       tw.cols.forEach(x=>row.push(rgNumC(x.avgC)));
       row.push(rgNumC(tw.totalC));
-      row.push(rgNumC(examC(e.e1)));
-      row.push(rgNumC(examC(e.e2)));
+      row.push(isGhCell(e.e1)?'غ':rgNumC(examC(e.e1)));
+      row.push(isGhCell(e.e2)?'غ':rgNumC(examC(e.e2)));
       row.push(rgNumC(examAvgC(c,s.id)));
       row.push(rgNumC(finalTotalC(c,s.id).totalC));
     }else{ for(let k=0;k<11;k++) row.push(null); }
