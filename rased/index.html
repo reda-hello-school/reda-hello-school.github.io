@@ -236,6 +236,17 @@ table.gs td.c.flash-bad{animation:gsbad .42s ease-in-out}
 .gstools{position:fixed;inset-inline-start:14px;z-index:60;display:flex;gap:8px}
 .gstools button{background:#6b3fa0;color:#fff;border:0;border-radius:12px;height:44px;padding:0 18px;
   font:800 13.5px/1 inherit;font-family:inherit;box-shadow:0 4px 14px rgba(107,63,160,.35)}
+.gstools .gsgrp{flex:1 0 100%;background:#4a2a75;border:1px solid #2c1747;border-radius:14px;padding:7px 8px 8px;
+  box-shadow:0 4px 14px rgba(74,42,117,.35)}
+.gstools .gsgrp-h{font:800 11.5px/1.4 inherit;color:#fff;margin:0 2px 6px;display:block}
+.gstools .gsgrp-b{display:flex;gap:6px}
+.gstools .gsgc{flex:1 1 0;min-width:0;height:auto;min-height:46px;padding:5px 4px;border-radius:11px;background:#fff;color:#4a2a75;
+  border:1px solid #d9c9f0;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  line-height:1.15;overflow:visible}
+.gstools .gsgc b{font:800 12.5px/1.15 inherit;display:block}
+.gstools .gsgc span{font:700 10px/1.15 inherit;opacity:.75;display:block}
+.gstools .gsgc.on{background:#3b215d;color:#fff;border-color:#2c1747}
+.gstools .gsgc.on span{opacity:.9}
 table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;text-align:center;
   padding:0;margin:0;outline:none;direction:ltr;unicode-bidi:plaintext;transform:none;writing-mode:horizontal-tb;
   font-family:inherit;font-size:16px;font-weight:700;line-height:46px;color:#12232b}
@@ -589,7 +600,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v37';
+const BUILD='v38';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1299,15 +1310,15 @@ function scrWeek(){
       <b>${isSkip(c,w)?'الأسبوع مظلل بالكامل':'عمود مظلل في الأسبوع ده:'}</b> ${shNow.map(k=>esc(MKLAB[k])).join(' · ')}
       <span>${isSkip(c,w)?'مفيش رصد ومش بيتحسب في المتوسط':'مش بيتحسب في الأسبوع ده بس — باقي الأسابيع زي ما هي'}</span>
     </div>`:'';
-  const colBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="shadepanel">تظليل عمود${shNow.length?' ('+ar(shNow.length)+' مظلل)':''}</button></div>`;
+  const colBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="shadepanel">ظلّل عمود لكل الطلاب${shNow.length?' ('+ar(shNow.length)+' مظلل)':''}</button></div>`;
   const panel=shadePanel?`<div class="shadepanel">
       <div class="sp-h"><b>أعمدة الأسبوع ${WKNAME[w-1]}</b><button data-a="shadepanel">تم</button></div>
       ${[0,1,2,3].map(k=>{const off=shadeCol(c,k,w);
         return `<div class="sp-row">
         <span class="sp-nm">${MKLAB[k]}<i>/ ${ar(MAXES[k])}</i>${off?'<em>مظلل في الأسبوع ده</em>':''}</span>
-        <button class="sp-st ${off?'off':'on'}" data-a="shadecol" data-k="${k}">${off?'مظلل':'شغال'}</button>
+        <button class="sp-st ${off?'off':'on'}" data-a="shadecol" data-k="${k}">${off?'شيل التظليل':'ظلّل'}</button>
       </div>`;}).join('')}
-      <div class="hint" style="margin:10px 2px 0">ده تظليل الأسبوع ${WKNAME[w-1]} بس: العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، وباقي الأسابيع زي ما هي. لو ظلّلتي الأربع أعمدة، الأسبوع كله يبقى مظلل ومش بيتحسب.</div>
+      <div class="hint" style="margin:10px 2px 0">كل عمود لوحده: اللي تظلّليه مش بيتحسب في الأسبوع ${WKNAME[w-1]} لكل الطلبة، وباقي الأعمدة والأسابيع زي ما هي. لو ظلّلتي الأربع أعمدة، الأسبوع كله يبقى مظلل ومش بيتحسب.</div>
     </div>`:'';
   return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${skipBar}${colBar}${body}${statusLine}${colBtn}${panel}${skipBtn}</div>`;
 }
@@ -1594,24 +1605,57 @@ function gsToolsShow(r,w,k,ex){
     toast(on?'الخانة مظللة: مش بتتحسب ومش ناقصة':'الخانة رجعت للرصد');
   });
   bar.appendChild(b);
-  /* تظليل الأسبوع كله لكل الطلاب مرة واحدة */
-  const cw=gsClass();
-  const weekShaded=!!(cw&&cw.skip&&cw.skip[w]);
-  bar.appendChild(mkBtn(weekShaded?'شيل تظليل الأسبوع':'ظلّل الأسبوع لكل الطلاب', weekShaded?'pres':'wk', ()=>{
-    const c=gsClass(); if(!c||w==null) return;
-    c.skip=c.skip||{};
-    if(c.skip[w]){
-      delete c.skip[w];
-      save(); gsCloseInput(); render();
-      toast('الأسبوع '+WKNAME[w-1]+' رجع للرصد والاحتساب');
-      return;
-    }
-    if(!confirm('تظليل الأسبوع '+WKNAME[w-1]+' كله لكل الطلاب؟\n\nمش هيتحسب لأي طالب، ومش هيدخل في متوسط الترم ولا في نسبة الإكمال. الدرجات اللي فيه تفضل محفوظة وتظهر تاني لو رجّعتيه.')) return;
-    c.skip[w]=true;
-    if(c.shadeW) delete c.shadeW[w];
-    save(); gsCloseInput(); render();
-    toast('الأسبوع '+WKNAME[w-1]+' مظلل لكل الطلاب: مش بيتحسب');
-  }));
+  /* تظليل عمود واحد من أعمدة الأسبوع لكل الطلاب مرة واحدة */
+  const gc=gsClass();
+  if(gc&&w!=null){
+    const grp=document.createElement('div');
+    grp.className='gsgrp';
+    const h=document.createElement('span');
+    h.className='gsgrp-h';
+    h.textContent='تظليل عمود لكل الطلاب — الأسبوع '+WKNAME[w-1];
+    grp.appendChild(h);
+    const rowb=document.createElement('div');
+    rowb.className='gsgrp-b';
+    [0,1,2,3].forEach(kk=>{
+      const on=shadeCol(gc,kk,w);
+      const bt=document.createElement('button');
+      bt.type='button';
+      bt.className='gsgc'+(on?' on':'');
+      const b1=document.createElement('b'); b1.textContent=MKSHORT[kk];
+      const b2=document.createElement('span'); b2.textContent=on?'شيل التظليل':'ظلّل';
+      bt.appendChild(b1); bt.appendChild(b2);
+      bt.addEventListener('pointerdown',e=>{ e.preventDefault(); });
+      bt.addEventListener('click',e=>{
+        e.preventDefault();
+        const c=gsClass(); if(!c||w==null) return;
+        const snapS=JSON.parse(JSON.stringify(c.shadeW||{})), snapK=JSON.parse(JSON.stringify(c.skip||{}));
+        const was=shadeCol(c,kk,w);
+        c.shadeW=c.shadeW||{};
+        const cur=c.shadeW[w]||{};
+        let full=false;
+        if(was){
+          delete cur[kk]; if(!Object.keys(cur).length) delete c.shadeW[w];
+        }else{
+          cur[kk]=true; c.shadeW[w]=cur;
+          if([0,1,2,3].every(x=>shadeCol(c,x,w))){
+            c.skip=c.skip||{}; c.skip[w]=true; delete c.shadeW[w]; full=true;
+          }
+        }
+        save(); gsActive=null; render(); gsToolsShow(r,w,k,ex);
+        const undo={label:'تراجع', run:()=>{
+          const cc=gsClass(); if(!cc) return;
+          cc.shadeW=JSON.parse(JSON.stringify(snapS)); cc.skip=JSON.parse(JSON.stringify(snapK));
+          save(); render(); toast('رجع زي ما كان');
+        }};
+        if(full) toast('ظلّلتي الأربع أعمدة: الأسبوع '+WKNAME[w-1]+' كله مظلل ومش بيتحسب', undo);
+        else if(was) toast('عمود «'+MKLAB[kk]+'» رجع يتحسب في الأسبوع '+WKNAME[w-1], undo);
+        else toast('عمود «'+MKLAB[kk]+'» مظلل في الأسبوع '+WKNAME[w-1]+' لكل الطلاب — مش في المقام', undo);
+      });
+      rowb.appendChild(bt);
+    });
+    grp.appendChild(rowb);
+    bar.appendChild(grp);
+  }
   document.body.appendChild(bar);
   gsToolsPos();
 }
