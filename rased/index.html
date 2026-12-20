@@ -589,7 +589,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v36';
+const BUILD='v37';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1293,7 +1293,7 @@ function scrWeek(){
       ${wst==='rec'&&shN?`<span>${ar(shN)} ${shN===1?'خانة مظللة':(shN<=10?'خانات مظللة':'خانة مظللة')} (مفيش درجة فيها)</span>`:''}
       ${wst==='empty'?`<span>مفيش درجة ولا غياب متسجلين في الأسبوع ده</span>`:''}
     </div>`;
-  const skipBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="skipweek">${isSkip(c,w)?'إلغاء التظليل: الأسبوع يرجع للاحتساب':'تظليل الأسبوع كله (مفيش درجات ومش بيتحسب)'}</button></div>`;
+  const skipBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="skipweek">${isSkip(c,w)?'شيل التظليل: الأسبوع يرجع للاحتساب':'ظلّل الأسبوع لكل الطلاب (مفيش درجات ومش بيتحسب)'}</button></div>`;
   const shNow=[0,1,2,3].filter(k=>shadeCol(c,k,w));
   const colBar=shNow.length?`<div class="colshadebar">
       <b>${isSkip(c,w)?'الأسبوع مظلل بالكامل':'عمود مظلل في الأسبوع ده:'}</b> ${shNow.map(k=>esc(MKLAB[k])).join(' · ')}
@@ -1594,6 +1594,24 @@ function gsToolsShow(r,w,k,ex){
     toast(on?'الخانة مظللة: مش بتتحسب ومش ناقصة':'الخانة رجعت للرصد');
   });
   bar.appendChild(b);
+  /* تظليل الأسبوع كله لكل الطلاب مرة واحدة */
+  const cw=gsClass();
+  const weekShaded=!!(cw&&cw.skip&&cw.skip[w]);
+  bar.appendChild(mkBtn(weekShaded?'شيل تظليل الأسبوع':'ظلّل الأسبوع لكل الطلاب', weekShaded?'pres':'wk', ()=>{
+    const c=gsClass(); if(!c||w==null) return;
+    c.skip=c.skip||{};
+    if(c.skip[w]){
+      delete c.skip[w];
+      save(); gsCloseInput(); render();
+      toast('الأسبوع '+WKNAME[w-1]+' رجع للرصد والاحتساب');
+      return;
+    }
+    if(!confirm('تظليل الأسبوع '+WKNAME[w-1]+' كله لكل الطلاب؟\n\nمش هيتحسب لأي طالب، ومش هيدخل في متوسط الترم ولا في نسبة الإكمال. الدرجات اللي فيه تفضل محفوظة وتظهر تاني لو رجّعتيه.')) return;
+    c.skip[w]=true;
+    if(c.shadeW) delete c.shadeW[w];
+    save(); gsCloseInput(); render();
+    toast('الأسبوع '+WKNAME[w-1]+' مظلل لكل الطلاب: مش بيتحسب');
+  }));
   document.body.appendChild(bar);
   gsToolsPos();
 }
