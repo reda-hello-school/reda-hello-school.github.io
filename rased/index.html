@@ -707,7 +707,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v69';
+const BUILD='v71';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4728,15 +4728,16 @@ function rgzStep(d){
   rgzSet(nx);
 }
 /* ==== تنقل بين صفحات المعاينة ==== */
-function rgPageLabels(c){
+function rgPageLabels(c){   /* أرقام لاتينية هنا عن قصد: ٥ العربي بتتلخبط مع ٠ */
   const out=['الغلاف'];
-  RG_PAGES.forEach(([a,b])=>out.push('درجات · أسابيع '+ar(a)+' إلى '+ar(b)));
-  RG_PAGES.forEach(([a,b])=>out.push('غياب · أسابيع '+ar(a)+' إلى '+ar(b)));
+  RG_PAGES.forEach(([a,b])=>out.push('درجات '+a+'-'+b));
+  RG_PAGES.forEach(([a,b])=>out.push('غياب '+a+'-'+b));
   out.push('محضر الغلق');
   return out;
 }
 function rgPageOpts(c){
-  return rgPageLabels(c).map((t,i)=>`<option value="${i}">صفحة ${ar(i+1)} — ${esc(t)}</option>`).join('');
+  const labs=rgPageLabels(c), n=labs.length;
+  return labs.map((t,i)=>`<option value="${i}">صفحة ${i+1} من ${n} — ${esc(t)}</option>`).join('');
 }
 function rgNavSync(){
   const box=document.getElementById('rgpv'); if(!box) return;
@@ -4747,10 +4748,10 @@ function rgNavSync(){
   const pv=document.querySelector('[data-rgnav="prev"]'), nx=document.querySelector('[data-rgnav="next"]');
   if(pv) pv.disabled=(i<=0); if(nx) nx.disabled=(i>=hs.length-1);
 }
-function rgOff(){
+function rgOff(){   /* المكان اللي الشريطين بيقفوا فيه وهم ثابتين فوق */
   const bars=document.getElementById('rgbars');
-  if(bars){ const r=bars.getBoundingClientRect(); if(r.height>0) return Math.round(r.bottom); }
-  return 70;
+  const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rgtop'))||66;
+  return Math.round(top+(bars?bars.offsetHeight:0));
 }
 function rgNavTo(i){
   const box=document.getElementById('rgpv'); if(!box) return;
