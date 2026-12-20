@@ -193,6 +193,8 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .swrow .btn{flex:1}
 th.wk .swico{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.28);font-size:12px;font-weight:800;margin-inline-start:4px;vertical-align:-2px}
 .swapbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 14px 0;padding:10px 12px;border:1.5px dashed #9fb2b9;border-radius:12px;background:#f4f9fa;color:#0d4a5c;font:700 13.5px/1 inherit;width:calc(100% - 28px)}
+.swapbar.in{width:100%;margin:0 0 10px}
+.swapmini{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 14px 0;padding:9px 12px;border:1.5px dashed #9fb2b9;border-radius:12px;background:#f4f9fa;color:#0d4a5c;font:700 13px/1 inherit;width:calc(100% - 28px)}
 .swbanner{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;background:#0d4a5c;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(6,26,34,.35);font-size:13.5px}
 .swbanner b{flex:1;font-weight:700}
 .swbanner button{background:#fff;color:#0d4a5c;border:0;border-radius:10px;padding:8px 14px;font:800 13px inherit}
@@ -724,7 +726,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v78';
+const BUILD='v79';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1343,6 +1345,7 @@ function scrClass(){
       <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
     </div>
     <h2 class="sec">الأسابيع</h2>
+    <button class="swapbar in" data-a="swapopen">بدّل الأسابيع ⇄</button>
     <div class="wgrid">${weeks.join('')}</div>
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
@@ -1595,7 +1598,8 @@ function scrWeek(){
       </div>`;}).join('')}
       <div class="hint" style="margin:10px 2px 0">كل عمود لوحده: اللي تظلّليه مش بيتحسب في الأسبوع ${WKNAME[w-1]} لكل الطلبة، وباقي الأعمدة والأسابيع زي ما هي. لو ظلّلتي الأربع أعمدة، الأسبوع كله يبقى مظلل ومش بيتحسب.</div>
     </div>`:'';
-  return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${skipBar}${colBar}${body}${statusLine}${colBtn}${panel}${skipBtn}</div>`;
+  const swapMini=`<button class="swapmini" data-a="swapopen" data-w="${w}">بدّل الأسبوع ${WKNAME[w-1]} ⇄</button>`;
+  return topBar('الأسبوع '+WKNAME[w-1],shortDate(weekStart(w))+' · '+dstr(weekStart(w)),{act:`<button class="act" data-a="nextweek" aria-label="الأسبوع التالي">‹</button>`})+swapMini+search+seg+`<div class="wrap ${tab==='mk'?'mkpad':''}">${skipBar}${colBar}${body}${statusLine}${colBtn}${panel}${skipBtn}</div>`;
 }
 
 /* ============ screen: spreadsheet grid ============ */
@@ -3092,7 +3096,7 @@ appEl.addEventListener('click',e=>{
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
-  if(a==='swapopen'){ openSwapSheet(0); return; }
+  if(a==='swapopen'){ openSwapSheet(parseInt((el&&el.dataset&&el.dataset.w)||'0',10)||0); return; }
   if(a==='swapundo'){
     const c=getClass(); if(!c||!c.lastSwap) return;
     const ls=c.lastSwap;
