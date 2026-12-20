@@ -461,6 +461,17 @@ table.alt td.ab{color:#a32020;font-weight:700}
 
 .sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
 .sheet th.dayc span{display:block;font-size:5.2pt;font-weight:400;opacity:.85;letter-spacing:-.2px}
+/* ---------- جدول المتوسطات ---------- */
+.avwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;
+  background:var(--paper);max-height:62vh}
+.avt{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
+.avt th,.avt td{border-bottom:1px solid #eef2f4;border-left:1px solid #eef2f4;padding:7px 6px;text-align:center;white-space:nowrap}
+.avt thead th{position:sticky;top:0;z-index:3;background:var(--teal);color:#fff;font-size:12px;font-weight:800}
+.avt th.lbl,.avt td.lbl{position:sticky;right:0;z-index:2;text-align:right;font-weight:800;color:var(--teal);
+  background:var(--teal-soft);min-width:126px;font-size:12.5px}
+.avt thead th.lbl{z-index:4;background:var(--teal);color:#fff}
+.avt td.tot{font-weight:800;color:var(--teal);background:#f6fbfc}
+.avt th .snm{display:block;font-size:10px;font-weight:600;opacity:.9;max-width:64px;overflow:hidden;text-overflow:ellipsis}
 /* ---------- شاشة ظبط المتوسطات ---------- */
 .ruleopts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
 .ruleopt{flex:1 1 46%;min-height:56px;text-align:right;padding:9px 11px;border-radius:13px;
@@ -578,7 +589,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v32';
+const BUILD='v33';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -960,6 +971,7 @@ function validView(v){
   }
   if(v.v==='sheet') return {v:'sheet',c:c.id};
   if(v.v==='rules') return c?{v:'rules',c:c.id}:{v:'home'};
+  if(v.v==='avgs') return c?{v:'avgs',c:c.id}:{v:'home'};
   if(v.v==='calc'){
     const s=c.students.find(x=>x.id===v.s);
     return s?{v:'calc',c:c.id,s:s.id}:{v:'sheet',c:c.id};
@@ -986,6 +998,7 @@ function parentOf(v){
   if(v.v==='calc') return {v:'sheet',c:v.c};
   if(v.v==='week') return {v:'cls',c:v.c};
   if(v.v==='rules') return {v:'cls',c:v.c};
+  if(v.v==='avgs') return {v:'cls',c:v.c};
   if(v.v==='cls'||v.v==='home'||v.v==='newclass') return {v:'home'};
   return v.c?{v:'cls',c:v.c}:{v:'home'};
 }
@@ -1043,6 +1056,7 @@ function viewHTML(){
     case 'print': return scrPrint();
     case 'sum': return scrSummary();
     case 'rules': return scrRules();
+    case 'avgs': return scrAvgs();
     case 'review': return scrReview();
     case 'calc': return scrCalc();
     default: return scrHome();
@@ -1131,6 +1145,7 @@ function scrClass(){
     <div class="row" style="margin-bottom:14px">
       <button class="btn ghost sm" data-a="stus">الطلاب (${ar(n)})</button>
       <button class="btn ghost sm" data-a="print">طباعة السجل</button><button class="btn ghost sm" data-a="sum">الملخص</button>
+      <button class="btn ghost sm" data-a="avgs">المتوسطات</button>
       <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
     </div>
     <h2 class="sec">الأسابيع</h2>
@@ -1857,6 +1872,195 @@ function scrPrint(){
   </div>`;
 }
 
+/* ============ screen: averages table + xlsx ============ */
+function avgsRows(c){
+  const em=examMaxC()/100, tm=totMaxC()/100;
+  return [
+    {key:'ev', short:'التقييم', label:'التقييم من ١٠', max:10, get:sid=>termWorkAvgC(c,sid).cols[2].avgC},
+    {key:'hw', short:'الواجب', label:'الواجب من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[0].avgC},
+    {key:'nb', short:'الكراسة', label:'الكراسة من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[1].avgC},
+    {key:'bh', short:'المواظبة والسلوك', label:'المواظبة والسلوك من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[3].avgC},
+    {key:'work', short:'أعمال السنة', label:'أعمال السنة من ٢٥', max:25, tot:true, get:sid=>termWorkAvgC(c,sid).totalC},
+    {key:'e1', short:'الشهر الأول', label:'الشهر الأول من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e1)},
+    {key:'e2', short:'الشهر الثاني', label:'الشهر الثاني من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e2)},
+    {key:'tot', short:'المجموع النهائي', label:'المجموع النهائي من '+ar(tm), max:tm, tot:true, get:sid=>finalTotalC(c,sid).totalC}
+  ];
+}
+function scrAvgs(){
+  const c=getClass(); if(!c) return scrHome();
+  const stus=students(c);
+  if(!stus.length) return topBar('المتوسطات',c.name||'',{})+`<div class="wrap"><div class="card empty"><b>لا يوجد طلاب بعد</b></div></div>`;
+  const rows=avgsRows(c);
+  const head=stus.map((s,i)=>`<th title="${esc(s.name)}">${ar(i+1)}<span class="snm">${esc(s.name)}</span></th>`).join('');
+  const body=rows.map(r=>{
+    const cells=stus.map(s=>{
+      const v=r.get(s.id);
+      return `<td class="${r.tot?'tot':''}">${v===null||v===undefined?'—':fmtC(v)}</td>`;
+    }).join('');
+    return `<tr><td class="lbl">${r.label}</td>${cells}</tr>`;
+  }).join('');
+  return topBar('المتوسطات',(c.name||'')+' · '+ar(stus.length)+' طالب',{})+`<div class="wrap">
+    <div class="hint" style="margin:2px 4px 10px">نفس أرقام «كيف اتحسب» و«ملخص الترم»، بالقاعدة المختارة في «ظبط المتوسطات». اسحبي يمين وشمال للطلاب التانيين.</div>
+    <div class="avwrap"><table class="avt">
+      <thead><tr><th class="lbl">البيان</th>${head}</tr></thead>
+      <tbody>${body}</tbody>
+    </table></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" data-a="xlsx" style="flex:1">صدّري إكسل (xlsx)</button>
+      <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
+    </div>
+    <div class="hint" style="margin:10px 4px 24px">الملف بيتنزّل على الجهاز، وبيفتح في إكسل وجوجل شيتس، والدرجات فيه أرقام تقدر تحسب عليها.</div>
+  </div>`;
+}
+/* ---------- xlsx: كتابة ملف إكسل من غير مكتبات ---------- */
+const CRC_T=(()=>{
+  const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; }
+  return t;
+})();
+function crc32(u8){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  const enc=new TextEncoder();
+  const parts=[], central=[];
+  let off=0;
+  files.forEach(f=>{
+    const name=enc.encode(f.name), data=typeof f.data==='string'?enc.encode(f.data):f.data;
+    const crc=crc32(data);
+    const lh=new Uint8Array(30+name.length);
+    const dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0,true);
+    dv.setUint16(8,0,true); dv.setUint16(10,0,true); dv.setUint16(12,0,true);
+    dv.setUint32(14,crc,true); dv.setUint32(18,data.length,true); dv.setUint32(22,data.length,true);
+    dv.setUint16(26,name.length,true); dv.setUint16(28,0,true);
+    lh.set(name,30);
+    parts.push(lh,data);
+    const ch=new Uint8Array(46+name.length);
+    const cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint16(8,0,true); cv.setUint16(10,0,true); cv.setUint16(12,0,true); cv.setUint16(14,0,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true);
+    cv.setUint16(28,name.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true);
+    cv.setUint16(34,0,true); cv.setUint16(36,0,true); cv.setUint32(38,0,true);
+    cv.setUint32(42,off,true);
+    ch.set(name,46);
+    central.push(ch);
+    off+=lh.length+data.length;
+  });
+  let cdSize=0; central.forEach(c=>cdSize+=c.length);
+  const end=new Uint8Array(22);
+  const ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cdSize,true); ev.setUint32(16,off,true);
+  const total=off+cdSize+22;
+  const out=new Uint8Array(total);
+  let p=0;
+  parts.forEach(x=>{ out.set(x,p); p+=x.length; });
+  central.forEach(x=>{ out.set(x,p); p+=x.length; });
+  out.set(end,p);
+  return out;
+}
+function xmlEsc(t){
+  return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+}
+function colName(i){
+  let n=i+1, s2='';
+  while(n>0){ const m=(n-1)%26; s2=String.fromCharCode(65+m)+s2; n=Math.floor((n-1)/26); }
+  return s2;
+}
+function avgsXlsxBytes(){
+  const c=getClass();
+  const stus=students(c), rows=avgsRows(c);
+  const num=v=>{
+    if(v===null||v===undefined) return '';
+    const r=Math.round(v/100*10)/10;
+    return String(r);
+  };
+  let xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<sheetViews><sheetView rightToLeft="1" workbookViewId="0" tabSelected="1">'+
+      '<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/>'+
+    '</sheetView></sheetViews>'+
+    '<sheetFormatPr defaultRowHeight="18"/>'+
+    '<cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="8" customWidth="1"/><col min="3" max="'+(stus.length+2)+'" width="13" customWidth="1"/></cols>'+
+    '<sheetData>';
+  /* سطر الأسماء */
+  xml+='<row r="1">';
+  xml+='<c r="A1" s="1" t="inlineStr"><is><t>البيان</t></is></c>';
+  xml+='<c r="B1" s="1" t="inlineStr"><is><t>من</t></is></c>';
+  stus.forEach((s,i)=>{
+    xml+='<c r="'+colName(i+2)+'1" s="1" t="inlineStr"><is><t>'+xmlEsc(ar(i+1)+'. '+(s.name||''))+'</t></is></c>';
+  });
+  xml+='</row>';
+  rows.forEach((r,ri)=>{
+    const rr=ri+2;
+    xml+='<row r="'+rr+'">';
+    xml+='<c r="A'+rr+'" s="1" t="inlineStr"><is><t>'+xmlEsc(r.short||r.label)+'</t></is></c>';
+    xml+='<c r="B'+rr+'"><v>'+r.max+'</v></c>';
+    stus.forEach((s,i)=>{
+      const v=num(r.get(s.id));
+      if(v==='') return;
+      xml+='<c r="'+colName(i+2)+rr+'"><v>'+v+'</v></c>';
+    });
+    xml+='</row>';
+  });
+  xml+='</sheetData></worksheet>';
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    '</Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+    '</Relationships>';
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets><sheet name="المتوسطات" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const wbr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    '</Relationships>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
+    '<borders count="1"><border/></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'+
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'+
+    '</styleSheet>';
+  return zipStore([
+    {name:'[Content_Types].xml',data:ct},
+    {name:'_rels/.rels',data:rels},
+    {name:'xl/workbook.xml',data:wb},
+    {name:'xl/_rels/workbook.xml.rels',data:wbr},
+    {name:'xl/styles.xml',data:styles},
+    {name:'xl/worksheets/sheet1.xml',data:xml}
+  ]);
+}
+function avgsDownload(){
+  const c=getClass(); if(!c) return;
+  try{
+    const bytes=avgsXlsxBytes();
+    const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='متوسطات-'+String(c.name||'فصل').replace(/[\\/:*?"<>|]/g,'-')+'.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast('الملف اتنزّل — افتحيه في إكسل أو جوجل شيتس');
+  }catch(e){ toast('مش عارف أعمل الملف: '+e.message); }
+}
+
 /* ============ screen: rules (ظبط المتوسطات) ============ */
 function scrRules(){
   const c=getClass(); if(!c) return scrHome();
@@ -2225,6 +2429,8 @@ appEl.addEventListener('click',e=>{
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
+  if(a==='avgs'){ go({v:'avgs',c:view.c||db.active}); return; }
+  if(a==='xlsx'){ avgsDownload(); return; }
   if(a==='rule'){
     const R2=RULES(); R2[el.dataset.k]=el.dataset.v; db.rules=R2; save(); render();
     toast('اتغيّرت القاعدة — الأرقام اتحدثت');
