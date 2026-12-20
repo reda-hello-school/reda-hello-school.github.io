@@ -692,7 +692,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v57';
+const BUILD='v58';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -748,7 +748,8 @@ function num(v){
 const filled=v=>String(v==null?'':v).trim()!=='';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function weekDays(w){ return 5; }   /* أسبوع المدرسة: السبت ← الأربعاء، زي ورقة الغياب */
+const DAY_OFF=1;                    /* الأسبوع بيتأرّخ من السبت، وأيام الغياب من الأحد للخميس */
+function weekDays(w){ return 5; }   /* أسبوع المدرسة: الأحد ← الخميس */
 function weekStart(w){
   const d=new Date(db.start+'T00:00:00');
   d.setDate(d.getDate()+7*(w-1));
@@ -757,12 +758,12 @@ function weekStart(w){
 function dstr(d){ return ar(d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())); }
 function dayNums(w){
   const d=weekStart(w), out=[];
-  for(let i=0;i<weekDays(w);i++){ const x=new Date(d); x.setDate(x.getDate()+i); out.push(ar(x.getDate())); }
+  for(let i=0;i<weekDays(w);i++){ const x=new Date(d); x.setDate(x.getDate()+DAY_OFF+i); out.push(ar(x.getDate())); }
   return out;
 }
 function dayCells(w){
   const d=weekStart(w), out=[];
-  for(let i=0;i<weekDays(w);i++){ const x=new Date(d); x.setDate(x.getDate()+i); out.push({n:ar(x.getDate()),d:DAYS[i]}); }
+  for(let i=0;i<weekDays(w);i++){ const x=new Date(d); x.setDate(x.getDate()+DAY_OFF+i); out.push({n:ar(x.getDate()),d:DAYS[DAY_OFF+i]}); }
   return out;
 }
 const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -4706,7 +4707,30 @@ function rgPrevMount(){
   if(!window.__rgFitOn){ window.__rgFitOn=1; window.addEventListener('resize',()=>{ if(document.getElementById('rgpv')) rgFit(); }); }
 }
 
+/* ترحيل الغياب: من ٥ أيام (السبت ← الأربعاء) لـ ٥ أيام (الأحد ← الخميس) */
+function migrateAtt6(){
+  let moved=0, sat=0;
+  (db.classes||[]).forEach(c=>{
+    if(c.att6) return;
+    const att=c.att||{};
+    Object.keys(att).forEach(w=>{
+      const m=att[w]||{};
+      Object.keys(m).forEach(sid=>{
+        const row=m[sid];
+        if(!Array.isArray(row)||!row.length) return;
+        if(row[0]){ sat++; c.att5=c.att5||{}; c.att5[w]=c.att5[w]||{}; c.att5[w][sid]=row.slice(); }
+        const nw=[row[1]||0,row[2]||0,row[3]||0,row[4]||0,row[5]||0];
+        if(row.some(v=>v)) moved++;
+        m[sid]=nw;
+      });
+    });
+    c.att6=1;
+  });
+  if(moved||sat) save();
+  return {moved,sat};
+}
 /* init */
+migrateAtt6();
 if(!db.seenAbout){ view={v:'about',first:1}; saveView(); history.replaceState({view},''); }
 render();
 syncDpad();
