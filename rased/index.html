@@ -477,17 +477,6 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
 .sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
 .sheet th.dayc span{display:block;font-size:5.2pt;font-weight:400;opacity:.85;letter-spacing:-.2px}
 /* ---------- جدول المتوسطات ---------- */
-.aboutwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px 18px 40px;
-  background:linear-gradient(180deg,#0d4a5c 0%,#0d4a5c 34%,#eef2f4 34%,#eef2f4 100%)}
-.aboutcard{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:26px 22px 22px;text-align:center;
-  box-shadow:0 12px 32px rgba(13,74,92,.20);border:1px solid #e3ecef}
-.aboutcard .ab-tag{display:inline-block;font:800 11px/1 inherit;letter-spacing:1px;color:#0d4a5c;
-  background:#e7f1f4;border-radius:99px;padding:7px 14px}
-.aboutcard .ab-by{font-size:20px;font-weight:800;color:#0d4a5c;margin-top:18px;line-height:1.5}
-.aboutcard .ab-school{font-size:15px;font-weight:700;color:#1c3b46;margin-top:6px;line-height:1.5}
-.aboutcard .ab-line{width:56px;height:3px;border-radius:99px;background:#0d4a5c;opacity:.16;margin:18px auto}
-.aboutcard .ab-sup{font-size:13.5px;font-weight:700;color:#4b6470;line-height:1.6}
-.aboutcard .ab-name{font-size:17px;font-weight:800;color:#0d4a5c;margin-top:3px;line-height:1.6}
 .avwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;
   background:var(--paper);max-height:62vh}
 .avt{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
@@ -624,28 +613,19 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v44';
+const BUILD='v43';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
   classes:[], active:null, markMode:'numeric',
   opts:{advance:true, fill:false, search:true},
-  rules:{evalWeeks:'recorded', otherWeeks:'recorded', exams:'avg'},
-  seenAbout:false
+  rules:{evalWeeks:'recorded', otherWeeks:'recorded', exams:'avg'}
 });
 /* ==== قواعد الحساب اللي تقدر تغيّرها من «ظبط المتوسطات» ====
    evalWeeks:  التقييم  — 'recorded' القسمة على الأسابيع المسجّلة (الافتراضي) | 'nominal' على ١٢
    otherWeeks: الواجب والكراسة والمواظبة — 'recorded' (الافتراضي) | 'nominal' على ١٦
    exams:      'avg' = متوسط الشهرين من ١٥ (الافتراضي) | 'sum' = مجموعهم من ٣٠
    ملاحظة: الغياب بعذر مالوش اختيار — دايمًا بيشيل الأسبوع من متوسط الطالب. */
-/* ==== صفحة المقدمة: كل النص من هنا — عدّلي السطور دي بس ==== */
-const ABOUT={
-  tag:'رصد الدرجات',
-  by:'من إعداد: مس رضا',
-  school:'مدرسة محمد فريد الابتدائية',
-  sup:'تحت إشراف مديرة المدرسة',
-  supName:'أستاذة / غادة حسانين'
-};
 const RULES_DEF={evalWeeks:'recorded',otherWeeks:'recorded',exams:'avg'};
 function RULES(){ db.rules=Object.assign({},RULES_DEF,db.rules||{}); return db.rules; }
 function examMaxC(){ return RULES().exams==='sum'?3000:1500; }
@@ -1006,7 +986,6 @@ function hideToast(){ const el=document.getElementById('toast'); if(el){ el.clas
 const VKEY='rased.view';
 function validView(v){
   if(!v||!v.v||v.v==='home') return {v:'home'};
-  if(v.v==='about') return {v:'about',first:v.first?1:0};
   const c=v.c?db.classes.filter(x=>x.id===v.c)[0]:null;
   if(v.v==='set') return c?{v:'set',c:c.id}:{v:'set'};
   if(v.v==='newclass') return {v:'newclass'};
@@ -1041,7 +1020,6 @@ function go(v,replace){
   render(); window.scrollTo(0,0);
 }
 function parentOf(v){
-  if(v.v==='about') return {v:'home'};
   if(v.v==='calc') return {v:'sheet',c:v.c};
   if(v.v==='week') return {v:'cls',c:v.c};
   if(v.v==='rules') return {v:'cls',c:v.c};
@@ -1106,7 +1084,6 @@ function viewHTML(){
     case 'avgs': return scrAvgs();
     case 'review': return scrReview();
     case 'calc': return scrCalc();
-    case 'about': return scrAbout();
     default: return scrHome();
   }
 }
@@ -1137,7 +1114,6 @@ function scrHome(){
     <button class="btn wide ${cs.length?'ghost':''}" data-a="newclass" style="margin-top:4px">+ إضافة فصل</button>
     <div class="row" style="margin-top:10px">
       <button class="btn soft sm" data-a="globals">بيانات المدرسة والمعلم</button>
-      <button class="btn soft sm" data-a="about">عن التطبيق</button>
     </div>
     ${canStore?'':'<div class="card tight" style="margin-top:12px;background:#fbe9e9;border-color:#f0cccc"><div class="tiny">الحفظ التلقائي غير متاح في هذا المتصفح. افتح التطبيق من رابطه في كروم حتى تُحفظ البيانات.</div></div>'}
   </div>`;
@@ -1155,21 +1131,6 @@ function clsCard(c){
   </button>`;
 }
 
-/* ============ screen: صفحة المقدمة ============ */
-function scrAbout(){
-  const first=view.v==='about'&&view.first;
-  return `<div class="aboutwrap">
-    <div class="aboutcard">
-      <div class="ab-tag">${esc(ABOUT.tag)}</div>
-      <div class="ab-by">${esc(ABOUT.by)}</div>
-      <div class="ab-school">${esc(ABOUT.school)}</div>
-      <div class="ab-line"></div>
-      <div class="ab-sup">${esc(ABOUT.sup)}</div>
-      <div class="ab-name">${esc(ABOUT.supName)}</div>
-      <button class="btn wide" data-a="aboutdone" style="margin-top:24px">${first?'ابدأي':'تمام'}</button>
-    </div>
-  </div>`;
-}
 /* ============ screen: new class ============ */
 function scrNewClass(){
   return topBar('فصل جديد','',{})+`<div class="wrap">
@@ -2810,8 +2771,6 @@ appEl.addEventListener('click',e=>{
     return;
   }
   if(a==='qclear'){ q=''; render(); return; }
-  if(a==='about'){ go({v:'about'}); return; }
-  if(a==='aboutdone'){ db.seenAbout=true; save(); go({v:'home'},true); return; }
   if(a==='shadepanel'){ shadePanel=!shadePanel; render(); return; }
   if(a==='shadecol'){
     const k=+el.dataset.k, w0=view.w||1;
@@ -4023,7 +3982,6 @@ function scnCommitAtt(){
 }
 
 /* init */
-if(!db.seenAbout){ view={v:'about',first:1}; saveView(); history.replaceState({view},''); }
 render();
 syncDpad();
 if('serviceWorker' in navigator){
