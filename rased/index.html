@@ -726,7 +726,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v79';
+const BUILD='v80';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1338,7 +1338,7 @@ function scrClass(){
       ${skipCount(c)?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(skipCount(c))} أسبوع مظلل (مش بيتحسب)</div>`:''}
     </div>
     <div class="row" style="margin-bottom:10px"><button class="btn" data-a="sheet" style="flex:1">الجدول (إكسل)</button><button class="btn soft" data-a="scan" style="flex:1">صوّر ورقة</button></div>
-    <div class="row" style="margin-bottom:14px">
+    <div class="row" style="margin-bottom:14px;flex-wrap:wrap">
       <button class="btn ghost sm" data-a="stus">الطلاب (${ar(n)})</button>
       <button class="btn ghost sm" data-a="print">طباعة السجل</button><button class="btn ghost sm" data-a="sum">الملخص</button>
       <button class="btn ghost sm" data-a="avgs">المتوسطات</button>
@@ -1625,12 +1625,13 @@ function scrSheet(){
   const h2=[];
   for(let w=1;w<=WEEKS;w++){
     const sk=isSkip(c,w);
+    const wsh=sk||[0,1,2,3].every(k=>shadeCol(c,k,w));   /* الأسبوع مظلل بالكامل → خانة المجموع تتظلل كمان */
     h1.push(`<th colspan="5" class="wk${sk?' sh':''}" data-swapw="${w}" title="بدّل مع أسبوع تاني">${WKNAME[w-1]}<span class="swico">⇄</span><i>${ar(shortDate(weekStart(w)))}</i></th>`);
     for(let k=0;k<4;k++){
       const off=shadeCol(c,k,w);
       h2.push(`<th class="ch${off?' sh':''}" title="${MKLAB[k]} من ${mxd(MAXES[k])}">${SHORT[k]}<b>من ${mxd(MAXES[k])}</b></th>`);
     }
-    h2.push(`<th class="wt${sk?' sh':''}" title="مجموع الأسبوع من 25">المجموع<b>من 25</b></th>`);
+    h2.push(`<th class="wt${wsh?' sh':''}" title="مجموع الأسبوع من 25">المجموع<b>من 25</b></th>`);
   }
   ['الأول','الثاني','الإجمالي','المتوسط'].forEach(t=>h1.push(`<th class="tt" rowspan="2">${t}</th>`));
   const rows=list.map((s,r)=>{
@@ -1638,13 +1639,14 @@ function scrSheet(){
                  `<td class="tt" data-term="${r}" data-sid="${s.id}" title="كيف اتحسب">${gsTermText(c,s.id)}</td>`];
     for(let w=1;w<=WEEKS;w++){
       const sk=isSkip(c,w);
+      const wsh=sk||[0,1,2,3].every(k=>shadeCol(c,k,w));
       for(let k=0;k<4;k++){
         const off=sk||shadeCol(c,k,w)||isCellSkip(c,w,s.id,k);
         const ab=absOf(c,w,s.id);
         const inner=ab?`<span class="ablab">غايب<b>${ab===1?'بعذر':'بدون'}</b></span>`:esc(ar(gsCellText(c,w,s.id,k)));
         cells.push(`<td class="c${off?' sh':''}${ab?(ab===1?' ab1':' ab2'):''}" data-r="${r}" data-w="${w}" data-k="${k}">${inner}</td>`);
       }
-      cells.push(`<td class="wt${sk?' sh':''}" data-wt="${r}-${w}">${gsWeekTotalText(c,w,s.id)}</td>`);
+      cells.push(`<td class="wt${wsh?' sh':''}" data-wt="${r}-${w}">${gsWeekTotalText(c,w,s.id)}</td>`);
     }
     const tot=gsTotals(c,s.id);
     cells.push(`<td class="c ex" data-r="${r}" data-ex="e1">${esc(ar(gsExam(c,s.id,'e1')))}</td>`);
@@ -4450,7 +4452,7 @@ function rgGradePage(c,a,b,last){
     const wkShaded=[0,1,2,3].every(k=>shadeCol(c,k,w));
     r1+=`<th class="rgwk${wkShaded?' rgsh':''}" colspan="5">الأسبوع ${WKNAME[w-1]}<span class="rgdt">${rgD(w)}</span></th>`;
     RG_MKMAX.forEach((m,i)=>{ const sh=shadeCol(c,i,w); r2+=`<th class="rgmk${sh?' rgsh':''}">${RG_MKLAB[i]}</th>`; r3+=`<th class="rgmx${sh?' rgsh':''}">${ar(m)}</th>`; });
-    r2+=`<th class="rgmk">المجموع</th>`; r3+=`<th class="rgmx">${ar(RG_WKMAX)}</th>`;
+    r2+=`<th class="rgmk${wkShaded?' rgsh':''}">المجموع</th>`; r3+=`<th class="rgmx${wkShaded?' rgsh':''}">${ar(RG_WKMAX)}</th>`;
   });
   if(last){
     r1+=`<th class="rgwk rgsum" colspan="5">متوسط الفصل الدراسي الأول</th>`;
@@ -4471,11 +4473,12 @@ function rgGradePage(c,a,b,last){
     const s=c.students[i];
     let cells='';
     ws.forEach(w=>{
-      if(!s){ cells+=[0,1,2,3].map(k=>`<td${shadeCol(c,k,w)?' class="rgsh"':''}></td>`).join('')+'<td></td>'; return; }
+      const wsh=[0,1,2,3].every(k=>shadeCol(c,k,w));
+      if(!s){ cells+=[0,1,2,3].map(k=>`<td${shadeCol(c,k,w)?' class="rgsh"':''}></td>`).join('')+`<td${wsh?' class="rgsh"':''}></td>`; return; }
       const m=rowMarks(c,w,s.id);
       m.forEach((v,k)=>{ const sh=isCellSkip(c,w,s.id,k)||shadeCol(c,k,w); cells+=`<td${sh?' class="rgsh"':''}>${sh?'':rgCell(v)}</td>`; });
       const t=rowTotal(c,w,s.id);
-      cells+=`<td class="rgtot">${t.any?rgP(t.sum):''}</td>`;
+      cells+=`<td class="rgtot${wsh?' rgsh':''}">${t.any?rgP(t.sum):''}</td>`;
     });
     if(last&&s){
       const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
