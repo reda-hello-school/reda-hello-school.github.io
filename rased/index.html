@@ -407,6 +407,10 @@ table.alt td.part{color:#a85b12;background:#fdf6ea}
 table.alt td.none{color:#d5dfe3}
 table.alt td.av.pend{color:#a9b7bd;font-weight:600}
 table.alt td.ab{color:#a32020;font-weight:700}
+table.avgprint thead th{height:auto;padding:1.4mm .6mm;line-height:1.25}
+table.avgprint th.av,table.avgprint td.av{width:18mm}
+table.avgprint th.av span{display:block;font-weight:400;font-size:6.2pt;opacity:.85}
+table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:8.6pt}
 .afoot{display:flex;gap:7mm;margin-top:4mm;font-size:7.6pt;color:#5a6f78}
 .afoot .pg{margin-right:auto;font-weight:700;color:#0d4a5c}
 
@@ -483,6 +487,15 @@ table.alt td.ab{color:#a32020;font-weight:700}
 .avt thead th.lbl{z-index:4;background:var(--teal);color:#fff}
 .avt td.tot{font-weight:800;color:var(--teal);background:#f6fbfc}
 .avt th .snm{display:block;font-size:10px;font-weight:600;opacity:.9;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.avt2{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
+.avt2 th,.avt2 td{border-bottom:1px solid #eef2f4;border-left:1px solid #eef2f4;padding:8px 7px;text-align:center;white-space:nowrap}
+.avt2 thead th{position:sticky;top:0;z-index:3;background:var(--teal);color:#fff;font-size:11.5px;font-weight:800;line-height:1.35}
+.avt2 thead th b{display:block;font-size:9.5px;font-weight:600;opacity:.85;margin-top:2px}
+.avt2 th.nm,.avt2 td.nm{position:sticky;right:0;z-index:2;text-align:right;font-weight:800;color:var(--teal);
+  background:#fff;min-width:120px;max-width:150px;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--line)}
+.avt2 thead th.nm{z-index:4;background:var(--teal);color:#fff;text-align:center}
+.avt2 td.tot{font-weight:800;color:var(--teal);background:#f6fbfc}
+.avt2 thead th.tot{background:#0b3f4e}
 /* ---------- شاشة ظبط المتوسطات ---------- */
 .ruleopts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
 .ruleopt{flex:1 1 46%;min-height:56px;text-align:right;padding:9px 11px;border-radius:13px;
@@ -600,7 +613,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v40';
+const BUILD='v42';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1946,14 +1959,15 @@ function scrReview(){
 function printInfo(){
   const c=getClass(); if(!c) return;
   const box=id=>{const e=document.getElementById(id); return e?e.checked:false;};
-  const cover=box('pCover'), alt=box('pAlt'), empty=box('pEmpty');
+  const cover=box('pCover'), alt=box('pAlt'), empty=box('pEmpty'), avgs=box('pAvgs');
   const altPages=Math.ceil(Math.max(c.students.length,1)/25);
   const official=BLOCKS.length*2*(empty?2:1);
-  let sheets=(cover?2:0)+official+(alt?altPages:0);
+  let sheets=(cover?2:0)+official+(alt?altPages:0)+(avgs?altPages:0);
   const parts=[];
   if(cover) parts.push('الغلاف ومحضر فتح السجل (٢)');
   parts.push('أوراق الغياب والدرجات ('+ar(official)+')');
   if(alt) parts.push('الكشف البديل ('+ar(altPages)+')');
+  if(avgs) parts.push('كشف المتوسطات ('+ar(altPages)+')');
   const rec=recordedWeeks(c), done=doneWeeks(c);
   const info=document.getElementById('pInfo'), st=document.getElementById('pState');
   if(info) info.innerHTML='هيطلع '+ar(sheets)+' ورقة: '+parts.join(' + ')+'.';
@@ -1972,6 +1986,7 @@ function scrPrint(){
     <div class="card tight">
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pCover" checked onchange="printInfo()"> الغلاف ومحضر فتح السجل</label>
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pAlt" checked onchange="printInfo()"> النسخة البديلة (كشف واحد أنيق لكل الفصل)</label>
+      <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pAvgs" checked onchange="printInfo()"> كشف المتوسطات (نفس شكل شاشة المتوسطات)</label>
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px"><input type="checkbox" id="pEmpty" ${c.students.length>25?'checked':''} onchange="printInfo()"> أوراق الطلاب من ٢٦ إلى ٥٠</label>
     </div>
     <button class="btn wide" data-a="doprint">معاينة وطباعة</button>
@@ -1984,14 +1999,14 @@ function scrPrint(){
 function avgsRows(c){
   const em=examMaxC()/100, tm=totMaxC()/100;
   return [
-    {key:'ev', short:'التقييم', label:'التقييم من ١٠', max:10, get:sid=>termWorkAvgC(c,sid).cols[2].avgC},
-    {key:'hw', short:'الواجب', label:'الواجب من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[0].avgC},
-    {key:'nb', short:'الكراسة', label:'الكراسة من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[1].avgC},
-    {key:'bh', short:'المواظبة والسلوك', label:'المواظبة والسلوك من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[3].avgC},
-    {key:'work', short:'أعمال السنة', label:'أعمال السنة من ٢٥', max:25, tot:true, get:sid=>termWorkAvgC(c,sid).totalC},
-    {key:'e1', short:'الشهر الأول', label:'الشهر الأول من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e1)},
-    {key:'e2', short:'الشهر الثاني', label:'الشهر الثاني من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e2)},
-    {key:'tot', short:'المجموع النهائي', label:'المجموع النهائي من '+ar(tm), max:tm, tot:true, get:sid=>finalTotalC(c,sid).totalC}
+    {key:'ev', col:'التقييم', short:'التقييم', label:'التقييم من ١٠', max:10, get:sid=>termWorkAvgC(c,sid).cols[2].avgC},
+    {key:'hw', col:'الواجب', short:'الواجب', label:'الواجب من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[0].avgC},
+    {key:'nb', col:'الكراسة', short:'الكراسة', label:'الكراسة من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[1].avgC},
+    {key:'bh', col:'المواظبة', short:'المواظبة والسلوك', label:'المواظبة والسلوك من ٥', max:5, get:sid=>termWorkAvgC(c,sid).cols[3].avgC},
+    {key:'work', col:'أعمال السنة', short:'أعمال السنة', label:'أعمال السنة من ٢٥', max:25, tot:true, get:sid=>termWorkAvgC(c,sid).totalC},
+    {key:'e1', col:'الشهر الأول', short:'الشهر الأول', label:'الشهر الأول من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e1)},
+    {key:'e2', col:'الشهر الثاني', short:'الشهر الثاني', label:'الشهر الثاني من ١٥', max:15, get:sid=>toC(((c.exams||{})[sid]||{}).e2)},
+    {key:'tot', col:'المجموع النهائي', short:'المجموع النهائي', label:'المجموع النهائي من '+ar(tm), max:tm, tot:true, get:sid=>finalTotalC(c,sid).totalC}
   ];
 }
 function scrAvgs(){
@@ -1999,18 +2014,18 @@ function scrAvgs(){
   const stus=students(c);
   if(!stus.length) return topBar('المتوسطات',c.name||'',{})+`<div class="wrap"><div class="card empty"><b>لا يوجد طلاب بعد</b></div></div>`;
   const rows=avgsRows(c);
-  const head=stus.map((s,i)=>`<th title="${esc(s.name)}">${ar(i+1)}<span class="snm">${esc(s.name)}</span></th>`).join('');
-  const body=rows.map(r=>{
-    const cells=stus.map(s=>{
+  const head=rows.map(r=>`<th class="${r.tot?'tot':''}">${r.col}<b>من ${ar(r.max)}</b></th>`).join('');
+  const body=stus.map((s,i)=>{
+    const cells=rows.map(r=>{
       const v=r.get(s.id);
       return `<td class="${r.tot?'tot':''}">${v===null||v===undefined?'—':fmtC(v)}</td>`;
     }).join('');
-    return `<tr><td class="lbl">${r.label}</td>${cells}</tr>`;
+    return `<tr><td class="nm" title="${esc(s.name)}">${ar(i+1)}. ${esc(s.name)}</td>${cells}</tr>`;
   }).join('');
   return topBar('المتوسطات',(c.name||'')+' · '+ar(stus.length)+' طالب',{})+`<div class="wrap">
-    <div class="hint" style="margin:2px 4px 10px">نفس أرقام «كيف اتحسب» و«ملخص الترم»، بالقاعدة المختارة في «ظبط المتوسطات». اسحبي يمين وشمال للطلاب التانيين.</div>
-    <div class="avwrap"><table class="avt">
-      <thead><tr><th class="lbl">البيان</th>${head}</tr></thead>
+    <div class="hint" style="margin:2px 4px 10px">نفس شكل شيت الدرجات: الطلاب صفوف والمتوسطات أعمدة. الأرقام نفس اللي في «كيف اتحسب» و«ملخص الترم»، بالقاعدة المختارة في «ظبط المتوسطات». اسحبي يمين وشمال لباقي الأعمدة.</div>
+    <div class="avwrap"><table class="avt2">
+      <thead><tr><th class="nm">الاسم</th>${head}</tr></thead>
       <tbody>${body}</tbody>
     </table></div>
     <div class="row" style="margin-top:12px">
@@ -2087,33 +2102,35 @@ function avgsXlsxBytes(){
     const r=Math.round(v/100*10)/10;
     return String(r);
   };
+  const nCol=rows.length;
   let xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
     '<sheetViews><sheetView rightToLeft="1" workbookViewId="0" tabSelected="1">'+
-      '<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/>'+
+      '<pane xSplit="2" ySplit="2" topLeftCell="C3" activePane="bottomRight" state="frozen"/>'+
     '</sheetView></sheetViews>'+
     '<sheetFormatPr defaultRowHeight="18"/>'+
-    '<cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="8" customWidth="1"/><col min="3" max="'+(stus.length+2)+'" width="13" customWidth="1"/></cols>'+
+    '<cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/>'+
+    '<col min="3" max="'+(2+nCol)+'" width="13" customWidth="1"/></cols>'+
     '<sheetData>';
-  /* سطر الأسماء */
-  xml+='<row r="1">';
-  xml+='<c r="A1" s="1" t="inlineStr"><is><t>البيان</t></is></c>';
-  xml+='<c r="B1" s="1" t="inlineStr"><is><t>من</t></is></c>';
-  stus.forEach((s,i)=>{
-    xml+='<c r="'+colName(i+2)+'1" s="1" t="inlineStr"><is><t>'+xmlEsc(ar(i+1)+'. '+(s.name||''))+'</t></is></c>';
+  const sCell=(ref,txt)=>'<c r="'+ref+'" s="1" t="inlineStr"><is><t>'+xmlEsc(txt)+'</t></is></c>';
+  /* سطر ١: عناوين الأعمدة · سطر ٢: «من كام» · من سطر ٣: الطلاب صفوف */
+  let r1=sCell('A1','م')+sCell('B1','الأسماء');
+  let r2=sCell('A2','')+sCell('B2','');
+  rows.forEach((r,i)=>{
+    const col=colName(2+i);
+    r1+=sCell(col+'1',r.col);
+    r2+=sCell(col+'2','من '+r.max);
   });
-  xml+='</row>';
-  rows.forEach((r,ri)=>{
-    const rr=ri+2;
-    xml+='<row r="'+rr+'">';
-    xml+='<c r="A'+rr+'" s="1" t="inlineStr"><is><t>'+xmlEsc(r.short||r.label)+'</t></is></c>';
-    xml+='<c r="B'+rr+'"><v>'+r.max+'</v></c>';
-    stus.forEach((s,i)=>{
-      const v=num(r.get(s.id));
+  xml+='<row r="1">'+r1+'</row><row r="2">'+r2+'</row>';
+  stus.forEach((st,i)=>{
+    const rr=i+3;
+    let row='<c r="A'+rr+'"><v>'+(i+1)+'</v></c>'+sCell('B'+rr,st.name||'');
+    rows.forEach((r,j)=>{
+      const v=num(r.get(st.id));
       if(v==='') return;
-      xml+='<c r="'+colName(i+2)+rr+'"><v>'+v+'</v></c>';
+      row+='<c r="'+colName(2+j)+rr+'"><v>'+v+'</v></c>';
     });
-    xml+='</row>';
+    xml+='<row r="'+rr+'">'+row+'</row>';
   });
   xml+='</sheetData></worksheet>';
   const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
@@ -2567,11 +2584,49 @@ function sheetAlt(c){
   }
   return out;
 }
+function sheetAvgs(c){
+  const per=25, pages=Math.ceil(Math.max(c.students.length,1)/per);
+  const rows=avgsRows(c);
+  let out='';
+  for(let pg=0;pg<pages;pg++){
+    const from=pg*per;
+    const head=rows.map(r=>`<th class="av">${r.col}<span>من ${ar(r.max)}</span></th>`).join('');
+    let body='';
+    for(let i=0;i<per;i++){
+      const s2=c.students[from+i];
+      if(!s2) break;
+      const cells=rows.map(r=>{
+        const v=s2?r.get(s2.id):null;
+        return `<td class="${r.tot?'av':''}">${v===null||v===undefined?'':fmtN(v)}</td>`;
+      }).join('');
+      body+=`<tr class="${i%2?'alt':''}"><td class="am">${ar(from+i+1)}</td><td class="an">${s2?esc(s2.name):''}</td>${cells}</tr>`;
+    }
+    out+=`<section class="sheet altsheet">
+      <div class="ahead">
+        <div class="atitle">كشف المتوسطات</div>
+        <div class="ameta">
+          <span><b>الفصل</b> ${esc(c.name||'')}</span>
+          <span><b>الصف</b> ${esc(c.grade||'')}</span>
+          <span><b>المادة</b> ${esc(db.subject)}</span>
+          <span><b>المعلم</b> ${esc(db.teacher)}</span>
+          <span><b>العام</b> ${esc(ar(db.year))}</span>
+        </div>
+      </div>
+      <table class="alt avgprint">
+        <thead><tr><th class="am">م</th><th class="an">اسم الطالب</th>${head}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+      <div class="afoot"><span>التقييم والواجب والكراسة والمواظبة = متوسط الأسابيع المسجّلة</span><span>أعمال السنة من ٢٥</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
+    </section>`;
+  }
+  return out;
+}
 function buildSheets(opt){
   const c=getClass(); if(!c) return [];
   const out=[];
   if(opt.cover){ out.push(sheetCover(c)); out.push(sheetMahdar(c)); }
   if(opt.alt) out.push(sheetAlt(c));
+  if(opt.avgs) out.push(sheetAvgs(c));
   BLOCKS.forEach(([a,b])=>{
     out.push(sheetAtt(c,a,b,1));
     out.push(sheetGrade(c,a,b,1));
@@ -2855,6 +2910,7 @@ appEl.addEventListener('click',e=>{
     root.innerHTML=buildSheets({
       cover:document.getElementById('pCover').checked,
       empty:document.getElementById('pEmpty').checked,
+      avgs:document.getElementById('pAvgs').checked,
       alt:document.getElementById('pAlt').checked
     }).join('');
     setTimeout(()=>window.print(),60);
