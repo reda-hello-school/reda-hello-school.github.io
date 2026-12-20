@@ -179,6 +179,22 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .addbar button{width:48px;border-radius:11px;background:var(--teal);color:#fff;font-size:20px;font-weight:700}
 
 /* ---------- spreadsheet grid ---------- */
+.swsheet{position:fixed;inset:0;background:rgba(6,26,34,.45);z-index:60;display:flex;align-items:flex-end}
+.swcard{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto}
+.swcard h3{margin:0 0 2px;font-size:16px}
+.swcard .swsub{font-size:12.5px;color:#5b7480;margin-bottom:10px}
+.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
+.swchip{border:1px solid #cfd8dc;background:#fff;border-radius:12px;padding:9px 4px;font:700 13px/1.25 inherit;color:#0d4a5c;cursor:pointer}
+.swchip small{display:block;font-weight:600;font-size:10.5px;color:#6b8490;margin-top:2px}
+.swchip:disabled{opacity:.35}
+.swchip.on{background:#0d4a5c;color:#fff}
+.swchip.on small{color:#cfe3ea}
+.swrow{display:flex;gap:8px;margin-top:12px}
+.swrow .btn{flex:1}
+th.wk .swico{font-size:10px;margin-inline-start:3px;opacity:.75}
+.swbanner{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;background:#0d4a5c;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(6,26,34,.35);font-size:13.5px}
+.swbanner b{flex:1;font-weight:700}
+.swbanner button{background:#fff;color:#0d4a5c;border:0;border-radius:10px;padding:8px 14px;font:800 13px inherit}
 .sheetwrap{overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;
   height:calc(100dvh - 62px - env(safe-area-inset-top));border-top:1px solid var(--line)}
 table.gs{border-collapse:separate;border-spacing:0;width:max-content;table-layout:fixed;font-variant-numeric:tabular-nums}
@@ -707,7 +723,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v72';
+const BUILD='v75';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1433,6 +1449,76 @@ function attUndoPaint(c,w){
 
 /* ============ screen: week ============ */
 let q='', shadePanel=false;
+/* ============ تبديل الأسابيع ============ */
+function closeSwapSheet(){ const el=document.getElementById('swapSheet'); if(el) el.remove(); }
+function openSwapSheet(w){
+  const c=getClass(); if(!c) return;
+  closeSwapSheet();
+  const chips=Array.from({length:WEEKS},(_,i)=>{const x=i+1;
+    return `<button class="swchip${x===w?' on':''}" data-swapwith="${x}"${x===w?' disabled':''}>${WKNAME[x-1]}<small>${ar(shortDate(weekStart(x)))}${isSkip(c,x)?' · مظلل':''}</small></button>`;}).join('');
+  const el=document.createElement('div');
+  el.id='swapSheet'; el.className='swsheet'; el.dataset.w1=String(w); window.__swFrom=w;
+  el.innerHTML=`<div class="swcard">
+    <h3>بدّل الأسبوع ${WKNAME[w-1]} مع…</h3>
+    <div class="swsub">${ar(shortDate(weekStart(w)))} · المعطيات بس اللي بتتنقل، أسماء الأسابيع زي ما هي</div>
+    <div class="swgrid" id="swGrid">${chips}</div>
+    <div class="swrow"><button class="btn ghost" data-swclose="1">إلغاء</button></div>
+  </div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click',ev=>{
+    if(ev.target.closest('[data-swclose]')){ closeSwapSheet(); return; }
+    const chip=ev.target.closest('[data-swapwith]');
+    if(chip&&!chip.disabled){
+      const w2=parseInt(chip.dataset.swapwith,10), w1=parseInt(el.dataset.w1,10);
+      if(w1&&w2&&w1!==w2) swapConfirm(getClass(),w1,w2);
+      return;
+    }
+    if(ev.target.closest('[data-swok]')){
+      const cc=getClass();
+      const a=parseInt(el.dataset.w1,10), b=parseInt(el.dataset.w2,10);
+      closeSwapSheet();
+      if(cc&&a&&b&&a!==b){ swapWeeksData(cc,a,b); render(); swapBanner(a,b); }
+      return;
+    }
+  });
+}
+function swapConfirm(c,w1,w2){
+  const el=document.getElementById('swapSheet'); if(!el) return;
+  el.innerHTML=`<div class="swcard">
+    <h3>تأكيد التبديل</h3>
+    <div class="swsub">هيتبدل <b>الأسبوع ${WKNAME[w1-1]}</b> (${ar(shortDate(weekStart(w1)))}) مع <b>الأسبوع ${WKNAME[w2-1]}</b> (${ar(shortDate(weekStart(w2)))}).<br>
+    الدرجات والغياب والتظليل بتتنقل، والأسماء والتواريخ ثابتة.</div>
+    <div class="swrow"><button class="btn" data-swok="1">تمام، بدّل</button><button class="btn ghost" data-swclose="1">إلغاء</button></div>
+  </div>`;
+  el.dataset.w1=w1; el.dataset.w2=w2;
+}
+function swapBanner(w1,w2){
+  const old=document.getElementById('swapBanner'); if(old) old.remove();
+  const el=document.createElement('div');
+  el.id='swapBanner'; el.className='swbanner';
+  el.innerHTML=`<b>اتبدلوا: الأسبوع ${WKNAME[w1-1]} ↔ الأسبوع ${WKNAME[w2-1]}</b><button data-swundo="1">تراجع</button>`;
+  el.addEventListener('click',ev=>{
+    if(!ev.target.closest('[data-swundo]')) return;
+    const cc=getClass();
+    if(cc&&cc.lastSwap){ const ls=cc.lastSwap; swapWeeksData(cc,ls.w1,ls.w2); cc.lastSwap=null; save(); }
+    el.remove(); render(); toast('رجع زي ما كان');
+  });
+  document.body.appendChild(el);
+  setTimeout(()=>{ const b=document.getElementById('swapBanner'); if(b) b.remove(); },12000);
+}
+function swapWeeksData(c,w1,w2){          /* المعطيات بس هي اللي تتبدل — أسماء الأسابيع وتواريخها ثابتة */
+  if(!c||!w1||!w2||w1===w2) return false;
+  const swapKey=(obj)=>{
+    if(!obj) return;
+    const a=obj[w1], b=obj[w2];
+    if(b===undefined) delete obj[w1]; else obj[w1]=b;
+    if(a===undefined) delete obj[w2]; else obj[w2]=a;
+  };
+  ['marks','att','att5','shadeW','skipCells','skip','abs'].forEach(k=>swapKey(c[k]));
+  c.lastSwap={w1:w1,w2:w2,at:Date.now()};
+  save();
+  return true;
+}
 function scrWeek(){
   const c=getClass(); if(!c) return scrHome();
   const w=view.w||1, tab=view.tab||'att';
@@ -1521,7 +1607,7 @@ function scrSheet(){
   const h2=[];
   for(let w=1;w<=WEEKS;w++){
     const sk=isSkip(c,w);
-    h1.push(`<th colspan="5" class="wk${sk?' sh':''}">${WKNAME[w-1]}<i>${ar(shortDate(weekStart(w)))}</i></th>`);
+    h1.push(`<th colspan="5" class="wk${sk?' sh':''}" data-swapw="${w}" title="بدّل مع أسبوع تاني">${WKNAME[w-1]}<span class="swico">⇄</span><i>${ar(shortDate(weekStart(w)))}</i></th>`);
     for(let k=0;k<4;k++){
       const off=shadeCol(c,k,w);
       h2.push(`<th class="ch${off?' sh':''}" title="${MKLAB[k]} من ${mxd(MAXES[k])}">${SHORT[k]}<b>من ${mxd(MAXES[k])}</b></th>`);
@@ -2945,6 +3031,35 @@ appEl.addEventListener('click',e=>{
     else gsActivate(+gtd.dataset.r,+gtd.dataset.w,+gtd.dataset.k,null);
     return;
   }
+  /* تبديل الأسابيع من رأس الأسبوع نفسه */
+  const swh=e.target.closest&&e.target.closest('th[data-swapw]');
+  if(swh){ openSwapSheet(parseInt(swh.dataset.swapw,10)); return; }
+  const swc=e.target.closest&&e.target.closest('[data-swclose]');
+  if(swc){ closeSwapSheet(); return; }
+  const sww=e.target.closest&&e.target.closest('[data-swapwith]');
+  if(sww){
+    const sheet=document.getElementById('swapSheet');
+    const w1=parseInt((sheet&&sheet.dataset.w1)||'0',10)||window.__swFrom||0;
+    const w2=parseInt(sww.dataset.swapwith,10);
+    const cc=getClass(); if(cc&&w2&&w2!==w1) swapConfirm(cc,w1||w2,w2);
+    return;
+  }
+  const swo=e.target.closest&&e.target.closest('[data-swok]');
+  if(swo){
+    const sheet=document.getElementById('swapSheet');
+    const cc=getClass();
+    const w1=parseInt(sheet&&sheet.dataset.w1,10), w2=parseInt(sheet&&sheet.dataset.w2,10);
+    closeSwapSheet();
+    if(cc&&w1&&w2&&w1!==w2){ swapWeeksData(cc,w1,w2); render(); swapBanner(w1,w2); }
+    return;
+  }
+  const swu=e.target.closest&&e.target.closest('[data-swundo]');
+  if(swu){
+    const cc=getClass();
+    if(cc&&cc.lastSwap){ const ls=cc.lastSwap; swapWeeksData(cc,ls.w1,ls.w2); cc.lastSwap=null; save(); }
+    const bn=document.getElementById('swapBanner'); if(bn) bn.remove();
+    render(); toast('رجع زي ما كان'); return;
+  }
   const el=e.target.closest('[data-a]'); if(!el) return;
   const a=el.dataset.a, c=getClass(el.dataset.c);
   if(a==='back'){ back(); return; }
@@ -2961,6 +3076,16 @@ appEl.addEventListener('click',e=>{
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
+  if(a==='swapundo'){
+    const c=getClass(); if(!c||!c.lastSwap) return;
+    const ls=c.lastSwap;
+    swapWeeksData(c,ls.w1,ls.w2);
+    c.lastSwap=null; save();
+    const bn=document.getElementById('swapBanner'); if(bn) bn.remove();
+    render();
+    toast('رجع زي ما كان');
+    return;
+  }
   if(a==='avgs'){ go({v:'avgs',c:view.c||db.active}); return; }
   if(a==='exams'){ go({v:'exams',c:view.c||db.active}); return; }
   if(a==='term1'){ go({v:'term1',c:view.c||db.active}); return; }
