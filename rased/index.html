@@ -724,7 +724,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v77';
+const BUILD='v78';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -5026,11 +5026,36 @@ migrateAtt6();
 view={v:'about',first:1}; saveView(); history.replaceState({view},'');  /* صفحة المقدمة تظهر كل مرة يفتح فيها الأبلكيشن */
 render();
 syncDpad();
+/* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
+let _chkBusy=false,_chkAt=0;
+async function liveBuild(){
+  try{
+    const r=await fetch('./index.html?cb='+Date.now(),{cache:'no-store'});
+    if(!r.ok) return null;
+    const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
+    return m?m[1]:null;
+  }catch(e){ return null; }
+}
+async function checkFresh(now){
+  if(_chkBusy) return; if(!now && Date.now()-_chkAt<20000) return;
+  _chkBusy=true; _chkAt=Date.now();
+  try{
+    const b=await liveBuild();
+    if(b && b!==BUILD){
+      let tried=null; try{ tried=JSON.parse(sessionStorage.getItem('updTry')||'null'); }catch(e){}
+      if(tried && tried.b===b && Date.now()-tried.t<45000){ _chkBusy=false; return; }  /* منعملش لوب تحديث */
+      try{ sessionStorage.setItem('updTry',JSON.stringify({b,t:Date.now()})); }catch(e){}
+      location.replace(location.pathname+'?v='+encodeURIComponent(b)+location.hash);
+      return;
+    }
+  }catch(e){}
+  _chkBusy=false;
+}
 if('serviceWorker' in navigator){
   let reloading=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(reloading) return; reloading=true; location.reload();
-  });
+  const hardReload=()=>{ if(reloading) return; reloading=true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange',hardReload);
+  navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='RELOAD') hardReload(); });
   navigator.serviceWorker.register('sw.js').then(reg=>{
     const ping=()=>{ if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'}); };
     ping();
@@ -5038,9 +5063,14 @@ if('serviceWorker' in navigator){
       const sw=reg.installing; if(!sw) return;
       sw.addEventListener('statechange',()=>{ if(sw.state==='installed'&&navigator.serviceWorker.controller) sw.postMessage({type:'SKIP_WAITING'}); });
     });
-    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update().catch(()=>{}); });
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible'){ reg.update().catch(()=>{}); checkFresh(false); }
+    });
   }).catch(()=>{});
 }
+/* فحص أول ما الصفحة تفتح، وكمان كل دقيقة لو الصفحة مفتوحة على طول */
+checkFresh(true);
+setInterval(()=>{ if(document.visibilityState==='visible') checkFresh(true); },60000);
 </script>
 </body>
 </html>

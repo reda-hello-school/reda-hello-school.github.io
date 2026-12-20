@@ -1,4 +1,4 @@
-const C='rased-v78';
+const C='rased-v79';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg'];
 self.addEventListener('install',e=>{
@@ -8,16 +8,25 @@ self.addEventListener('install',e=>{
     ))).then(()=>self.skipWaiting())
   );
 });
-self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
+self.addEventListener('activate',e=>{
+  e.waitUntil(
+    caches.keys()
+      .then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
+      .then(()=>self.clients.claim())
+      /* بلّغ أي صفحة مفتوحة إن في نسخة جديدة، عشان تعيد تحميل نفسها */
+      .then(()=>self.clients.matchAll({type:'window'}))
+      .then(cs=>cs.forEach(c=>{ try{ c.postMessage({type:'RELOAD'}); }catch(_){} }))
+  );
+});
 self.addEventListener('message',e=>{ if(e.data&&e.data.type==='SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
   const isDoc=req.mode==='navigate'||(req.headers.get('accept')||'').includes('text/html');
   if(isDoc){
-    /* الشبكة الأول، ولو مفيش نت نرجّع النسخة المحفوظة */
+    /* الشبكة الأول ومن غير كاش HTTP خالص — الصفحة بتيجي جديدة كل مرة */
     e.respondWith(
-      fetch(req).then(res=>{ const copy=res.clone(); caches.open(C).then(c=>c.put('./index.html',copy)).catch(()=>{}); return res; })
+      fetch(req,{cache:'no-store'}).then(res=>{ const copy=res.clone(); caches.open(C).then(c=>c.put('./index.html',copy)).catch(()=>{}); return res; })
         .catch(()=>caches.match('./index.html').then(r=>r||caches.match('./')).then(r=>r||caches.match(req)))
     );
     return;
