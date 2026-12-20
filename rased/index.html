@@ -707,7 +707,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v71';
+const BUILD='v72';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4682,7 +4682,8 @@ function scrReg(){
 }
 function scrRegPrev(){
   const c=getClass(); if(!c) return scrHome();
-  return topBar('معاينة السجل',(c.name||'')+' · زي الطباعة بالظبط',{})+`<div class="wrap">
+  const nP=rgPageLabels(c).length;
+  return topBar('معاينة السجل','صفحة 1 من '+nP+' · زي الطباعة بالظبط',{})+`<div class="wrap">
     <div class="row" style="margin-bottom:12px">
       <button class="btn" data-a="regprint" style="flex:1">طباعة</button>
       <button class="btn ghost" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
@@ -4742,6 +4743,8 @@ function rgPageOpts(c){
 function rgNavSync(){
   const box=document.getElementById('rgpv'); if(!box) return;
   const hs=[...box.querySelectorAll('.rgpvpg')];
+  const sub=document.querySelector('.top .ttl span');
+  if(sub&&hs.length) sub.textContent='صفحة '+((window.__rgPage||0)+1)+' من '+hs.length+' · زي الطباعة بالظبط';
   const sel=document.getElementById('rgpjump');
   const i=Math.max(0,Math.min(hs.length-1, window.__rgPage||0));
   if(sel&&sel.value!==String(i)) sel.value=String(i);
