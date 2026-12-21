@@ -628,12 +628,18 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
 .rulerow span i{display:block;font-style:normal;font-size:10px;font-weight:600;color:var(--ink2)}
 .rulerow .tot{color:var(--teal);font-size:15px}
 /* ---------- شريط «غ غياب» لشاشة الأسبوع ---------- */
-.mkbar{position:fixed;left:50%;transform:translateX(-50%);z-index:70;display:none;gap:8px;
+.mkbar{position:fixed;left:50%;transform:translateX(-50%);z-index:70;display:none;gap:6px;max-width:calc(100vw - 12px);
   padding:7px 8px;border-radius:15px;background:#fff;border:1px solid var(--line);
   box-shadow:0 8px 26px rgba(10,40,50,.26)}
-.mkbar button{min-height:44px;padding:0 18px;border-radius:12px;font-weight:800;font-size:15.5px;
+.mkbar button{min-height:44px;padding:0 12px;border-radius:12px;font-weight:800;font-size:14px;white-space:nowrap;
   background:var(--teal);color:#fff}
 .mkbar button[data-mk="clr"]{background:#fff;color:var(--teal);border:1.5px solid var(--line)}
+.mkbar button[data-mk="mic"]{background:#0d4a5c;color:#fff;border:0}
+.mkbar button[data-mk="mic"].rec{background:#c62828;animation:recp 1s infinite}
+.mkbar button[data-mk="mic"] .mi{vertical-align:-2px;margin-inline-end:5px}
+.mkbar button[data-mk="mic"] .vn{display:inline-block;font-size:9.5px;font-weight:800;background:rgba(255,255,255,.22);border-radius:6px;padding:1px 4px;margin-inline-start:4px;vertical-align:1px}
+@keyframes recp{0%,100%{opacity:1}50%{opacity:.62}}
+
 input.mk.ghcell{color:#a32020;font-weight:800;text-align:center}
 /* ---------- صوّر ورقة: قراءة الدرجات من صورة ---------- */
 .scn{position:fixed;inset:0;z-index:120;background:#eef2f4;display:flex;flex-direction:column}
@@ -731,7 +737,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v84';
+const BUILD='v85';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3623,17 +3629,110 @@ function mkBarPos(){
   /* فوق سهم التنقل اللي تحت، مش فوقه */
   mkBarEl.style.bottom=(74+(window.__kbInset||0))+'px';
 }
+/* ================= الرصد بالصوت (Web Speech API — ar-EG) ================= */
+const VOICE_WORDS={
+ 'صفر':0,'زيرو':0,
+ 'واحد':1,'واحدة':1,'واحده':1,'احد':1,
+ 'اتنين':2,'اثنين':2,'تنين':2,'اتنان':2,
+ 'تلاتة':3,'تلاته':3,'ثلاثة':3,'ثلاثه':3,'تلات':3,
+ 'اربعة':4,'اربعه':4,'اربع':4,
+ 'خمسة':5,'خمسه':5,'خمس':5,
+ 'ستة':6,'سته':6,'ست':6,
+ 'سبعة':7,'سبعه':7,'سبع':7,
+ 'تمانية':8,'تمانيه':8,'ثمانية':8,'ثمانيه':8,'تمن':8,
+ 'تسعة':9,'تسعه':9,'تسع':9,
+ 'عشرة':10,'عشره':10,'عشر':10,
+ 'حداشر':11,'احداشر':11,'احدعشر':11,
+ 'اتناشر':12,'اثناشر':12,'اتناعشر':12,
+ 'تلاتاشر':13,'ثلاثةعشر':13,'تلتاشر':13,
+ 'اربعتاشر':14,'اربعةعشر':14,
+ 'خمستاشر':15,'خمسةعشر':15,
+ 'ستاشر':16,'ستةعشر':16,
+ 'سبعتاشر':17,'سبعةعشر':17,
+ 'تمنتاشر':18,'ثمانيةعشر':18,
+ 'تسعتاشر':19,'تسعةعشر':19,
+ 'عشرين':20,'عشرون':20,
+ 'تلاتين':30,'ثلاثين':30,'تلتين':30,
+ 'اربعين':40,'أربعين':40,
+ 'خمسين':50
+};
+const VOICE_FILLER=['الدرجة','درجة','درجه','يعني','حط','حطي','خد','خدي','سجل','سجلي','سجلها','الخانة','خانة','خانه','يساوي','تساوي','بس','كده','كدا','يا','مس','رضا','هو','هي','ده','دي','كمان','لو','سمعت','ال'];
+function voiceNorm(s){
+  return String(s==null?'':s)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'')      /* تشكيل وتطويل */
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[،؛]/g,' ')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+}
+/* بيرجّع {n:رقم} أو {gh:true} أو null لو مش متأكد */
+function voiceParse(raw){
+  const s=voiceNorm(raw);
+  if(!s) return null;
+  if(/(^|\s)(غ|غياب|غايب|غيبه|غيابي)(\s|$)/.test(s)) return {gh:true};
+  const dm=s.match(/\d+([.]\d+)?/);
+  if(dm){ const n=Number(dm[0]); if(isFinite(n)&&n>=0&&n<=100) return {n:Math.round(n)}; }
+  let toks=s.split(/[\s.,!?]+/).filter(Boolean);
+  const filler=VOICE_FILLER.map(voiceNorm);
+  toks=toks.filter(function(t){ return filler.indexOf(t)<0; });
+  if(!toks.length) return null;
+  let total=0;
+  for(let i=0;i<toks.length;i++){
+    let t=toks[i];
+    let v=VOICE_WORDS[t];
+    if(v===undefined&&t.charAt(0)==='و') v=VOICE_WORDS[t.slice(1)];   /* «خمسة وعشرين» */
+    if(v===undefined) return null;                    /* كلمة مش مفهومة → منكتبش حاجة */
+    total+=v;
+  }
+  if(total<0||total>100) return null;
+  return {n:total};
+}
+function voiceSupported(){ return !!(window.SpeechRecognition||window.webkitSpeechRecognition); }
+const VOICE_MIC_HTML='<svg class="mi" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm5.5-3.5a5.5 5.5 0 0 1-11 0H4.5a7.5 7.5 0 0 0 6.5 7.4V21h2v-2.1a7.5 7.5 0 0 0 6.5-7.4h-2Z"/></svg>صوت<span class="vn">نت</span>';
+let _recog=null,_recogT=null;
+function voiceListen(t){
+  const btn=document.querySelector('.mkbar [data-mk="mic"]');
+  if(!voiceSupported()){ toast('الرصد بالصوت محتاج كروم — الكيبورد شغال عادي'); return; }
+  if(!navigator.onLine){ toast('الصوت محتاج نت — الكيبورد شغال عادي'); return; }
+  if(_recog){ try{ _recog.abort(); }catch(e){} _recog=null; }
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let r;
+  try{ r=new R(); }catch(e){ toast('مش عارف أشغل المايك'); return; }
+  r.lang='ar-EG'; r.interimResults=false; r.continuous=false; r.maxAlternatives=3;
+  _recog=r; _recogT=t;
+  if(btn){ btn.classList.add('rec'); btn.textContent='بسمع…'; }
+  const done=function(){ if(btn){ btn.classList.remove('rec'); btn.innerHTML=VOICE_MIC_HTML; } _recog=null; };
+  r.onresult=function(ev){
+    let got=null;
+    for(let i=0;i<ev.results.length&&!got;i++){
+      const alts=ev.results[i];
+      for(let j=0;j<alts.length;j++){ const p=voiceParse(alts[j].transcript); if(p){ got=p; break; } }
+    }
+    const tt=(_recogT&&document.body.contains(_recogT))?_recogT:null;
+    if(!got||!tt){ toast('مسمعتش، قولي تاني'); return; }
+    if(got.gh){ if(tt.dataset.x) setExamCell(tt,GH); else setWeekCell(tt,GH); return; }
+    const max=tt.dataset.x?examMaxN():MAXES[+tt.dataset.k];
+    let val=got.n;
+    if(val>max){ val=max; toast('الحد في الخانة دي '+ar(max)+' — كتبت '+ar(max)); }
+    if(tt.dataset.x) setExamCell(tt,String(val)); else setWeekCell(tt,String(val));
+  };
+  r.onerror=function(){ toast('مش سامع كويس — جرب تاني'); };
+  r.onend=done;
+  try{ r.start(); }catch(e){ done(); toast('مش عارف أشغل المايك'); }
+}
+
 function mkBarShow(t){
   if(!mkBarEl){
     const b=document.createElement('div');
     b.id='mkBar'; b.className='mkbar';
-    b.innerHTML='<button type="button" data-mk="gh">غ غياب</button><button type="button" data-mk="clr">مسح</button>';
+    b.innerHTML='<button type="button" data-mk="gh">غ غياب</button><button type="button" data-mk="clr">مسح</button>'+(voiceSupported()?'<button type="button" data-mk="mic" title="الرصد بالصوت — محتاج نت"><svg class="mi" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm5.5-3.5a5.5 5.5 0 0 1-11 0H4.5a7.5 7.5 0 0 0 6.5 7.4V21h2v-2.1a7.5 7.5 0 0 0 6.5-7.4h-2Z"/></svg>صوت<span class="vn">نت</span></button>':'');
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); });
     b.addEventListener('click',e=>{
       const btn=e.target.closest('[data-mk]'); if(!btn) return;
       e.preventDefault();
       const t2=mkBarTarget;
       if(!t2||!document.body.contains(t2)) return;
+      if(btn.dataset.mk==='mic'){ voiceListen(t2); return; }
       const v2=btn.dataset.mk==='gh'?GH:'';
       if(t2.dataset.x) setExamCell(t2,v2); else setWeekCell(t2,v2);
     });
