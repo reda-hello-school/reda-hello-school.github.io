@@ -84,7 +84,13 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 
 /* ---------- week grid ---------- */
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.wk{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:11px 8px 9px;text-align:center;position:relative}
+.wk{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:0 0 7px;text-align:center;position:relative;overflow:hidden}
+.wk .wkopen{display:block;width:100%;padding:11px 8px 2px;text-align:center;background:none;border:0;font:inherit;color:inherit}
+.wk .wkopen:active{transform:scale(.985)}
+.wk .wksh{display:block;width:calc(100% - 12px);margin:7px 6px 0;height:30px;border-radius:9px;
+  background:#f4eefb;color:#5b3596;border:1px solid #dccbf5;font:800 10.5px/1 inherit;letter-spacing:.1px}
+.wk .wksh.on{background:#6b3fa0;color:#fff;border-color:#56327f}
+.wk .wksh:active{filter:brightness(.95)}
 .wk b{display:block;font-size:14.5px;margin-bottom:2px}
 .wk span{display:block;font-size:11.5px;color:var(--ink2)}
 .wk .dot{position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:99px;background:#cfdade}
@@ -92,7 +98,7 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .wk.done .dot{background:var(--ok)}
 .wk.part{border-color:#efd9b6;background:var(--warn-soft)}
 .wk.part .dot{background:var(--warn)}
-.wk:active{transform:scale(.98)}
+
 
 /* ---------- segmented ---------- */
 .seg{display:flex;background:#e3eaed;border-radius:13px;padding:4px;gap:4px;margin:0 14px 12px}
@@ -575,6 +581,13 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
   display:grid;place-items:center;color:#4b2a80;font-size:16px;font-weight:800}
 .stu.mkrow .mkfields label:has(.skipcell) i{color:#7f929b}
 .stu .mkfields .skipcell:active{border-color:var(--teal2)}
+.stu .mkfields label.mkcell{position:relative}
+.stu .mkfields .cellsh{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:6px;z-index:2;
+  display:grid;place-items:center;font-size:9px;line-height:1;font-weight:800;
+  background:rgba(255,255,255,.85);color:#b9a3d9;border:1px solid #ece2f9;opacity:.85;padding:0}
+.stu .mkfields .cellsh.on{background:#6b3fa0;color:#fff;border-color:#56327f;opacity:1}
+.stu .mkfields .cellsh:disabled{opacity:.22}
+body.bigcell .stu .mkfields .cellsh{width:24px;height:24px;font-size:12px}
 .stu .mkfields .skipcell > *{pointer-events:none}
 
 .sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
@@ -700,6 +713,20 @@ input.mk.ghcell{color:#a32020;font-weight:800;text-align:center}
 .scn-tabs{flex-wrap:wrap;overflow:visible}
 
 
+/* --- شاشة عن التطبيق --- */
+.abwrap{padding-top:16px}
+.abhero{background:linear-gradient(160deg,#0d4a5c,#14657c);color:#fff;border-radius:18px;padding:22px 18px 20px;text-align:center;box-shadow:0 10px 26px rgba(13,74,92,.28);margin-bottom:6px}
+.abhero .abico{font-size:40px;line-height:1;margin-bottom:8px}
+.abhero .abname{display:block;font-size:24px;font-weight:800;letter-spacing:.2px}
+.abhero .abline{font-size:13px;opacity:.9;margin-top:4px}
+.abhero .abtag{display:inline-block;margin-top:12px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.16);font-size:12px;font-weight:700}
+.abf{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-top:1px solid #eef3f5}
+.abf:first-child{border-top:0}
+.abfi{flex:0 0 auto;width:34px;height:34px;border-radius:11px;background:var(--teal-soft);display:grid;place-items:center;font-size:17px}
+.abft{flex:1;min-width:0}
+.abft b{display:block;font-size:13.5px;font-weight:800}
+.abft span{display:block;font-size:12px;color:var(--ink2);line-height:1.6;margin-top:1px}
+
 /* --- شريحة فاتحين دلوقتي --- */
 .livechip{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.13);color:#fff;font:800 13.5px/1 inherit;flex:0 0 auto}
 .livechip i{width:8px;height:8px;border-radius:99px;background:#4ade80;box-shadow:0 0 0 2px rgba(74,222,128,.25);display:block}
@@ -761,7 +788,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v106';
+const BUILD='v112';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1183,6 +1210,7 @@ function validView(v){
   const c=v.c?db.classes.filter(x=>x.id===v.c)[0]:null;
   if(v.v==='set') return c?{v:'set',c:c.id}:{v:'set'};
   if(v.v==='newclass') return {v:'newclass'};
+  if(v.v==='about') return {v:'about'};
   if(!c) return {v:'home'};
   if(v.v==='week'){
     const w=Math.min(Math.max(1,parseInt(v.w,10)||1),WEEKS);
@@ -1272,12 +1300,13 @@ function render(){
   if(view.v==='sheet') gsEdges();
   if(view.v==='regprev'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
   if(view.v==='home'){ unitsPaint(); unitsRefresh(); livePaint(liveN); }
-  if(view.v==='set'){ dlPaint(); dlRefresh(); }
+  if(view.v==='set'||view.v==='about'){ dlPaint(); dlRefresh(); }
 }
 
 function viewHTML(){
   switch(view.v){
     case 'home': return scrHome();
+    case 'about': return scrAbout();
     case 'newclass': return scrNewClass();
     case 'cls': return scrClass();
     case 'week': return scrWeek();
@@ -1386,6 +1415,42 @@ function unitsRefresh(){
       }).catch(function(){});
   }catch(e){}
 }
+/* ============ شاشة «عن التطبيق»: نفس النص أول فتح ومن الإعدادات ============ */
+const ABOUT_FEATURES=[
+  ['🗒️','رصد الدرجات والغياب','أسبوع بأسبوع: ٤ أعمدة درجات و٥ أيام حضور، وأي خانة أو عمود أو أسبوع تقدر تظلّله فيطلع برّه الحساب'],
+  ['🎙️','الرصد بالصوت','تقولي الرقم بالعامية المصرية وهو يكتبه وينقل للخانة اللي بعدها لوحده'],
+  ['👥','تسجيل الأسماء بالصوت','تقولي أسماء الطلاب مرة واحدة، وتتراجع في قايمة قبل الحفظ'],
+  ['🧮','حساب تلقائي للمتوسطات','متوسط كل عمود + الشهرين = الإجمالي من ٤٠، وشاشة «كيف اتحسب» بتوريكِ كل خطوة'],
+  ['🖨️','السجل الرسمي المطبوع','A4 زي ورقة الوزارة: غلاف، درجات، غياب، محضر غلق — معاينة وطباعة'],
+  ['📊','تصدير إكسل','سجل الدرجات والغياب والمتوسطات في ملف إكسل بمعادلات'],
+  ['📷','صوّر ورقة','تصوّري ورقة الرصد بخط الإيد والأبلكيشن يقراها، وتراجعيها قبل الحفظ'],
+  ['💾','نسخة احتياطية','بضغطة، وتتبعت على واتساب أو درايف، وترجّع كل حاجة على أي موبايل'],
+  ['📶','بيانات محلية وبدون نت','كل حاجة محفوظة على الموبايل، والأبلكيشن يفتح ويشتغل من غير إنترنت']
+];
+function scrAbout(){
+  const c=getClass();
+  const first=!db.seenAbout;
+  const rows=ABOUT_FEATURES.map(function(f){
+    return `<div class="abf"><span class="abfi">${f[0]}</span><span class="abft"><b>${f[1]}</b><span>${f[2]}</span></span></div>`;
+  }).join('');
+  const head=first?'':topBar('عن التطبيق',c?(c.name||''):'مزايا التطبيق ومواصفاته',{});
+  return head+`<div class="wrap abwrap">
+    <div class="abhero">
+      <div class="abico">🗂️</div>
+      <b class="abname">رصد الدرجات</b>
+      <div class="abline">سجل رصد درجات المرحلة الابتدائية · ${esc(db.year||'')}</div>
+      <div class="abtag">رصد وغياب ومتوسطات وسجل رسمي — كله على الموبايل</div>
+    </div>
+    <h2 class="sec">المزايا</h2>
+    <div class="card tight" style="padding:6px 12px">${rows}</div>
+    <h2 class="sec">عن الأبلكيشن</h2>
+    <div class="card tight">
+      <div class="hint" style="margin:0 0 6px;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
+      <div id="dlBox"></div>
+    </div>
+    <button class="btn wide" data-a="aboutstart" style="margin:6px 0 26px">${first?'ابدأ':'رجوع للتطبيق'}</button>
+  </div>`;
+}
 function scrHome(){
   const cs=db.classes;
   let body='';
@@ -1443,10 +1508,15 @@ function scrClass(){
     const cls=isSkip(c,w)?'skip':(weekDone(c,w)?'done':(weekTouched(c,w)?'part':''));
     const st=weekStatus(c,w), wm=weekMissing(c,w);
     const miss=cls==='done'?'<span class="wmiss ok">مكتمل ✓</span>':((cls==='part'&&wm)?`<span class="wmiss">ناقص ${ar(wm)} خانة</span>`:'');
-    weeks.push(`<button class="wk ${cls}${cw===w?' now':''}" data-a="week" data-w="${w}">
-      <span class="dot"></span><b>الأسبوع ${WKNAME[w-1]}</b>
-      <span>${shortDate(weekStart(w))}</span>
-      <span class="wst ${st==='shade'?'shade':st}">${st==='shade'?'مظلل':st==='rec'?'مرصود':'فاضي'}</span>${miss}${cw===w?'<span class="wn">النهاردة</span>':''}</button>`);
+    const sk=isSkip(c,w);
+    weeks.push(`<div class="wk ${cls}${cw===w?' now':''}">
+      <button class="wkopen" data-a="week" data-w="${w}">
+        <span class="dot"></span><b>الأسبوع ${WKNAME[w-1]}</b>
+        <span>${shortDate(weekStart(w))}</span>
+        <span class="wst ${st==='shade'?'shade':st}">${st==='shade'?'مظلل':st==='rec'?'مرصود':'فاضي'}</span>${miss}${cw===w?'<span class="wn">النهاردة</span>':''}
+      </button>
+      <button class="wksh${sk?' on':''}" data-a="wkshade" data-w="${w}" aria-label="${sk?'شيل تظليل الأسبوع':'تظليل الأسبوع'}">${sk?'مظلل — شيل':'ظلّل الأسبوع'}</button>
+    </div>`);
   }
   return topBar(c.name||'الفصل',(c.grade?c.grade+' · ':'')+ar(n)+' طالب',{act:'<button class="act" data-a="set" aria-label="إعدادات">⚙</button>'})+
   `<div class="wrap">
@@ -1677,10 +1747,13 @@ function scrWeek(){
       const flds=[0,1,2,3].map(k=>{
         const v=m[k], n=num(v);
         const cls=!filled(v)?'empty':(n===null?'nan':(n>MAXES[k]?'over':''));
-        const inner=(isSkip(c,w)||isCellSkip(c,w,s.id,k)||shadeCol(c,k,w))
+        const cellOn=isCellSkip(c,w,s.id,k);
+        const inner=(isSkip(c,w)||cellOn||shadeCol(c,k,w))
           ? `<div class="skipcell${shadeCol(c,k,w)?' colsk':''}" data-s="${s.id}" data-k="${k}" aria-label="${isSkip(c,w)?'الأسبوع مظلل':(shadeCol(c,k,w)?'العمود مظلل في الأسبوع ده':'مظللة: مفيش درجة هنا')}"><span>—</span></div>`
           : `<input class="mk ${cls}" inputmode="numeric" data-s="${s.id}" data-k="${k}" value="${esc(v)}" maxlength="4" autocomplete="off" enterkeyhint="next">`;
-        return `<label>${inner}<i>${MKSHORT[k]} / ${ar(MAXES[k])}</i></label>`;
+        /* زرار تظليل الخانة: صغير فوق الخانة، بيفضل بنفسجي لما تكون مظللة */
+        const shb=`<button class="cellsh${cellOn?' on':''}" data-a="cellshade" data-s="${s.id}" data-k="${k}" aria-label="${cellOn?'شيل تظليل الخانة':'تظليل الخانة'}" ${(isSkip(c,w)||shadeCol(c,k,w))?'disabled':''}>▨</button>`;
+        return `<label class="mkcell">${inner}${shb}<i>${MKSHORT[k]} / ${ar(MAXES[k])}</i></label>`;
       }).join('');
       return `<div class="stu mkrow ${t.ok?'':'pend'}" data-row="${s.id}" data-name="${esc(s.name)}">
         <div class="mkhead" data-a="focusrow" data-s="${s.id}"><span class="no">${ar(i+1)}</span><span class="tx">${esc(s.name)}</span>
@@ -2451,10 +2524,10 @@ function scrSettings(){
       <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
       <div class="hint">البيانات محفوظة على الموبايل بس. مسح بيانات المتصفح أو حذف الأبلكيشن بيمسحها — خدي نسخة كل فترة واحتفظي بيها على واتساب أو درايف، وهي اللي ترجّع كل حاجة على أي موبايل.</div>
     </div>
-    <h2 class="sec">عن الأبلكيشن</h2>
+    <h2 class="sec">عن التطبيق</h2>
     <div class="card tight">
-      <div class="hint" style="margin:0 0 6px;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
-      <div id="dlBox"></div>
+      <button class="btn wide" data-a="about">مزايا التطبيق ومواصفاته</button>
+      <div class="hint" style="margin:8px 0 0;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
     </div>
     <button class="btn ghost wide" style="margin-top:10px" onclick="forceUpdate()">تحديث التطبيق لآخر نسخة</button>
     ${c?`<h2 class="sec">أدوات</h2>
@@ -3628,6 +3701,37 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='scan'){ scnOpen(); return; }
   if(a==='week1'){ go({v:'week',c:view.c||db.active,w:1}); return; }
+  if(a==='about'){ go({v:'about'}); return; }
+  if(a==='aboutstart'){ db.seenAbout=true; save(); go({v:'home'}); return; }
+  if(a==='cellshade'){
+    const sid=el.dataset.s, k=+el.dataset.k, w=view.w; if(!c) return;
+    c.skipCells=c.skipCells||{}; c.skipCells[w]=c.skipCells[w]||{};
+    c.skipCells[w][sid]=c.skipCells[w][sid]||[0,0,0,0];
+    const on=!c.skipCells[w][sid][k];
+    c.skipCells[w][sid][k]=on?1:0;
+    save(); render();
+    toast(on?'الخانة مظللة: مش بتتحسب ومش ناقصة':'الخانة رجعت للرصد', {label:'تراجع', run:()=>{
+      const cc=getClass(); if(!cc||!cc.skipCells||!cc.skipCells[w]||!cc.skipCells[w][sid]) return;
+      cc.skipCells[w][sid][k]=on?0:1; save(); render(); toast('رجع زي ما كان');
+    }});
+    return;
+  }
+  if(a==='wkshade'){
+    const w=+el.dataset.w; if(!c) return;
+    c.skip=c.skip||{};
+    if(c.skip[w]){
+      delete c.skip[w]; save(); render();
+      toast('الأسبوع '+WKNAME[w-1]+' رجع للرصد والاحتساب', {label:'تراجع', run:()=>{
+        const cc=getClass(); if(!cc) return; cc.skip=cc.skip||{}; cc.skip[w]=true; save(); render(); toast('رجع مظلل');
+      }});
+      return;
+    }
+    c.skip[w]=true; save(); render();
+    toast('الأسبوع '+WKNAME[w-1]+' مظلل: مش بيتحسب — الدرجات زي ما هي', {label:'تراجع', run:()=>{
+      const cc=getClass(); if(!cc||!cc.skip) return; delete cc.skip[w]; save(); render(); toast('الأسبوع رجع للاحتساب');
+    }});
+    return;
+  }
   if(a==='curweek'){
     const w=curWeek();
     if(!w){ toast('النهاردة برّه أسابيع الترم'); return; }
@@ -5742,7 +5846,8 @@ function migrateAtt6(){
 }
 /* init */
 migrateAtt6();
-view={v:'home'}; saveView(); history.replaceState({view},'');  /* الأبلكيشن يفتح على طول على شاشة الفصول */
+view=db.seenAbout?{v:'home'}:{v:'about'};   /* الشاشة الافتتاحية أول مرة بس، وبعد كده يفتح على الفصول */
+saveView(); history.replaceState({view},'');
 render();
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
