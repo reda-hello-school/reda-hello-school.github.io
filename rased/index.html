@@ -472,6 +472,14 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .mkhdr button.colh{background:transparent;border:0;font:inherit;color:#fff;padding:2px 0;cursor:pointer;display:block;width:100%}
 .mkhdr .colh b{display:block;font-size:9.5px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkhdr .colh span{display:block;font-size:13px;font-weight:800;margin-top:1px;color:#ffe9b0}
+.mkhdr .colh{overflow:visible}
+.mkhdr .mkfields{padding-bottom:8px}
+.mkhdr .colshbtn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:5px;height:24px;border-radius:7px;padding:0;
+  background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);
+  font-family:inherit;font-weight:800;font-size:9.5px;line-height:1;letter-spacing:.1px;white-space:nowrap}
+.mkhdr .colshbtn.on{background:#fff;color:#6b3fa0;border-color:#fff}
+.mkhdr .colshbtn:disabled{opacity:.35}
+.mkhdr .colh.off b{color:#e6d7f8}
 .stu .mkfields input.empty{border-color:#eddcc0;background:#fffdf6}
 @media (min-width:520px){
   .stu.mkrow{display:flex;align-items:center}
@@ -790,7 +798,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v114';
+const BUILD='v116';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1779,7 +1787,8 @@ function scrWeek(){
     }).join('');
     const cs0=colSums(c,w);
     const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>{const on=shadeCol(c,k,w);
-      return `<button class="colh${on?' off':''}" data-a="shadecol" data-k="${k}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${on?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span></button>`;}).join('')}</div></div>`;
+      return `<div class="colh${on?' off':''}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${on?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span>
+        <button class="colshbtn${on?' on':''}" data-a="colshade" data-k="${k}" ${isSkip(c,w)?'disabled':''} aria-label="${on?'شيل تظليل العمود':'تظليل العمود لكل الطلاب'}">${on?'شيل التظليل':'ظلّل الخانة'}</button></div>`;}).join('')}</div></div>`;
     body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
       <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، ومجموع الأسبوع بيبقى مجموع الأرقام المسجّلة فيه بس (مش بيتكبّر لـ25). باقي الأسابيع زي ما هي.</div>`;
   }
@@ -3719,6 +3728,34 @@ appEl.addEventListener('click',e=>{
   if(a==='week1'){ go({v:'week',c:view.c||db.active,w:1}); return; }
   if(a==='about'){ go({v:'about'}); return; }
   if(a==='aboutstart'){ db.seenAbout=true; save(); go({v:'home'}); return; }
+  if(a==='colshade'){
+    const k=+el.dataset.k, w=view.w; if(!c) return;
+    if(isSkip(c,w)){ toast('الأسبوع مظلل بالكامل — شيل تظليل الأسبوع الأول'); return; }
+    const before=JSON.parse(JSON.stringify(c.shadeW&&c.shadeW[w]||{}));
+    const hadSkip=!!(c.skip&&c.skip[w]);
+    c.shadeW=c.shadeW||{}; const cur=c.shadeW[w]||{};
+    const on=!!cur[k];
+    const undo=()=>{
+      const cc=getClass(); if(!cc) return;
+      if(cc.skip) delete cc.skip[w];
+      if(Object.keys(before).length){ cc.shadeW=cc.shadeW||{}; cc.shadeW[w]=JSON.parse(JSON.stringify(before)); }
+      else if(cc.shadeW) delete cc.shadeW[w];
+      if(hadSkip){ cc.skip=cc.skip||{}; cc.skip[w]=true; }
+      save(); render(); toast('رجع زي ما كان');
+    };
+    if(on){
+      delete cur[k]; if(!Object.keys(cur).length) delete c.shadeW[w];
+      save(); render();
+      toast('«'+MKLAB[k]+'» رجع للاحتساب في الأسبوع '+WKNAME[w-1], {label:'تراجع', run:undo});
+      return;
+    }
+    cur[k]=true; c.shadeW[w]=cur;
+    const allOn=[0,1,2,3].every(kk=>shadeCol(c,kk,w));
+    if(allOn){ c.skip=c.skip||{}; c.skip[w]=true; delete c.shadeW[w]; }
+    save(); render();
+    toast(allOn?('الأربع أعمدة مظللة → الأسبوع '+WKNAME[w-1]+' كله مش بيتحسب'):('«'+MKLAB[k]+'» مظلل لكل الطلاب في الأسبوع '+WKNAME[w-1]), {label:'تراجع', run:undo});
+    return;
+  }
   if(a==='cellshade'){
     const sid=el.dataset.s, k=+el.dataset.k, w=view.w; if(!c) return;
     c.skipCells=c.skipCells||{}; c.skipCells[w]=c.skipCells[w]||{};
