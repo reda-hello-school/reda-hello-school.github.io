@@ -729,7 +729,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v88';
+const BUILD='v93';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4879,8 +4879,7 @@ const RG_MKMAX=[5,5,10,5];                      /* واجب ٥، كراسة ٥،
 const RG_MKLAB=['واجب<br>منزلي','كراسة<br>الحصة','تقييم<br>أسبوعي','المواظبة<br>والسلوك'];
 const RG_WKMAX=RG_MKMAX.reduce((a,b)=>a+b,0);   /* ٢٥ */
 function rgTermMax(){ return totMaxC()/100; }          /* ٤٠ من الإعدادات */
-function rgYearMax(){ return rgTermMax()*1.5; }        /* ٦٠ */
-function rgAllMax(){ return rgTermMax()+rgYearMax(); }  /* ١٠٠ */
+function rgAllMax(){ return rgTermMax(); }               /* الإجمالي = درجة الفصل الدراسي الأول، من ٤٠ */
 function rgD(w){ const d=weekStart(w); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
 function rgP(v){ if(v===null||v===undefined||v==='') return ''; return ar(String(Math.round(v))); }
 function rgC(v){ return v===null||v===undefined?'':fmtC(v); }
@@ -4944,8 +4943,9 @@ function rgGradePage(c,a,b,last){
       tw.cols.forEach(x=>{ cells+=`<td>${rgC(x.avgC)}</td>`; });
       cells+=`<td class="rgtot">${tw.missC===4?'':rgC(tw.totalC)}</td>`;
       cells+=`<td>${isGhCell(e.e1)?'غ':rgC(examC(e.e1))}</td><td>${isGhCell(e.e2)?'غ':rgC(examC(e.e2))}</td><td>${rgC(examAvgC(c,s.id))}</td>`;
-      cells+=`<td class="rgtot">${rgC(finalTotalC(c,s.id).totalC)}</td>`;
-      cells+=`<td></td>`;
+      const ft=finalTotalC(c,s.id).totalC;
+      cells+=`<td class="rgtot">${rgC(ft)}</td>`;
+      cells+=`<td class="rgtot">${rgC(ft)}</td>`;
     }else if(last){ for(let k=0;k<10;k++) cells+='<td></td>'; }
     body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${rgName(c,i)}</td>${cells}</tr>`;
   }
@@ -5158,9 +5158,10 @@ function rgXlsxGrade(c){
       row.push(isGhCell(e.e1)?'غ':rgNumC(examC(e.e1)));
       row.push(isGhCell(e.e2)?'غ':rgNumC(examC(e.e2)));
       row.push(rgNumC(examAvgC(c,s.id)));
-      row.push(rgNumC(finalTotalC(c,s.id).totalC));
-    }else{ for(let k=0;k<10;k++) row.push(null); }
-    row.push(null);
+      const ftc=finalTotalC(c,s.id).totalC;
+      row.push(rgNumC(ftc));
+      row.push(rgNumC(ftc));
+    }else{ for(let k=0;k<11;k++) row.push(null); }
     rows.push(row);
   }
   rows.push(null);
@@ -5536,6 +5537,20 @@ if('serviceWorker' in navigator){
     });
   }).catch(()=>{});
 }
+/* عدّاد أجهزة فريدة — كل موبايل بيتعد مرة واحدة بس، بدون كوكيز وبدون أي بيانات عن الأشخاص */
+(function(){
+  try{
+    if(navigator.webdriver) return;                  /* متصفح آلي (اختبارات) — مش بيتحسب */
+    if(!navigator.onLine) return;                    /* مفيش نت → تجاهل بهدوء */
+    if(localStorage.getItem('rcSent')) return;       /* الجهاز ده اتعد قبل كده */
+    const dev=localStorage.getItem('rcDev')||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+    localStorage.setItem('rcDev',dev);
+    localStorage.setItem('rcSent','1');               /* بنعلّم فورًا عشان التحديث السريع مايعدّش مرتين */
+    fetch('https://abacus.jasoncameron.dev/hit/reda-hello-school.github.io/rased-units',{mode:'cors',keepalive:true}).then(function(r){
+      if(!r||!r.ok) localStorage.removeItem('rcSent');  /* لو الطلب مامشيش، بندوّر تاني في الفتحة الجاية */
+    }).catch(function(){ try{ localStorage.removeItem('rcSent'); }catch(e){} });
+  }catch(e){}
+})();
 /* فحص أول ما الصفحة تفتح، وكمان كل دقيقة لو الصفحة مفتوحة على طول */
 checkFresh(true);
 setInterval(()=>{ if(document.visibilityState==='visible') checkFresh(true); },60000);
