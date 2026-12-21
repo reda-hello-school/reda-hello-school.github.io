@@ -575,6 +575,7 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
   display:grid;place-items:center;color:#4b2a80;font-size:16px;font-weight:800}
 .stu.mkrow .mkfields label:has(.skipcell) i{color:#7f929b}
 .stu .mkfields .skipcell:active{border-color:var(--teal2)}
+.stu .mkfields .skipcell > *{pointer-events:none}
 
 .sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
 .sheet th.dayc span{display:block;font-size:5.2pt;font-weight:400;opacity:.85;letter-spacing:-.2px}
@@ -760,7 +761,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v104';
+const BUILD='v106';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1990,6 +1991,17 @@ function gsToolsShow(r,w,k,ex,shaded){
     bt.addEventListener('click',e=>{ e.preventDefault(); fn(); });
     return bt;
   };
+  if(shaded){
+    /* الخانة نفسها مظللة → لازم تقدر تشيل تظليلها من هنا */
+    const gcs=gsClass(); const ss=gcs?students(gcs)[r]:null;
+    if(gcs&&ss&&!ex&&isCellSkip(gcs,w,ss.id,k)){
+      bar.appendChild(mkBtn('شيل تظليل الخانة','unsk',()=>{
+        const c2=gsClass(); if(!c2||!c2.skipCells||!c2.skipCells[w]||!c2.skipCells[w][ss.id]) return;
+        c2.skipCells[w][ss.id][k]=0;
+        save(); gsCloseInput(); render(); toast('الخانة رجعت للرصد');
+      }));
+    }
+  }
   if(!shaded){
   bar.appendChild(mkBtn('غايب بعذر','exc',()=>gsSetAbs(r,w,k,1)));
   bar.appendChild(mkBtn('غايب بدون عذر','unexc',()=>gsSetAbs(r,w,k,2)));
@@ -3504,15 +3516,19 @@ function toggleCellSkip(el){
 }
 document.addEventListener('pointerdown',e=>{
   const t=e.target;
-  if(!t.matches) return;
-  if(t.matches('input[data-k]')||t.matches('.skipcell')){
-    clearLP();
-    lpTimer=setTimeout(()=>{ lpTimer=null; toggleCellSkip(t); },800);
-  }
+  if(!t||!t.matches) return;
+  let cell=null;
+  if(t.matches('input[data-k]')) cell=t;
+  else if(t.closest) cell=t.closest('.skipcell');      /* الإصبع على الشرطة أو أي حاجة جوه الخانة */
+  if(!cell) return;
+  if(cell.classList.contains('colsk')) return;          /* العمود مظلل: يتشال من زرار العمود مش من الخانة */
+  clearLP();
+  lpTimer=setTimeout(()=>{ lpTimer=null; toggleCellSkip(cell); },800);
 },true);
 ['pointerup','pointercancel','pointermove','scroll','keydown'].forEach(ev=>document.addEventListener(ev,clearLP,true));
 document.addEventListener('contextmenu',e=>{
-  if(e.target.matches&&(e.target.matches('input[data-k]')||e.target.matches('.skipcell'))) e.preventDefault();
+  if(e.target.closest&&e.target.closest('.skipcell')) e.preventDefault();
+  else if(e.target.matches&&e.target.matches('input[data-k]')) e.preventDefault();
 },true);
 
 /* ============ interactions ============ */
