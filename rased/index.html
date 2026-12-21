@@ -547,6 +547,8 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
   background:#a85b12;color:#fff;font-size:12.5px;font-weight:700;opacity:0;transition:opacity .15s;z-index:70;pointer-events:none}
 #toast.on{opacity:1;height:32px}
 
+.bkask{position:fixed;inset:0;background:rgba(8,28,36,.5);display:flex;align-items:center;justify-content:center;padding:18px;z-index:96}
+.bkask .bkaskc{background:#fff;border-radius:18px;padding:18px 16px;max-width:370px;width:100%;box-shadow:0 18px 44px rgba(0,0,0,.28)}
 .wk .wst{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800}
 .wk .wst.rec{background:#e3f3e9;color:#1f7a45}
 .wk .wst.empty{background:#f1f4f6;color:#7d8f97}
@@ -798,7 +800,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v130';
+const BUILD='v134';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1293,7 +1295,7 @@ function render(){
         +'<div style="font-size:34px;line-height:1;margin-bottom:10px">🗂️</div>'
         +'<b style="font-size:17px">حصل خطأ في العرض</b>'
         +'<div style="font-weight:400;color:#4b6470;margin-top:8px">بياناتك محفوظة على الجهاز.<br>تقدري ترجّعي آخر نسخة احتياطية من هنا.</div>'
-        +'<div style="margin-top:18px"><button class="btn" data-a="restore">استرجاع نسخة احتياطية</button></div>'
+        +'<div style="margin-top:18px"><button class="btn" data-a="restore">رجّعي من نسخة</button></div>'
         +'<input type="file" id="fileIn" accept="application/json,.json" style="display:none"></div>';
     }
     toast('حصل خطأ في العرض — بياناتك محفوظة');
@@ -1492,7 +1494,7 @@ function scrHome(){
     <button class="btn wide ${cs.length?'ghost':''}" data-a="newclass" style="margin-top:4px">+ إضافة فصل</button>
     <div class="row" style="margin-top:10px">
       <button class="btn soft sm" data-a="globals">بيانات المدرسة والمعلم</button>
-      <button class="btn ghost sm" data-a="backupshare">نسخة احتياطية</button>
+      <button class="btn ghost sm" data-a="backupnew">خدي نسخة احتياطية</button>
     </div>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     ${canStore?'':'<div class="card tight" style="margin-top:12px;background:#fbe9e9;border-color:#f0cccc"><div class="tiny">الحفظ التلقائي غير متاح في هذا المتصفح. افتح التطبيق من رابطه في كروم حتى تُحفظ البيانات.</div></div>'}
@@ -2526,21 +2528,79 @@ function dlRefresh(){
 }
 
 /* ============ النسخة الاحتياطية: تنزيل أو مشاركة على واتساب ============ */
-function backupName(){ return 'rased-backup-'+new Date().toISOString().slice(0,10)+'.json'; }
+function backupName(){ return 'Rased-backup-'+new Date().toISOString().slice(0,10)+'.json'; }
 function backupBlob(){ return new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); }
-function backupDownload(){
+let bkSaved=null, bkPending=null;          /* آخر نسخة اتاخدت في الجلسة + البيانات المستنية التأكيد */
+function bkStampGet(){ try{ return localStorage.getItem('rased.bkLast')||''; }catch(e){ return ''; } }
+const BK_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function bkStampSet(){
+  const d=new Date(); let h=d.getHours(); const ap=h<12?'ص':'م'; h=h%12||12;
+  const t=ar(d.getDate())+' '+BK_MONTHS[d.getMonth()]+' '+ar(d.getFullYear())+' · '+ar(h)+':'+ar(String(d.getMinutes()).padStart(2,'0'))+' '+ap;
+  try{ localStorage.setItem('rased.bkLast',t); }catch(e){}
+  return t;
+}
+function bkStampLine(){
+  const t=bkStampGet();
+  return t?'آخر نسخة خدتيها: '+t:'لسه مأخدتيش نسخة';
+}
+function backupDownload(quiet){
   const url=URL.createObjectURL(backupBlob()); const aa=document.createElement('a');
   aa.href=url; aa.download=backupName();
   document.body.appendChild(aa); aa.click(); aa.remove(); URL.revokeObjectURL(url);
-  toast('النسخة اتنزّلت على جهازك');
+  if(!quiet) toast('النسخة اتنزّلت على جهازك');
 }
-function backupShare(){
+function bkTake(){
+  backupDownload(true);
+  bkSaved={name:backupName()}; bkStampSet();
+  toast('اتحفظت: '+backupName());
+  if(view.v==='set') render();
+}
+function bkSend(){
   let f=null;
   try{ f=new File([backupBlob()],backupName(),{type:'application/json'}); }catch(e){ f=null; }
-  if(!f||!navigator.canShare||!navigator.canShare({files:[f]})){ backupDownload(); return; }
+  if(!f||!navigator.canShare||!navigator.canShare({files:[f]})){
+    backupDownload(true); bkSaved={name:backupName()}; bkStampSet();
+    toast('الجهاز مش بيبعت الملف — النسخة اتحفظت في التنزيلات');
+    if(view.v==='set') render();
+    return;
+  }
   navigator.share({files:[f],title:'نسخة احتياطية — رصد الدرجات'})
-    .then(function(){ toast('اختاري واتساب من المشاركة'); })
-    .catch(function(e){ if(!e||e.name!=='AbortError'){ backupDownload(); } });
+    .then(function(){ bkStampSet(); if(view.v==='set') render(); toast('اختاري واتساب من الشاشة اللي فتحت'); })
+    .catch(function(e){ if(!e||e.name!=='AbortError'){ backupDownload(true); bkSaved={name:backupName()}; bkStampSet(); toast('الجهاز مش بيبعت الملف — النسخة اتحفظت في التنزيلات'); if(view.v==='set') render(); } });
+}
+function bkNormalize(d){
+  return (d.classes||[]).filter(x=>x&&typeof x==='object').map(x=>({
+    id:x.id||uid(), name:String(x.name==null?'':x.name), grade:String(x.grade==null?'':x.grade),
+    students:Array.isArray(x.students)?x.students.filter(t=>t&&t.name!=null).map(t=>({id:t.id||uid(),name:String(t.name)})):[],
+    att:(x.att&&typeof x.att==='object')?x.att:{}, marks:(x.marks&&typeof x.marks==='object')?x.marks:{},
+    exams:(x.exams&&typeof x.exams==='object')?x.exams:{}, skip:(x.skip&&typeof x.skip==='object')?x.skip:{},
+    skipCells:(x.skipCells&&typeof x.skipCells==='object')?x.skipCells:{},
+    abs:(x.abs&&typeof x.abs==='object')?x.abs:{}
+  }));
+}
+function bkAsk(d){
+  bkPending=d;
+  const cs=bkNormalize(d);
+  const nS=cs.reduce((a,x)=>a+x.students.length,0);
+  const el=document.createElement('div');
+  el.id='bkAsk'; el.className='bkask';
+  el.innerHTML='<div class="bkaskc">'
+    +'<div style="font-size:16px;font-weight:800;margin-bottom:8px">ترجيع النسخة</div>'
+    +'<div style="font-size:13.5px;line-height:1.9;color:var(--ink2)">هيتمسح كل اللي على الجهاز دلوقتي — كل الفصول والدرجات والغياب — ويتحط مكانه اللي في الملف ('+ar(cs.length)+' فصل و'+ar(nS)+' طالب).<br>متأكدة؟</div>'
+    +'<div class="row" style="margin-top:14px"><button class="btn ghost" data-a="bkno" style="flex:1">لأ، رجوع</button><button class="btn" data-a="bkyes" style="flex:1">أيوه رجّعيها</button></div>'
+    +'</div>';
+  document.body.appendChild(el);
+  el.querySelector('[data-a="bkno"]').addEventListener('click',bkClose);
+  el.querySelector('[data-a="bkyes"]').addEventListener('click',bkApply);
+}
+function bkClose(){ const el=document.getElementById('bkAsk'); if(el) el.remove(); bkPending=null; }
+function bkApply(){
+  const d=bkPending; if(!d) return;
+  const cs=bkNormalize(d);
+  db=Object.assign(DEF(),d); db.classes=cs; db.active=cs[0]?cs[0].id:null;
+  save(); bkClose(); go({v:'home'},true);
+  const nS=cs.reduce((a,x)=>a+x.students.length,0);
+  toast('رجعت النسخة: '+ar(cs.length)+' فصل و'+ar(nS)+' طالب');
 }
 function scrSettings(){
   const c=getClass();
@@ -2559,12 +2619,24 @@ function scrSettings(){
       <div class="field"><label>تاريخ أول أسبوع (السبت)</label><input id="gStart" type="date" value="${esc(db.start)}"></div>
     </div>
     <button class="btn wide" data-a="saveset">حفظ</button>
-    <h2 class="sec">النسخ الاحتياطي</h2>
+    <h2 class="sec">النسخة الاحتياطية</h2>
     <div class="card tight">
-      <button class="btn wide" data-a="backupshare">نسخة احتياطية + مشاركة (واتساب)</button>
-      <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="backup">تنزيل نسخة</button><button class="btn ghost sm" data-a="restore">استرجاع نسخة</button></div>
+      <div class="tiny" style="line-height:1.9;color:var(--ink2);margin-bottom:12px">
+        النسخة الاحتياطية ملف صغير فيه كل فصولك ودرجاتك وغيابك.<br>
+        خديها كل فترة — لو غيّرتي الموبايل أو مسحتي بيانات المتصفح أو شيلتي التطبيق، ترجّعي كل حاجة منها.
+      </div>
+      <button class="btn wide" data-a="backupnew">خدي نسخة احتياطية</button>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost sm" data-a="backupsend" style="flex:1">ابعتيها على واتساب</button>
+        <button class="btn ghost sm" data-a="restorenew" style="flex:1">رجّعي من نسخة</button>
+      </div>
       <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
-      <div class="hint">البيانات محفوظة على الموبايل بس. مسح بيانات المتصفح أو حذف الأبلكيشن بيمسحها — خدي نسخة كل فترة واحتفظي بيها على واتساب أو درايف، وهي اللي ترجّع كل حاجة على أي موبايل.</div>
+      ${bkSaved?`<div style="margin-top:12px;border-radius:12px;background:#eef6f8;border:1px solid #cfe4ea;padding:10px 12px;font-size:12.5px;line-height:1.9;color:var(--ink2)">
+        <b style="color:var(--ink)">اتحفظت في التنزيلات</b><br>
+        <b dir="ltr" style="display:inline-block;unicode-bidi:isolate;color:var(--ink);font-size:12px">${esc(bkSaved.name)}</b><br>
+        الملف ده مش بيتفتح — هو نسختك اللي بترجعي بيها بس. ابعتيها لنفسك على واتساب أو حطيها في درايف.
+      </div>`:''}
+      <div class="tiny" style="margin-top:12px;color:var(--ink2);opacity:.85">${esc(bkStampLine())}</div>
     </div>
     <h2 class="sec">عن التطبيق</h2>
     <div class="card tight">
@@ -3997,9 +4069,11 @@ appEl.addEventListener('click',e=>{
     const st=g('gStart'); if(st) db.start=st;
     save(); go({v:c?'cls':'home',c:c?c.id:undefined}); return;
   }
-  if(a==='backup'){ backupDownload(); return; }
-  if(a==='backupshare'){ backupShare(); return; }
-  if(a==='restore'){ document.getElementById('fileIn').click(); return; }
+  if(a==='backup'||a==='backupshare'||a==='backupnew'){ bkTake(); return; }
+  if(a==='backupsend'){ bkSend(); return; }
+  if(a==='restore'||a==='restorenew'){ document.getElementById('fileIn').click(); return; }
+  if(a==='bkno'){ bkClose(); return; }
+  if(a==='bkyes'){ bkApply(); return; }
   if(a==='delclass'){
     if(!confirm('حذف الفصل «'+(c.name||'')+'» وكل بياناته؟ لا يمكن الرجوع.')) return;
     db.classes=db.classes.filter(x=>x.id!==c.id);
@@ -4087,18 +4161,9 @@ appEl.addEventListener('change',e=>{
     rd.onload=()=>{
       let d=null;
       try{ d=JSON.parse(rd.result); }catch(err){ d=null; }
-      if(!d||typeof d!=='object'||!Array.isArray(d.classes)){ e.target.value=''; toast('الملف غير صالح — اختاري ملف نسخة احتياطية من التطبيق'); return; }
-      const cs=d.classes.filter(x=>x&&typeof x==='object').map(x=>({
-        id:x.id||uid(), name:String(x.name==null?'':x.name), grade:String(x.grade==null?'':x.grade),
-        students:Array.isArray(x.students)?x.students.filter(t=>t&&t.name!=null).map(t=>({id:t.id||uid(),name:String(t.name)})):[],
-        att:(x.att&&typeof x.att==='object')?x.att:{}, marks:(x.marks&&typeof x.marks==='object')?x.marks:{},
-        exams:(x.exams&&typeof x.exams==='object')?x.exams:{}, skip:(x.skip&&typeof x.skip==='object')?x.skip:{},
-        skipCells:(x.skipCells&&typeof x.skipCells==='object')?x.skipCells:{},
-        abs:(x.abs&&typeof x.abs==='object')?x.abs:{}
-      }));
-      if(!confirm('سيتم استبدال كل البيانات الحالية بمحتوى النسخة ('+ar(cs.length)+' فصل). متابعة؟')){ e.target.value=''; return; }
-      db=Object.assign(DEF(),d); db.classes=cs; db.active=cs[0]?cs[0].id:null;
-      save(); e.target.value=''; go({v:'home'},true); toast('تم استرجاع النسخة');
+      e.target.value='';
+      if(!d||typeof d!=='object'||!Array.isArray(d.classes)||!d.classes.length){ toast('الملف ده مش نسخة من التطبيق — اختاري الملف اللي اسمه بيبدأ بـ«Rased-backup»'); return; }
+      bkAsk(d);
     };
     rd.onerror=()=>{ e.target.value=''; toast('تعذّر قراءة الملف'); };
     rd.readAsText(f);
