@@ -368,16 +368,16 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .rgsheet .rgtab th.rgmk{font-size:6.6pt;font-weight:700;padding:.5mm .1mm;height:6.4mm;line-height:1.12;white-space:normal}
 .rgsheet .rgtab th.rgmx{font-size:8pt;font-weight:700;padding:.3mm 0}
 .rgsheet .rgtab th.rgsum{font-size:7.4pt;line-height:1.1;padding:.4mm .2mm}
-.rgsheet .rgtab tbody td{height:3.02mm}
+.rgsheet .rgtab tbody td{height:var(--rgh,3.02mm);font-size:calc(7.6pt * var(--rgk,1))}
 .rgsheet .rgtab thead tr:nth-child(1) th{height:6.2mm}
 .rgsheet .rgtab.rgatt thead tr:nth-child(1) th{height:4.6mm}
 .rgsheet .rgtab.rgatt thead tr:nth-child(2) th{height:10.6mm}
-.rgsheet .rgtab.rgatt tbody td{height:2.84mm}
+.rgsheet .rgtab.rgatt tbody td{height:var(--rgh,2.84mm);font-size:calc(7.6pt * var(--rgk,1))}
 .rgsheet .rgtab th.rgday{writing-mode:vertical-rl;text-orientation:sideways;font-size:6.9pt;font-weight:700;padding:1.2mm 0;letter-spacing:0}
 .rgsheet .rgtab th.rg3{font-size:6.6pt;line-height:1.16;padding:.4mm 0}
-.rgsheet .rgtab td.rgm{font-size:7pt;font-weight:400}
+.rgsheet .rgtab td.rgm{font-size:calc(7pt * var(--rgk,1));font-weight:400}
 .rgsheet .rgtab th.rgm,.rgsheet .rgtab th.rgn{font-size:8.4pt}
-.rgsheet .rgtab td.rgn2{text-align:right;padding:0 1.6mm;font-size:7.8pt;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+.rgsheet .rgtab td.rgn2{text-align:right;padding:0 1.6mm;font-size:calc(7.8pt * var(--rgk,1));font-weight:700;white-space:nowrap;text-overflow:ellipsis}
 .rgsheet .rgtab td.rgtot{font-weight:700}
 /* التظليل الرمادي: لون خلفية بس — الخط والحجم والحدود ومكان الأرقام زي ما هما */
 .rgsheet,.rgsheet .rgtab th,.rgsheet .rgtab td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -798,7 +798,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v120';
+const BUILD='v122';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -5276,7 +5276,16 @@ function scnCommitAtt(){
    غلاف + صفحات درجات (٤ أسابيع في الصفحة) + صفحات غياب + محضر غلق
    ============================================================ */
 const RG_PAGES=[[1,4],[5,8],[9,12],[13,16],[17,18]];
-const RG_ROWS=50;
+const RG_ROWS=50;                              /* أقصى عدد صفوف في تصميم الورقة — الصفوف الفعلية بعدد الطلاب */
+/* الصفوف بعدد طلاب الفصل بس: مفيش صفوف فاضية، والمساحة اللي اتوفّرت بتكبر الصف والخط */
+function rgRowsN(c){ return Math.max(1,((c&&c.students)||[]).length); }
+function rgFitStyle(n,kind){
+  const base=(kind==='att')?2.84:3.02;          /* ارتفاع الصف القديم (مم) */
+  const avail=(kind==='att')?146:152;           /* المساحة المتاحة للصفوف في A4 أفقي بعد الرأس والتذييل */
+  const h=Math.min(10,Math.max(base,avail/Math.max(n,1)));
+  const k=Math.min(1.85,Math.max(1,h/base));    /* معامل تكبير الخط (بحد أقصى ~١٤pt) */
+  return `--rgh:${h.toFixed(2)}mm;--rgk:${k.toFixed(3)}`;
+}
 const RG_MKMAX=[5,5,10,5];                      /* واجب ٥، كراسة ٥، تقييم ١٠، مواظبة ٥ */
 const RG_MKLAB=['واجب<br>منزلي','كراسة<br>الحصة','تقييم<br>أسبوعي','المواظبة<br>والسلوك'];
 const RG_WKMAX=RG_MKMAX.reduce((a,b)=>a+b,0);   /* ٢٥ */
@@ -5303,7 +5312,7 @@ function rgHead(c,title,sub){
 function rgFoot(){   /* السجل المطبوع زي الأصل: من غير أي حاجة من صفحة المقدمة */
   return `<div class="rg-foot"><span>مدير المدرسة</span><span>موجه المادة</span><span>مدرس المادة</span></div>`;
 }
-function rgPage(inner,cls){ return `<section class="rgsheet ${cls||''}">${inner}</section>`; }
+function rgPage(inner,cls,style){ return `<section class="rgsheet ${cls||''}"${style?` style="${style}"`:''}>${inner}</section>`; }
 
 /* ---------- صفحة درجات ---------- */
 function rgGradePage(c,a,b,last){
@@ -5329,7 +5338,8 @@ function rgGradePage(c,a,b,last){
     r3+=`<th class="rgmx">${mxd(rgAllMax())}</th>`;
   }
   let body='';
-  for(let i=0;i<RG_ROWS;i++){
+  const nRows=rgRowsN(c);
+  for(let i=0;i<nRows;i++){
     const s=c.students[i];
     let cells='';
     ws.forEach(w=>{
@@ -5357,7 +5367,7 @@ function rgGradePage(c,a,b,last){
       <thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+
     `<div class="rg-pg">صفحة ${ar(pg)} من ${ar(RG_PAGES.length)}</div>`;
-  return rgPage(inner,'rg-land');
+  return rgPage(inner,'rg-land',rgFitStyle(nRows,'gr'));
 }
 
 /* ---------- صفحة غياب ---------- */
@@ -5373,7 +5383,8 @@ function rgAttPage(c,a,b){
     r2+=`<th class="rgday">الغياب</th>`; r3+=`<th class="rgmx"></th>`;
   });
   let body='';
-  for(let i=0;i<RG_ROWS;i++){
+  const nRows=rgRowsN(c);
+  for(let i=0;i<nRows;i++){
     const s=c.students[i];
     let cells='';
     ws.forEach(w=>{
@@ -5391,7 +5402,7 @@ function rgAttPage(c,a,b){
       <thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+
     `<div class="rg-pg">صفحة ${ar(pg)} من ${ar(RG_PAGES.length)}</div>`;
-  return rgPage(inner,'rg-land');
+  return rgPage(inner,'rg-land',rgFitStyle(nRows,'att'));
 }
 
 /* ---------- الغلاف ---------- */
@@ -5544,7 +5555,7 @@ function rgXlsxGrade(c){
   band.push({v:'درجة الفصل الدراسي الأول',s:1}); lab.push(null); mx.push({v:rgTermMax(),s:1});
   band.push({v:'الإجمالي',s:1}); lab.push(null); mx.push({v:rgAllMax(),s:1});
   rows.push(band); rows.push(lab); rows.push(mx);
-  for(let i=0;i<RG_ROWS;i++){
+  for(let i=0;i<rgRowsN(c);i++){
     const s=c.students[i];
     const row=[i+1,s?s.name:''];
     for(let w=1;w<=WEEKS;w++){
@@ -5599,7 +5610,7 @@ function rgXlsxAtt(c){
     lab[c0+days]={v:'الغياب',s:1}; mx[c0+days]={v:days,s:1};
   }
   rows.push(band); rows.push(lab); rows.push(mx);
-  for(let i=0;i<RG_ROWS;i++){
+  for(let i=0;i<rgRowsN(c);i++){
     const s=c.students[i];
     const row=[i+1,s?s.name:''];
     for(let w=1;w<=WEEKS;w++){
@@ -5688,7 +5699,8 @@ function scrReg(){
   return topBar('السجل الرسمي',(c.name||'')+' · A4',{})+`<div class="wrap">
     <div class="card tight">
       <div style="font-size:13.5px;line-height:1.8;color:var(--ink2)">
-        نفس تقسيم الورقة الرسمية: غلاف، ${ar(RG_PAGES.length)} صفحات درجات (٤ أسابيع في الصفحة، ${ar(RG_ROWS)} صف)، ${ar(RG_PAGES.length)} صفحات غياب، ومحضر غلق.<br>
+        نفس تقسيم الورقة الرسمية: غلاف، ${ar(RG_PAGES.length)} صفحات درجات (٤ أسابيع في الصفحة)، ${ar(RG_PAGES.length)} صفحات غياب، ومحضر غلق.<br>
+        الصفوف بعدد طلاب الفصل بس (${ar(rgRowsN(c))} صف) — مفيش صفوف فاضية، والمساحة الباقية بتكبر الخانات والخط.<br>
         إجمالي ${ar(pages)} صفحة A4 — الدرجات من المسجّل، والحدود من «ظبط المتوسطات».
       </div>
     </div>
