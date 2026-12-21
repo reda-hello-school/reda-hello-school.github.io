@@ -699,6 +699,19 @@ input.mk.ghcell{color:#a32020;font-weight:800;text-align:center}
 .scn-tabs{flex-wrap:wrap;overflow:visible}
 
 
+/* --- شريحة فاتحين دلوقتي --- */
+.livechip{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.13);color:#fff;font:800 13.5px/1 inherit;flex:0 0 auto}
+.livechip i{width:8px;height:8px;border-radius:99px;background:#4ade80;box-shadow:0 0 0 2px rgba(74,222,128,.25);display:block}
+.livechip.off i{background:#9fb2b9;box-shadow:none}
+.livechip.off b{opacity:.7}
+.sheetmodal{position:fixed;inset:0;z-index:90;background:rgba(10,32,40,.45);display:grid;place-items:center;padding:20px}
+.sm-card{background:var(--paper);border-radius:18px;padding:18px 18px 14px;max-width:420px;box-shadow:0 18px 44px rgba(6,26,34,.35)}
+.sm-card b{display:block;font-size:16px;margin-bottom:8px}
+.sm-card p{margin:0 0 8px;font-size:13.5px;line-height:1.85;color:var(--ink2)}
+.dlrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid #eef3f5;font-size:13px}
+.dlrow:first-child{border-top:0}
+.dlrow b{color:var(--teal);font-weight:800}
+
 /* --- كارت الأسبوع: ناقص كذا خانة + النهاردة --- */
 .wk .wmiss{display:block;margin-top:4px;font-size:10px;font-weight:800;color:var(--warn)}
 .wk .wmiss.ok{color:var(--ok)}
@@ -747,7 +760,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v96';
+const BUILD='v100';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1255,7 +1268,8 @@ function render(){
   if(typeof gsToolsRemove==='function'&&view.v!=='sheet') gsToolsRemove();
   if(view.v==='sheet') gsEdges();
   if(view.v==='regprev'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
-  if(view.v==='home'){ unitsPaint(); unitsRefresh(); }
+  if(view.v==='home'){ unitsPaint(); unitsRefresh(); livePaint(liveN); }
+  if(view.v==='set'){ dlPaint(); dlRefresh(); }
 }
 
 function viewHTML(){
@@ -1290,6 +1304,61 @@ function topBar(title,sub,opts){
 }
 
 /* ============ screen: home ============ */
+/* ============ فاتحين دلوقتي: نبضة كل ٩٠ ثانية على عدّاد مجاني ============ */
+const LIVE_NS='reda-hello-school.github.io';
+let liveN=null, liveTimer=null, liveOpen=false;
+function liveWin(off){ return Math.floor(Date.now()/90000)-(off||0); }
+function liveKey(off){ return 'rased-live-'+liveWin(off); }
+function liveChip(){
+  return '<button class="livechip'+(liveN===null?' off':'')+'" id="liveChip" data-a="liveinfo" aria-label="فاتحين الأبلكيشن دلوقتي"><i></i><b>'+(liveN===null?'—':ar(liveN))+'</b></button>';
+}
+function livePaint(n){
+  const el=document.getElementById('liveChip'); if(!el) return;
+  const b=el.querySelector('b');
+  if(n===null||n===undefined){ el.classList.add('off'); if(b) b.textContent='—'; return; }
+  el.classList.remove('off'); if(b) b.textContent=ar(n);
+}
+function liveHit(){
+  try{
+    if(document.visibilityState!=='visible'||!navigator.onLine) return Promise.resolve(false);
+    return fetch('https://abacus.jasoncameron.dev/hit/'+LIVE_NS+'/'+liveKey(0),{mode:'cors',keepalive:true})
+      .then(function(r){ return !!(r&&r.ok); }).catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
+}
+function liveRead(){
+  try{
+    if(!navigator.onLine){ liveN=null; livePaint(null); return; }
+    const ks=[liveKey(0),liveKey(1)];
+    Promise.all(ks.map(function(k){
+      return fetch('https://abacus.jasoncameron.dev/get/'+LIVE_NS+'/'+k,{mode:'cors'})
+        .then(function(r){ if(r&&r.status===404) return {value:0}; return r.ok?r.json():null; }).catch(function(){ return null; });
+    })).then(function(rs){
+      if(!rs||rs.every(function(x){ return !x||typeof x.value!=='number'; })){ liveN=null; livePaint(null); return; }
+      const v=rs.map(function(x){ return (x&&typeof x.value==='number')?x.value:0; });
+      liveN=Math.max(v[0]||0,v[1]||0);          /* أقصى نافذة: كل جهاز بيتعد مرة واحدة */
+      livePaint(liveN);
+    }).catch(function(){ liveN=null; livePaint(null); });
+  }catch(e){}
+}
+function liveStart(){
+  if(window.__liveOn) return; window.__liveOn=1;
+  const tick=function(){ liveHit().then(function(){ liveRead(); }); };
+  tick();
+  liveTimer=setInterval(function(){ if(document.visibilityState==='visible') tick(); },90000);
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') tick(); });
+}
+function liveInfoShow(){
+  if(document.getElementById('liveInfo')) return;
+  const el=document.createElement('div'); el.className='sheetmodal'; el.id='liveInfo';
+  el.innerHTML='<div class="sm-card"><b>فاتحين الأبلكيشن دلوقتي</b>'+
+    '<p>الرقم تقريبي: عدد الأجهزة اللي فاتحة الأبلكيشن في آخر دقيقة ونص تقريبًا. كل جهاز بيبعت نبضة صغيرة كل دقيقة ونص وهو فاتح.</p>'+
+    '<p>اللي بيقفل الأبلكيشن أو الموبايل بينام بيخرج من العدد لوحده. مفيش أي بيانات بتتبعت — عدّاد أرقام بس، من غير حساب ولا صلاحيات.</p>'+
+    '<p>لو النت واقف أو الخدمة مش راجعة، النقطة تبقى رمادي من غير رقم.</p>'+
+    '<button class="btn wide" data-a="liveclose">تمام</button></div>';
+  document.body.appendChild(el);
+}
+function liveInfoHide(){ const el=document.getElementById('liveInfo'); if(el) el.remove(); }
+
 /* ============ عدد الأجهزة اللي فتحت الأبلكيشن (قراءة بس من نفس العدّاد) ============ */
 const UNITS_KEY='rased.units';
 function unitsCached(){ try{ return JSON.parse(localStorage.getItem(UNITS_KEY)||'null'); }catch(e){ return null; } }
@@ -1325,11 +1394,12 @@ function scrHome(){
   }else{
     body=cs.map(clsCard).join('');
   }
-  return topBar('رصد الدرجات','سجل رصد درجات المرحلة الابتدائية · '+ar(db.year),{noback:true})+
+  return topBar('رصد الدرجات','سجل رصد درجات المرحلة الابتدائية · '+ar(db.year),{noback:true,act:liveChip()})+
   `<div class="wrap">${body}
     <button class="btn wide ${cs.length?'ghost':''}" data-a="newclass" style="margin-top:4px">+ إضافة فصل</button>
     <div class="row" style="margin-top:10px">
       <button class="btn soft sm" data-a="globals">بيانات المدرسة والمعلم</button>
+      <button class="btn ghost sm" data-a="backupshare">نسخة احتياطية</button>
     </div>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     ${canStore?'':'<div class="card tight" style="margin-top:12px;background:#fbe9e9;border-color:#f0cccc"><div class="tiny">الحفظ التلقائي غير متاح في هذا المتصفح. افتح التطبيق من رابطه في كروم حتى تُحفظ البيانات.</div></div>'}
@@ -1486,7 +1556,7 @@ function attRegister(c,w){
       <span><i class="g">غ</i>بدون عذر</span><span><i class="o">ع</i>بعذر</span>
       <span>ضغطة على الخانة: فاضي ← غ ← ع ← فاضي</span>
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="allpresent">الكل حاضر</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="allpresent">الكل حاضر</button>${w>1?`<button class="btn ghost sm" data-a="copyatt">انسخي غياب الأسبوع اللي فات</button>`:''}</div>
     ${lg?'<div class="hint" style="margin:12px 4px 0">فيه '+ar(lg)+' علامة غياب محفوظة من عمود الخميس في النسخة القديمة (6 أيام). البيانات لسه محفوظة زي ما هي، ومش ظاهرة هنا ومش داخلة في إجمالي الأسبوع.</div>':''}`;
 }
 function attPaintCell(cell,c,w,sid){
@@ -2295,6 +2365,52 @@ function scrStudents(){
 }
 
 /* ============ screen: settings ============ */
+/* ============ التحميلات: من صفحة إصدارات GitHub (قراءة بس، متخزّنة ٦ ساعات) ============ */
+const DL_KEY='rased.dl';
+function dlCached(){ try{ return JSON.parse(localStorage.getItem(DL_KEY)||'null'); }catch(e){ return null; } }
+function dlPaint(){
+  const el=document.getElementById('dlBox'); if(!el) return;
+  const d=dlCached();
+  if(!d||!d.total){ el.innerHTML='<div class="tiny" style="color:var(--ink2)">عدد التحميلات —</div>'; return; }
+  el.innerHTML='<div style="font-size:14px;font-weight:800">عدد التحميلات <b style="color:var(--teal);font-size:17px;margin-inline-start:6px">'+ar(d.total)+'</b></div>';
+}
+function dlRefresh(){
+  const d=dlCached(), now=Date.now();
+  if(d&&now-(d.t||0)<6*3600*1000){ dlPaint(); return; }
+  try{
+    fetch('https://api.github.com/repos/reda-hello-school/rased-apk/releases',{headers:{'Accept':'application/vnd.github+json'}})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(list){
+        if(!Array.isArray(list)||!list.length) return;
+        let total=0; const rows=[];
+        list.forEach(function(rel){
+          let n=0; (rel.assets||[]).forEach(function(a){ n+=(a.download_count||0); });
+          if(n){ rows.push({tag:rel.tag_name||'',n:n}); total+=n; }
+        });
+        if(!total) return;
+        try{ localStorage.setItem(DL_KEY,JSON.stringify({total:total,rows:rows,t:Date.now()})); }catch(e){}
+        dlPaint();
+      }).catch(function(){});
+  }catch(e){}
+}
+
+/* ============ النسخة الاحتياطية: تنزيل أو مشاركة على واتساب ============ */
+function backupName(){ return 'rased-backup-'+new Date().toISOString().slice(0,10)+'.json'; }
+function backupBlob(){ return new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); }
+function backupDownload(){
+  const url=URL.createObjectURL(backupBlob()); const aa=document.createElement('a');
+  aa.href=url; aa.download=backupName();
+  document.body.appendChild(aa); aa.click(); aa.remove(); URL.revokeObjectURL(url);
+  toast('النسخة اتنزّلت على جهازك');
+}
+function backupShare(){
+  let f=null;
+  try{ f=new File([backupBlob()],backupName(),{type:'application/json'}); }catch(e){ f=null; }
+  if(!f||!navigator.canShare||!navigator.canShare({files:[f]})){ backupDownload(); return; }
+  navigator.share({files:[f],title:'نسخة احتياطية — رصد الدرجات'})
+    .then(function(){ toast('اختاري واتساب من المشاركة'); })
+    .catch(function(e){ if(!e||e.name!=='AbortError'){ backupDownload(); } });
+}
 function scrSettings(){
   const c=getClass();
   return topBar('الإعدادات',c?(c.name||''):'بيانات المدرسة والمعلم',{})+`<div class="wrap">
@@ -2314,11 +2430,16 @@ function scrSettings(){
     <button class="btn wide" data-a="saveset">حفظ</button>
     <h2 class="sec">النسخ الاحتياطي</h2>
     <div class="card tight">
-      <div class="row"><button class="btn ghost sm" data-a="backup">تنزيل نسخة</button><button class="btn ghost sm" data-a="restore">استرجاع نسخة</button></div>
+      <button class="btn wide" data-a="backupshare">نسخة احتياطية + مشاركة (واتساب)</button>
+      <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="backup">تنزيل نسخة</button><button class="btn ghost sm" data-a="restore">استرجاع نسخة</button></div>
       <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
-      <div class="hint">النسخة ملف على جهازك تحتفظي به، وتستخدميه لو غيّرتي الموبايل.</div>
+      <div class="hint">البيانات محفوظة على الموبايل بس. مسح بيانات المتصفح أو حذف الأبلكيشن بيمسحها — خدي نسخة كل فترة واحتفظي بيها على واتساب أو درايف، وهي اللي ترجّع كل حاجة على أي موبايل.</div>
     </div>
-    <div class="hint" style="margin:14px 4px 0;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
+    <h2 class="sec">عن الأبلكيشن</h2>
+    <div class="card tight">
+      <div class="hint" style="margin:0 0 6px;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
+      <div id="dlBox"></div>
+    </div>
     <button class="btn ghost wide" style="margin-top:10px" onclick="forceUpdate()">تحديث التطبيق لآخر نسخة</button>
     ${c?`<h2 class="sec">أدوات</h2>
     <div class="card tight">
@@ -3492,6 +3613,8 @@ appEl.addEventListener('click',e=>{
     if(!w){ toast('النهاردة برّه أسابيع الترم'); return; }
     go({v:'week',c:view.c||db.active,w,tab:weekTouched(getClass(),w)?'mk':'att'}); return;
   }
+  if(a==='liveinfo'){ liveInfoShow(); return; }
+  if(a==='liveclose'){ liveInfoHide(); return; }
   if(a==='bigcell'){ db.opts=db.opts||{}; db.opts.big=!db.opts.big; save(); render(); toast(db.opts.big?'وضع واضح: خط أكبر وتباين أعلى':'رجع الوضع العادي'); return; }
   if(a==='print'){ go({v:'regprev',c:view.c||db.active}); return; }
   if(a==='sum'){ go({v:'sum',c:view.c||db.active}); return; }
@@ -3524,6 +3647,27 @@ appEl.addEventListener('click',e=>{
     const cell=document.querySelector('#app [data-a="att"][data-s="'+u.sid+'"][data-d="'+u.d+'"]');
     if(cell&&view.w===u.w) attPaintCell(cell,cc,u.w,u.sid); else render();
     save(); toast('رجعت الخانة زي ما كانت');
+    return;
+  }
+  if(a==='copyatt'){
+    const w=view.w; if(!c||w<2) return;
+    const prev=(c.att&&c.att[w-1])||{}, cur=attOf(c,w);
+    const has=(o)=>Object.keys(o).some(k=>(o[k]||[]).some(v=>v===1||v===2));
+    if(!has(prev)){ toast('الأسبوع اللي فات مفيهوش غياب مسجّل'); return; }
+    if(has(cur)&&!confirm('فيه غياب مسجّل في الأسبوع ده — هيتشال ويتحط مكانه غياب الأسبوع اللي فات. متابعة؟')) return;
+    const snapshot=JSON.parse(JSON.stringify(cur));
+    const dn=weekDays(w);
+    c.students.forEach(s=>{
+      const p=(prev[s.id]||[]).slice();
+      const next=Array(dn).fill(0);
+      for(let d=0;d<dn;d++) next[d]=p[d]||0;
+      cur[s.id]=next;
+    });
+    save(); render();
+    toast('اتنسخ غياب الأسبوع اللي فات', {label:'تراجع', run:()=>{
+      const cc=getClass(); if(!cc) return;
+      cc.att=cc.att||{}; cc.att[w]=snapshot; save(); render(); toast('رجع زي ما كان');
+    }});
     return;
   }
   if(a==='allpresent'){
@@ -3657,12 +3801,8 @@ appEl.addEventListener('click',e=>{
     const st=g('gStart'); if(st) db.start=st;
     save(); go({v:c?'cls':'home',c:c?c.id:undefined}); return;
   }
-  if(a==='backup'){
-    const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob); const aa=document.createElement('a');
-    aa.href=url; aa.download='rased-backup-'+new Date().toISOString().slice(0,10)+'.json';
-    document.body.appendChild(aa); aa.click(); aa.remove(); URL.revokeObjectURL(url); return;
-  }
+  if(a==='backup'){ backupDownload(); return; }
+  if(a==='backupshare'){ backupShare(); return; }
   if(a==='restore'){ document.getElementById('fileIn').click(); return; }
   if(a==='delclass'){
     if(!confirm('حذف الفصل «'+(c.name||'')+'» وكل بياناته؟ لا يمكن الرجوع.')) return;
@@ -5639,6 +5779,8 @@ if('serviceWorker' in navigator){
     fetch('https://abacus.jasoncameron.dev/hit/reda-hello-school.github.io/rased-users',{mode:'cors',keepalive:true}).catch(function(){});
   }catch(e){}
 })();
+/* فاتحين دلوقتي: نبضة كل ٩٠ ثانية (اختبارات آلية مش بتتحسب) */
+try{ if(!navigator.webdriver) liveStart(); }catch(e){}
 /* فحص أول ما الصفحة تفتح، وكمان كل دقيقة لو الصفحة مفتوحة على طول */
 checkFresh(true);
 setInterval(()=>{ if(document.visibilityState==='visible') checkFresh(true); },60000);
