@@ -579,20 +579,6 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
 .sheet th.dayc{font-size:6.6pt;line-height:1.1;padding:.4mm 0}
 .sheet th.dayc span{display:block;font-size:5.2pt;font-weight:400;opacity:.85;letter-spacing:-.2px}
 /* ---------- جدول المتوسطات ---------- */
-.aboutwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px 18px 40px;
-  background:linear-gradient(180deg,#0d4a5c 0%,#0d4a5c 34%,#eef2f4 34%,#eef2f4 100%)}
-.aboutcard{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:26px 22px 22px;text-align:center;
-  box-shadow:0 12px 32px rgba(13,74,92,.20);border:1px solid #e3ecef}
-.aboutcard .ab-tag{display:inline-block;font:800 11px/1 inherit;letter-spacing:1px;color:#0d4a5c;
-  background:#e7f1f4;border-radius:99px;padding:7px 14px}
-.aboutcard .ab-by{font-size:20px;font-weight:800;color:#0d4a5c;margin-top:18px;line-height:1.5}
-.aboutcard .ab-school{font-size:15px;font-weight:700;color:#1c3b46;margin-top:6px;line-height:1.5}
-.aboutcard .ab-line{width:56px;height:3px;border-radius:99px;background:#0d4a5c;opacity:.16;margin:18px auto}
-.aboutcard .ab-sup{font-size:13.5px;font-weight:700;color:#4b6470;line-height:1.6}
-.aboutcard .ab-name{font-size:17px;font-weight:800;color:#0d4a5c;margin-top:3px;line-height:1.6}
-.aboutcard .ab-prin{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:10px}
-.aboutcard .ab-photo{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;
-  border:2px solid #e3ecef;box-shadow:0 4px 12px rgba(13,74,92,.16);flex:0 0 auto}
 .avwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;
   background:var(--paper);max-height:62vh}
 .avt{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
@@ -743,7 +729,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v86';
+const BUILD='v87';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -757,15 +743,6 @@ const DEF=()=>({
    otherWeeks: الواجب والكراسة والمواظبة — 'recorded' (الافتراضي) | 'nominal' على ١٦
    exams:      'avg' = متوسط الشهرين من ١٥ (الافتراضي) | 'sum' = مجموعهم من ٣٠
    ملاحظة: الغياب بعذر مالوش اختيار — دايمًا بيشيل الأسبوع من متوسط الطالب. */
-/* ==== صفحة المقدمة: كل النص من هنا — عدّلي السطور دي بس ==== */
-const ABOUT={
-  tag:'رصد الدرجات',
-  by:'من إعداد: أستاذة رضا',
-  school:'مدرسة محمد فريد الابتدائية',
-  sup:'تحت إشراف مديرة المدرسة',
-  supName:'أستاذة / غادة حسانين',
-  photo:'principal.jpg'
-};
 const RULES_DEF={evalWeeks:'recorded',otherWeeks:'recorded',exams:'avg',examMax:15};
 function RULES(){ db.rules=Object.assign({},RULES_DEF,db.rules||{}); return db.rules; }
 function mxd(n){ return String(n); }
@@ -1142,7 +1119,6 @@ function hideToast(){ const el=document.getElementById('toast'); if(el){ el.clas
 const VKEY='rased.view';
 function validView(v){
   if(!v||!v.v||v.v==='home') return {v:'home'};
-  if(v.v==='about') return {v:'about',first:v.first?1:0};
   const c=v.c?db.classes.filter(x=>x.id===v.c)[0]:null;
   if(v.v==='set') return c?{v:'set',c:c.id}:{v:'set'};
   if(v.v==='newclass') return {v:'newclass'};
@@ -1179,7 +1155,6 @@ function go(v,replace){
   render(); window.scrollTo(0,0);
 }
 function parentOf(v){
-  if(v.v==='about') return {v:'home'};
   if(v.v==='calc') return {v:'sheet',c:v.c};
   if(v.v==='week') return {v:'cls',c:v.c};
   if(v.v==='rules') return {v:'cls',c:v.c};
@@ -1207,6 +1182,7 @@ window.addEventListener('popstate',e=>{ view=validView((e.state&&e.state.view)||
 window.addEventListener('resize',()=>{ const tp=document.querySelector('#app .top'); if(tp) document.documentElement.style.setProperty('--head-h',Math.round(tp.getBoundingClientRect().height)+'px'); });
 
 function render(){
+  if(window.__voiceOn&&!(view.v==='week'&&view.tab==='mk')) voiceStop();   /* المايك يقف لو خرجنا من شاشة الدرجات */
   const app=document.getElementById('app');
   try{ app.innerHTML=viewHTML(); }
   catch(err){
@@ -1253,7 +1229,6 @@ function viewHTML(){
     case 'regprev': return scrRegPrev();
     case 'review': return scrReview();
     case 'calc': return scrCalc();
-    case 'about': return scrAbout();
     default: return scrHome();
   }
 }
@@ -1284,7 +1259,6 @@ function scrHome(){
     <button class="btn wide ${cs.length?'ghost':''}" data-a="newclass" style="margin-top:4px">+ إضافة فصل</button>
     <div class="row" style="margin-top:10px">
       <button class="btn soft sm" data-a="globals">بيانات المدرسة والمعلم</button>
-      <button class="btn soft sm" data-a="about">عن التطبيق</button>
     </div>
     ${canStore?'':'<div class="card tight" style="margin-top:12px;background:#fbe9e9;border-color:#f0cccc"><div class="tiny">الحفظ التلقائي غير متاح في هذا المتصفح. افتح التطبيق من رابطه في كروم حتى تُحفظ البيانات.</div></div>'}
   </div>`;
@@ -1302,24 +1276,6 @@ function clsCard(c){
   </button>`;
 }
 
-/* ============ screen: صفحة المقدمة ============ */
-function scrAbout(){
-  const first=view.v==='about'&&view.first;
-  return `<div class="aboutwrap">
-    <div class="aboutcard">
-      <div class="ab-tag">${esc(ABOUT.tag)}</div>
-      <div class="ab-by">${esc(ABOUT.by)}</div>
-      <div class="ab-school">${esc(ABOUT.school)}</div>
-      <div class="ab-line"></div>
-      <div class="ab-sup">${esc(ABOUT.sup)}</div>
-      <div class="ab-prin">
-        <img class="ab-photo" src="${esc(ABOUT.photo)}" alt="مديرة المدرسة ${esc(ABOUT.supName)}" loading="eager">
-        <div class="ab-name">${esc(ABOUT.supName)}</div>
-      </div>
-      <button class="btn wide" data-a="aboutdone" style="margin-top:24px">ابدأ</button>
-    </div>
-  </div>`;
-}
 /* ============ screen: new class ============ */
 function scrNewClass(){
   return topBar('فصل جديد','',{})+`<div class="wrap">
@@ -3397,8 +3353,6 @@ appEl.addEventListener('click',e=>{
     return;
   }
   if(a==='qclear'){ q=''; render(); return; }
-  if(a==='about'){ go({v:'about'}); return; }
-  if(a==='aboutdone'){ db.seenAbout=true; save(); go({v:'home'},true); return; }
   if(a==='shadepanel'){ shadePanel=!shadePanel; render(); return; }
   if(a==='shadecol'){
     const k=+el.dataset.k, w0=view.w||1;
@@ -3725,7 +3679,7 @@ function voicePaint(){
   tx.textContent='بسمع… '+(t?voiceCellLabel(t):'');
 }
 function voiceStop(msg){
-  voiceOn=false;
+  voiceOn=false; window.__voiceOn=false;
   if(voiceRec){ try{ voiceRec.onend=null; voiceRec.onresult=null; voiceRec.abort(); }catch(e){} voiceRec=null; }
   if(voiceBarEl){ voiceBarEl.remove(); voiceBarEl=null; }
   voiceSetInputmode('numeric');
@@ -3805,7 +3759,7 @@ function voiceStart(){
   if(!navigator.onLine){ toast('الصوت محتاج نت — الكيبورد شغال عادي'); return; }
   if(voiceOn){ voiceStop('وقفت الرصد بالصوت'); return; }
   voiceCell=voiceCurrentCell();
-  voiceOn=true; voiceLast={v:null,t:0};
+  voiceOn=true; window.__voiceOn=true; voiceLast={v:null,t:0};
   voiceBar(); voiceSetInputmode('none');
   if(document.activeElement&&document.activeElement.blur) { try{ document.activeElement.blur(); }catch(e){} }
   voicePaint(); voiceListenLoop();
@@ -3876,7 +3830,7 @@ function setWeekCell(t,val){
 }
 document.addEventListener('focusin',e=>{
   const t=e.target;
-  if(typeof voiceOn!=='undefined'&&voiceOn&&t&&t.matches&&(t.matches('#app input[data-k]')||t.matches('#app input[data-x]'))) return;
+  if(window.__voiceOn&&t&&t.matches&&(t.matches('#app input[data-k]')||t.matches('#app input[data-x]'))) return;
   if(t&&t.matches&&t.matches('#app input[data-k]')&&view.v==='week'&&view.tab==='mk'){ mkBarShow(t); return; }
   if(t&&t.matches&&t.matches('#app input[data-x]')&&view.v==='exams'){ mkBarShow(t); return; }
   if(t&&t.matches&&t.matches('.mkbar button')) return;
@@ -3905,6 +3859,10 @@ function placeDpad(){
   dpad.style.bottom=kb+'px';
 }
 if(window.visualViewport){ visualViewport.addEventListener('resize',placeDpad); visualViewport.addEventListener('scroll',placeDpad); }
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'&&window.__voiceOn) voiceStop();   /* الأبلكيشن اتصغّر → المايك يقف */
+});
+window.addEventListener('pagehide',function(){ if(window.__voiceOn) voiceStop(); });
 function syncDpad(){
   const show=(view.v==='week'&&view.tab==='mk'&&document.querySelectorAll('#app input[data-k]').length>0);
   dpad.hidden=!show; if(show) placeDpad();
@@ -5426,7 +5384,7 @@ function migrateAtt6(){
 }
 /* init */
 migrateAtt6();
-view={v:'about',first:1}; saveView(); history.replaceState({view},'');  /* صفحة المقدمة تظهر كل مرة يفتح فيها الأبلكيشن */
+view={v:'home'}; saveView(); history.replaceState({view},'');  /* الأبلكيشن يفتح على طول على شاشة الفصول */
 render();
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
