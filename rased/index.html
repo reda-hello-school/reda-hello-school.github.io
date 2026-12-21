@@ -798,7 +798,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v124';
+const BUILD='v130';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2373,10 +2373,13 @@ function vnBar(){
   el.querySelector('#vnStop').addEventListener('click',function(){ vnStop('وقفت التسجيل بالصوت'); });
   vnBarEl=el; return el;
 }
-function vnPaint(){
+function vnPaint(interim){
   if(!vnBarEl) return;
   const tx=vnBarEl.querySelector('#vnTx'); if(!tx) return;
-  tx.textContent='بسمع… '+ar(vnDraft.length)+' أسماء';
+  /* النتيجة المؤقتة بتظهر على طول والكلمة لسه بتتقال، وبعد الحفظ بيرجع العدّاد */
+  const n=vnDraft.length;
+  if(interim) tx.textContent='بسمع: «'+interim+'»';
+  else tx.textContent = n===0?'بسمع… قولي الأسماء':(n===1?'بسمع… اسم واحد اتسجل':'بسمع… '+ar(n)+' أسماء');
 }
 function vnStop(msg){
   vnOn=false; window.__voiceNames=false;
@@ -2403,15 +2406,27 @@ function vnLoop(){
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;
   let r;
   try{ r=new R(); }catch(e){ vnStop('مش عارف أشغل المايك'); return; }
-  r.lang='ar-EG'; r.interimResults=false; r.continuous=false; r.maxAlternatives=3;
+  /* جلسة واحدة مستمرة: مفيش إعادة تشغيل بين كل اسم والتاني، والنتيجة المؤقتة بتظهر على طول.
+     الاسم بيتحفظ من النتيجة النهائية بس — يعني الدقة زي ما هي، اللي اتغيّر هو الانتظار. */
+  r.lang='ar-EG'; r.interimResults=true; r.continuous=true; r.maxAlternatives=3;
   vnRec=r;
+  const done={};
   r.onresult=function(ev){
-    let txt=null;
-    for(let i=0;i<ev.results.length&&!txt;i++){
+    let interim='';
+    for(let i=(ev.resultIndex||0);i<ev.results.length;i++){
       const res=ev.results[i];
-      for(let j=0;j<res.length;j++){ const t=(res[j].transcript||'').trim(); if(t){ txt=t; break; } }
+      if(res.isFinal){
+        const key=i+'|'+((res[0]&&res[0].transcript)||'');
+        if(done[key]) continue;
+        done[key]=true;
+        let txt=null;
+        for(let j=0;j<res.length;j++){ const t=(res[j].transcript||'').trim(); if(t){ txt=t; break; } }
+        if(txt) vnAdd(txt); else toast('مسمعتش الاسم، قولي تاني');
+      }else{
+        const t=(res[0]&&res[0].transcript||'').trim(); if(t) interim=t;
+      }
     }
-    if(txt) vnAdd(txt); else toast('مسمعتش الاسم، قولي تاني');
+    vnPaint(interim);
   };
   r.onerror=function(e){
     const er=e&&e.error;
@@ -2419,9 +2434,10 @@ function vnLoop(){
   };
   r.onend=function(){
     if(!vnOn) return;
-    vnTimer=setTimeout(function(){ if(vnOn) vnLoop(); },900);   /* وقفة قصيرة قبل الاسم اللي بعده */
+    vnPaint('');
+    vnTimer=setTimeout(function(){ if(vnOn) vnLoop(); },350);   /* لو الجلسة اتقفلت من المتصفح، نرجع نسمع على طول */
   };
-  try{ r.start(); }catch(e){ vnTimer=setTimeout(function(){ if(vnOn) vnLoop(); },1200); }
+  try{ r.start(); }catch(e){ vnTimer=setTimeout(function(){ if(vnOn) vnLoop(); },600); }
 }
 function vnStart(){
   if(!voiceSupported()){ toast('التسجيل بالصوت محتاج كروم — الكتابة شغالة عادي'); return; }
@@ -2429,7 +2445,7 @@ function vnStart(){
   if(vnOn){ vnStop('وقفت التسجيل بالصوت'); return; }
   vnOn=true; window.__voiceNames=true; vnLast={name:'',t:0};
   vnBar(); vnPaint(); vnLoop();
-  toast('قولي اسم الطالب وبعدين اسكتي لحظة — وبعدين اللي بعده');
+  toast('قولي الأسماء ورا بعضها — الاسم بيظهر على طول');
 }
 function vnSave(){
   const c=getClass(); if(!c) return;
@@ -2464,6 +2480,7 @@ function scrStudents(){
     </div>` : '';
   return topBar('الطلاب',(c.name||'')+' · '+ar(c.students.length)+' طالب',{})+`<div class="wrap">
     <button class="btn wide ${vnOn?'':'soft'}" data-a="voicenames" style="margin-bottom:10px">${vnOn?'إيقاف التسجيل بالصوت':'التسجيل بالصوت (محتاج نت)'}</button>
+    <div class="tiny" style="margin:-2px 6px 12px;color:var(--ink2);line-height:1.7">الصوت بيتبعت عبر النت لخدمة التعرّف على الكلام (جوجل) — وأسماء الطلاب الحقيقيين الأفضل تتكتب بإيد.</div>
     ${vnPanel}
     <div class="list">
       ${rows||'<div style="padding:18px;text-align:center;color:var(--ink2);font-size:14px">لا يوجد طلاب بعد</div>'}
