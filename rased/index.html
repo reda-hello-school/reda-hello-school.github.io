@@ -760,7 +760,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v100';
+const BUILD='v102';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1355,6 +1355,7 @@ function liveInfoShow(){
     '<p>اللي بيقفل الأبلكيشن أو الموبايل بينام بيخرج من العدد لوحده. مفيش أي بيانات بتتبعت — عدّاد أرقام بس، من غير حساب ولا صلاحيات.</p>'+
     '<p>لو النت واقف أو الخدمة مش راجعة، النقطة تبقى رمادي من غير رقم.</p>'+
     '<button class="btn wide" data-a="liveclose">تمام</button></div>';
+  el.addEventListener('click',function(ev){ if(ev.target===el||(ev.target.closest&&ev.target.closest('[data-a="liveclose"]'))) liveInfoHide(); });
   document.body.appendChild(el);
 }
 function liveInfoHide(){ const el=document.getElementById('liveInfo'); if(el) el.remove(); }
