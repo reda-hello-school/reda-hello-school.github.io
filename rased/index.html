@@ -639,6 +639,12 @@ table.avgprint td.av{background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:
 .mkbar button[data-mk="mic"] .mi{vertical-align:-2px;margin-inline-end:5px}
 .mkbar button[data-mk="mic"] .vn{display:inline-block;font-size:9.5px;font-weight:800;background:rgba(255,255,255,.22);border-radius:6px;padding:1px 4px;margin-inline-start:4px;vertical-align:1px}
 @keyframes recp{0%,100%{opacity:1}50%{opacity:.62}}
+.vbar{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:80;display:flex;align-items:center;gap:10px;
+  background:#0d4a5c;color:#fff;border-radius:16px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(6,26,34,.35);max-width:calc(100vw - 16px)}
+.vbar .vb-dot{width:11px;height:11px;border-radius:50%;background:#ff5252;animation:recp 1s infinite;flex:0 0 auto}
+.vbar .vb-tx{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+.vbar button{background:#fff;color:#0d4a5c;border:0;border-radius:11px;min-height:40px;padding:0 16px;font-weight:800;font-size:14px}
+
 
 input.mk.ghcell{color:#a32020;font-weight:800;text-align:center}
 /* ---------- صوّر ورقة: قراءة الدرجات من صورة ---------- */
@@ -737,7 +743,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v85';
+const BUILD='v86';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3689,36 +3695,121 @@ function voiceParse(raw){
 }
 function voiceSupported(){ return !!(window.SpeechRecognition||window.webkitSpeechRecognition); }
 const VOICE_MIC_HTML='<svg class="mi" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm5.5-3.5a5.5 5.5 0 0 1-11 0H4.5a7.5 7.5 0 0 0 6.5 7.4V21h2v-2.1a7.5 7.5 0 0 0 6.5-7.4h-2Z"/></svg>صوت<span class="vn">نت</span>';
-let _recog=null,_recogT=null;
-function voiceListen(t){
-  const btn=document.querySelector('.mkbar [data-mk="mic"]');
-  if(!voiceSupported()){ toast('الرصد بالصوت محتاج كروم — الكيبورد شغال عادي'); return; }
-  if(!navigator.onLine){ toast('الصوت محتاج نت — الكيبورد شغال عادي'); return; }
-  if(_recog){ try{ _recog.abort(); }catch(e){} _recog=null; }
+/* ============ الرصد بالصوت — وضع مستمر ============ */
+let voiceOn=false, voiceRec=null, voiceCell=null, voiceLast={v:null,t:0}, voiceBarEl=null;
+function voiceCellLabel(t){
+  const c=getClass(); if(!c||!t) return '';
+  const s=(c.students||[]).find(function(x){ return x.id===t.dataset.s; })||{};
+  const k=(t.dataset.k!=null)?+t.dataset.k:null;
+  const col=(k!=null)?MKSHORT[k]:(t.dataset.x==='e1'?'الشهر الأول':'الشهر الثاني');
+  return ((s.name||'')+(col?' · '+col:'')).trim();
+}
+function voiceSetInputmode(mode){
+  document.querySelectorAll('#app input[data-k],#app input[data-x]').forEach(function(i){ i.setAttribute('inputmode',mode); });
+}
+function voiceBar(){
+  if(voiceBarEl&&document.body.contains(voiceBarEl)) return voiceBarEl;
+  const el=document.createElement('div');
+  el.id='voiceBar'; el.className='vbar';
+  el.innerHTML='<span class="vb-dot"></span><span class="vb-tx" id="vbTx">بسمع…</span><button type="button" id="vbStop">وقف</button>';
+  document.body.appendChild(el);
+  el.querySelector('#vbStop').addEventListener('click',function(){ voiceStop('وقفت الرصد بالصوت'); });
+  voiceBarEl=el; return el;
+}
+function voicePaint(){
+  if(!voiceOn||!voiceBarEl) return;
+  const tx=voiceBarEl.querySelector('#vbTx'); if(!tx) return;
+  const a=document.activeElement;
+  const okA=a&&a.matches&&(a.matches('#app input[data-k]')||a.matches('#app input[data-x]'));
+  const t=okA?a:(voiceCell&&document.body.contains(voiceCell)?voiceCell:null);
+  tx.textContent='بسمع… '+(t?voiceCellLabel(t):'');
+}
+function voiceStop(msg){
+  voiceOn=false;
+  if(voiceRec){ try{ voiceRec.onend=null; voiceRec.onresult=null; voiceRec.abort(); }catch(e){} voiceRec=null; }
+  if(voiceBarEl){ voiceBarEl.remove(); voiceBarEl=null; }
+  voiceSetInputmode('numeric');
+  if(msg) toast(msg);
+}
+function voiceCurrentCell(){
+  const a=document.activeElement;
+  if(a&&a.matches&&(a.matches('#app input[data-k]')||a.matches('#app input[data-x]'))) return a;
+  if(voiceCell&&document.body.contains(voiceCell)) return voiceCell;
+  return document.querySelector('#app input[data-k]')||null;
+}
+function voiceAdvanceFrom(t){
+  /* setWeekCell بينقل للخانة اللي جنبها؛ لو إحنا في آخر عمود ننقل لأول خانة في الطالب اللي بعده */
+  let nx=document.activeElement;
+  const isCell=nx&&nx.matches&&(nx.matches('#app input[data-k]')||nx.matches('#app input[data-x]'));
+  if(!isCell||nx===t){
+    const all=[].slice.call(document.querySelectorAll('#app input[data-k]'));
+    const i=all.indexOf(t);
+    nx=(i>=0&&all[i+1])?all[i+1]:t;
+    if(nx&&nx.focus){ try{ nx.focus({preventScroll:true}); }catch(e){} }
+  }
+  voiceCell=nx;
+  if(nx&&nx.setAttribute) nx.setAttribute('inputmode','none');
+  voicePaint();
+}
+function voiceWrite(t,val,clipped){
+  if(!t) return;
+  if(clipped) toast('الحد في الخانة دي '+ar(val)+' — كتبت '+ar(val));
+  voiceLast={v:String(val),t:Date.now(),cell:(t.dataset.s||'')+':'+(t.dataset.k||t.dataset.x||'')};
+  if(t.dataset.x) setExamCell(t,val); else setWeekCell(t,val);
+  voiceAdvanceFrom(t);
+}
+function voiceHandleResult(ev){
+  let got=null;
+  for(let i=(ev.resultIndex||0);i<ev.results.length;i++){
+    const res=ev.results[i];
+    for(let j=0;j<res.length;j++){
+      const p=voiceParse(res[j].transcript);
+      if(p){ got=p; break; }
+    }
+    if(got) break;
+  }
+  if(!got){ toast('مسمعتش، قولي تاني'); return; }
+  const t=voiceCurrentCell();
+  if(!t){ toast('مفيش خانة شغالة — افتحي شاشة الدرجات'); return; }
+  if(got.gh){ voiceWrite(t,GH,false); return; }
+  const max=t.dataset.x?examMaxN():MAXES[+t.dataset.k];
+  let val=got.n, clipped=false;
+  if(val>max){ val=max; clipped=true; }
+  const now=Date.now();
+  const cellKey=(t.dataset.s||'')+':'+(t.dataset.k||t.dataset.x||'');
+  if(String(voiceLast.v)===String(val)&&voiceLast.cell===cellKey&&(now-voiceLast.t)<1300) return;              /* نفس الرقم ورا بعضه بسرعة = تكرار */
+  voiceWrite(t,String(val),clipped);
+}
+function voiceListenLoop(){
+  if(!voiceOn) return;
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;
   let r;
-  try{ r=new R(); }catch(e){ toast('مش عارف أشغل المايك'); return; }
-  r.lang='ar-EG'; r.interimResults=false; r.continuous=false; r.maxAlternatives=3;
-  _recog=r; _recogT=t;
-  if(btn){ btn.classList.add('rec'); btn.textContent='بسمع…'; }
-  const done=function(){ if(btn){ btn.classList.remove('rec'); btn.innerHTML=VOICE_MIC_HTML; } _recog=null; };
-  r.onresult=function(ev){
-    let got=null;
-    for(let i=0;i<ev.results.length&&!got;i++){
-      const alts=ev.results[i];
-      for(let j=0;j<alts.length;j++){ const p=voiceParse(alts[j].transcript); if(p){ got=p; break; } }
-    }
-    const tt=(_recogT&&document.body.contains(_recogT))?_recogT:null;
-    if(!got||!tt){ toast('مسمعتش، قولي تاني'); return; }
-    if(got.gh){ if(tt.dataset.x) setExamCell(tt,GH); else setWeekCell(tt,GH); return; }
-    const max=tt.dataset.x?examMaxN():MAXES[+tt.dataset.k];
-    let val=got.n;
-    if(val>max){ val=max; toast('الحد في الخانة دي '+ar(max)+' — كتبت '+ar(max)); }
-    if(tt.dataset.x) setExamCell(tt,String(val)); else setWeekCell(tt,String(val));
+  try{ r=new R(); }catch(e){ voiceStop('مش عارف أشغل المايك'); return; }
+  r.lang='ar-EG'; r.interimResults=false; r.continuous=true; r.maxAlternatives=3;
+  voiceRec=r;
+  r.onresult=voiceHandleResult;
+  r.onerror=function(e){
+    const er=e&&e.error;
+    if(er==='not-allowed'||er==='service-not-allowed'){ voiceStop('المايك مرفوض — اسمحي للموقع بالمايك'); return; }
+    if(er==='no-speech'||er==='aborted') return;                      /* عادي — هيعيد لوحده */
+    if(er==='network'){ voiceStop('الصوت محتاج نت'); return; }
   };
-  r.onerror=function(){ toast('مش سامع كويس — جرب تاني'); };
-  r.onend=done;
-  try{ r.start(); }catch(e){ done(); toast('مش عارف أشغل المايك'); }
+  r.onend=function(){
+    if(!voiceOn) return;
+    setTimeout(function(){ if(voiceOn) voiceListenLoop(); },280);     /* يرجع يسمع لوحده */
+  };
+  try{ r.start(); }catch(e){ setTimeout(function(){ if(voiceOn) voiceListenLoop(); },400); }
+}
+function voiceStart(){
+  if(!voiceSupported()){ toast('الرصد بالصوت محتاج كروم — الكيبورد شغال عادي'); return; }
+  if(!navigator.onLine){ toast('الصوت محتاج نت — الكيبورد شغال عادي'); return; }
+  if(voiceOn){ voiceStop('وقفت الرصد بالصوت'); return; }
+  voiceCell=voiceCurrentCell();
+  voiceOn=true; voiceLast={v:null,t:0};
+  voiceBar(); voiceSetInputmode('none');
+  if(document.activeElement&&document.activeElement.blur) { try{ document.activeElement.blur(); }catch(e){} }
+  voicePaint(); voiceListenLoop();
+  toast('قولي الأرقام — المايك شغال لحد ما تدوسي وقف');
 }
 
 function mkBarShow(t){
@@ -3732,7 +3823,7 @@ function mkBarShow(t){
       e.preventDefault();
       const t2=mkBarTarget;
       if(!t2||!document.body.contains(t2)) return;
-      if(btn.dataset.mk==='mic'){ voiceListen(t2); return; }
+      if(btn.dataset.mk==='mic'){ voiceStart(); return; }
       const v2=btn.dataset.mk==='gh'?GH:'';
       if(t2.dataset.x) setExamCell(t2,v2); else setWeekCell(t2,v2);
     });
@@ -3785,6 +3876,7 @@ function setWeekCell(t,val){
 }
 document.addEventListener('focusin',e=>{
   const t=e.target;
+  if(typeof voiceOn!=='undefined'&&voiceOn&&t&&t.matches&&(t.matches('#app input[data-k]')||t.matches('#app input[data-x]'))) return;
   if(t&&t.matches&&t.matches('#app input[data-k]')&&view.v==='week'&&view.tab==='mk'){ mkBarShow(t); return; }
   if(t&&t.matches&&t.matches('#app input[data-x]')&&view.v==='exams'){ mkBarShow(t); return; }
   if(t&&t.matches&&t.matches('.mkbar button')) return;
