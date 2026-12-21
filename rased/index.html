@@ -760,7 +760,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v102';
+const BUILD='v104';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -873,6 +873,7 @@ const GH='غ';
 const GH_RULE='zero';               /* 'zero' = صفر ويفضل في المقام | 'exclude' = برّه القسمة */
 function isGhCell(v){ const s=String(v==null?'':v).trim(); return s==='غ'||s==='غ.'; }
 /* ==== gh-rule:end ==== */
+/* مجموع أسبوع واحد: مجموع الأرقام المسجّلة فقط — مفيش أي تكبير للنسبة الكاملة (قاعدة ٢١ ديسمبر ٢٠٢٦). */
 function weekTotalC(marksC,maxesC,skipFlags,ghFlags){
   let sum=0,maxSum=0,any=false,all=true,gh=false;
   for(let k=0;k<marksC.length;k++){
@@ -883,8 +884,9 @@ function weekTotalC(marksC,maxesC,skipFlags,ghFlags){
     any=true; sum+=m; maxSum+=maxesC[k];
   }
   if(!any||maxSum===0) return {c:null,any:false,ok:false,full:false,gh:gh};
-  if(gh) return {c:sum,any:true,ok:all,full:false,gh:true};   /* فيه غ: المجموع مجموع الأرقام زي ما هي */
-  return {c:divRound(sum*2500,maxSum),any:true,ok:all,full:maxSum===2500,gh:false};
+  /* قاعدة رضا (٢١ ديسمبر): مجموع الأسبوع = مجموع الأرقام اللي فيه بس.
+     الأسبوع الناقص (خانة فاضية أو عمود مظلل) مبيتكبّرش للنسبة الكاملة، ومبيتحسبش كأنه كامل. */
+  return {c:sum,any:true,ok:all,full:maxSum===2500,gh:!!gh};
 }
 function meanC(list){
   const v=(list||[]).filter(x=>x!==null&&x!==undefined);
@@ -996,7 +998,7 @@ function rowMarks(c,w,sid){
   });
 }
 function rowTotal(c,w,sid){
-  /* المجموع = مجموع الخانات المرصودة × ٢٥ ÷ مجموع الحدود العظمى للمرصود — بأعداد صحيحة (سنتي). */
+  /* المجموع = مجموع الأرقام المرصودة في الأسبوع زي ما هي (سنتي) — من غير أي تكبير للنسبة الكاملة. */
   const raw=rowMarks(c,w,sid);
   const marksC=[],skip=[],gh=[];
   let over=false;
@@ -1009,7 +1011,7 @@ function rowTotal(c,w,sid){
     marksC.push(n);
   });
   const t=weekTotalC(marksC,MAXES_C,skip,gh);
-  return {sum:t.c===null?0:t.c/100, c:t.c, ok:t.ok, over, any:t.any, norm:t.any&&!t.full&&!t.gh, gh:!!t.gh};
+  return {sum:t.c===null?0:t.c/100, c:t.c, ok:t.ok, over, any:t.any, norm:t.any&&!t.full, gh:!!t.gh};
 }
 function isSkip(c,w){ return !!(c.skip&&c.skip[w]); }
 /* ٠ = حاضر، ١ = غايب بعذر، ٢ = غايب بدون عذر */
@@ -1689,7 +1691,7 @@ function scrWeek(){
     const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>{const on=shadeCol(c,k,w);
       return `<button class="colh${on?' off':''}" data-a="shadecol" data-k="${k}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${on?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span></button>`;}).join('')}</div></div>`;
     body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
-      <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، والأسبوع بيتحسب على الباقي ويتظبط على 25. باقي الأسابيع زي ما هي.</div>`;
+      <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، ومجموع الأسبوع بيبقى مجموع الأرقام المسجّلة فيه بس (مش بيتكبّر لـ25). باقي الأسابيع زي ما هي.</div>`;
   }
   const search=(db.opts&&db.opts.search&&c.students.length>6)?`<div class="qbar"><input id="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" autocomplete="off"><button data-a="qclear" aria-label="مسح">✕</button></div>`:'';
   const seg=`<div class="seg">
@@ -2236,6 +2238,7 @@ function scrCalc(){
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span><b style="font-size:13.5px">أعمال السنة + ${RULES().exams==='sum'?'مجموع الشهرين':'متوسط الشهرين'}</b>${ofMax(totMaxC()/100)}</span><span>${finLine}</span></div>
     </div>
     <div class="hint" style="margin:2px 4px 0">
+      مجموع الأسبوع = مجموع الأرقام المسجّلة فيه بس؛ الأسبوع اللي فيه خانة فاضية أو عمود مظلل مجموعه بيبقى أقل من 25 ومش بيتكبّر.<br>
       الخانة اللي فيها «غ» معناها غياب: بتتحسب صفر وبتفضل في القسمة، وبتضيف صفر لمجموع الأسبوع.<br>
       المقام: ${RULES().evalWeeks==='nominal'?'التقييم ثابت على 12 أسبوع':'التقييم على أسابيعه اللي فيها درجات فعلًا'}،
       و${RULES().otherWeeks==='nominal'?'الواجب والكراسة والمواظبة ثابتين على 16 أسبوع':'الواجب والكراسة والمواظبة على أسابيعهم المسجّلة'}.
@@ -2488,7 +2491,7 @@ function scrReview(){
       </div>
     </div>
     ${wkRows?`<h2 class="sec">الأسابيع الناقصة</h2><div class="card tight" style="padding:0">${wkRows}</div>`:'<div class="hint" style="margin:8px 4px">كل الأسابيع مكتملة.</div>'}
-    <div class="hint" style="margin:14px 4px">الأسبوع اللي فيه خانة فاضية مجموعه بيتحسب على 25 بالنسبة للخانات المرصودة فيه، والخانة المعلّمة كاختبار مش بتتحسب في المجموع ولا في المتوسط.</div>
+    <div class="hint" style="margin:14px 4px">مجموع الأسبوع = مجموع الأرقام المسجّلة فيه بس؛ لو فيه خانة فاضية أو عمود مظلل المجموع بيبقى أقل من 25 ومش بيتكبّر. والخانة المعلّمة كاختبار مش بتتحسب في المجموع ولا في المتوسط.</div>
   </div>`;
 }
 
@@ -2510,7 +2513,7 @@ function printInfo(){
   if(info) info.innerHTML='هيطلع '+ar(sheets)+' ورقة: '+parts.join(' + ')+'.';
   if(st){
     st.style.color=done===reqWeeks(c)?'var(--ok)':'var(--warn)';
-    st.innerHTML='الأسابيع المسجّلة '+ar(rec)+' من '+ar(reqWeeks(c))+' · '+ar(done)+' مكتملة.<br><span style="font-weight:400;color:var(--ink2)">متوسط الترم = مجموع متوسطات الأعمدة (التقييم على ١٢ أسبوع والباقي على ١٦، والمقام بيتبع اللي اتسجل)، والأسبوع الناقص مجموعه بيتحسب على 25 بالنسبة للخانات المرصودة فيه.</span>';
+    st.innerHTML='الأسابيع المسجّلة '+ar(rec)+' من '+ar(reqWeeks(c))+' · '+ar(done)+' مكتملة.<br><span style="font-weight:400;color:var(--ink2)">متوسط الترم = مجموع متوسطات الأعمدة (التقييم على ١٢ أسبوع والباقي على ١٦، والمقام بيتبع اللي اتسجل)، ومجموع كل أسبوع = مجموع الأرقام المسجّلة فيه بس (الأسبوع الناقص مبيتكبّرش لـ25).</span>';
   }
 }
 function scrPrint(){
@@ -2983,7 +2986,7 @@ function xlSheets(c){
         row.push(off?'':{v:isGhCell(rm[k])?'غ':(filled(rm[k])?Number(rm[k]):''),s:2});
       }
       const a=colName(c0-1), b=colName(c0+2), A=a+r, B=b+r;
-      const f='IF(COUNT('+A+':'+B+')+COUNTIF('+A+':'+B+',"غ")=0,"",ROUND(SUM('+A+':'+B+')*25/SUMPRODUCT($'+a+'$4:$'+b+'$4*((ISNUMBER('+A+':'+B+')+('+A+':'+B+'="غ"))>0)),0))';
+      const f='IF(COUNT('+A+':'+B+')+COUNTIF('+A+':'+B+',"غ")=0,"",SUM('+A+':'+B+'))';
       const t=rowTotal(c,w,st.id);
       row.push({f:f,v:(t.any?Math.round(t.sum):''),s:3});
     }
@@ -3342,7 +3345,7 @@ function sheetGrade(c,a,b,from){
       <thead><tr><th class="mc" rowspan="2">م</th><th class="nc" rowspan="2">الأسماء</th>${h1}</tr><tr>${h2}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    ${normAny?'<div class="sh-note">• مجموع معدّل على 25: الأسبوع فيه خانة فاضية أو مظللة، فالمجموع اتحسب على اللي فيه درجة واتظبط على ٢٥.</div>':''}
+    ${normAny?'<div class="sh-note">• مجموع الأسبوع من الأرقام المسجّلة بس: الأسبوع فيه خانة فاضية أو مظللة، فالمجموع أقل من ٢٥ ومش بيتكبّر.</div>':''}
     ${shFoot()}
   </section>`;
 }
@@ -3405,7 +3408,7 @@ function sheetAlt(c){
         </thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="afoot"><span>كل خانة = مجموع الأسبوع من 25</span><span>• = مجموع معدّل على 25</span><span>— = لا توجد درجات</span><span>الشهران من ${mxd(examMaxN())} لكل شهر</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
+      <div class="afoot"><span>كل خانة = مجموع الأسبوع من 25</span><span>• = مجموع الأرقام المسجّلة بس (أسبوع ناقص)</span><span>— = لا توجد درجات</span><span>الشهران من ${mxd(examMaxN())} لكل شهر</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
     </section>`;
   }
   return out;
@@ -3716,7 +3719,7 @@ appEl.addEventListener('click',e=>{
       }});
       return;
     }
-    if(!confirm('عمود «'+MKLAB[k]+'» هيتشال من الأسبوع '+WKNAME[w0-1]+' بس، لكل الطلبة في الفصل.\n\nالأسبوع ده هيتحسب على '+ar(rest)+' ويتظبط على 25. باقي الأسابيع زي ما هي.')) return;
+    if(!confirm('عمود «'+MKLAB[k]+'» هيتشال من الأسبوع '+WKNAME[w0-1]+' بس، لكل الطلبة في الفصل.\n\nمجموع الأسبوع ده هيبقى مجموع الأرقام المسجّلة فيه بس (أعلى مجموع ممكن '+ar(rest)+')، ومش هيتكبّر لـ25. باقي الأسابيع زي ما هي.')) return;
     cur[k]=true; c.shadeW[w0]=cur;
     save(); render();
     toast('العمود مظلل في الأسبوع '+WKNAME[w0-1]+': '+MKLAB[k], {label:'تراجع', run:()=>{
