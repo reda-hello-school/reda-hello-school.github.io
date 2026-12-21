@@ -698,6 +698,24 @@ input.mk.ghcell{color:#a32020;font-weight:800;text-align:center}
 .scn-magtip{font-size:12px;color:var(--ink2);line-height:1.7;font-weight:700}
 .scn-tabs{flex-wrap:wrap;overflow:visible}
 
+
+/* --- كارت الأسبوع: ناقص كذا خانة + النهاردة --- */
+.wk .wmiss{display:block;margin-top:4px;font-size:10px;font-weight:800;color:var(--warn)}
+.wk .wmiss.ok{color:var(--ok)}
+.wk.now{outline:2px solid var(--teal2);outline-offset:1px}
+.wk .wn{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:99px;background:var(--teal);color:#fff;font-size:9.5px;font-weight:800}
+
+/* --- وضع واضح: خط أكبر وتباين أعلى لشاشة الرصد في الفصل --- */
+body.bigcell .stu .mkfields input{height:56px;font-size:20px;font-weight:800;border-color:#b9c9d0}
+body.bigcell .stu .mkhead .tx{font-size:16px;font-weight:700}
+body.bigcell .stu .mkhead .no{font-size:13.5px}
+body.bigcell .mkhdr .colh b{font-size:11px}
+body.bigcell .mkhdr .colh span{font-size:15px}
+body.bigcell .stu .mkfields i{font-size:11px;color:#2c4652}
+body.bigcell table.gs td.c{height:56px;font-size:20px;font-weight:800;color:#0a1a20;border-bottom-color:#c2d2d8}
+body.bigcell table.gs td.wt{height:56px;font-size:17px}
+body.bigcell table.gs td.c input.cin{font-size:20px;font-weight:800}
+body.bigcell table.gs thead tr.subrow th{font-size:11px}
 </style>
 </head>
 <body>
@@ -729,7 +747,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v94';
+const BUILD='v96';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -996,6 +1014,33 @@ function shadedColsInWeek(c,w){ let n=0; for(let k=0;k<4;k++) if(shadeCol(c,k,w)
 function isCellSkip(c,w,sid,k){ return !!(c.skipCells&&c.skipCells[w]&&c.skipCells[w][sid]&&c.skipCells[w][sid][k]); }
 function skipCount(c){ let n=0; for(let w=1;w<=WEEKS;w++) if(isSkip(c,w)) n++; return n; }
 function reqWeeks(c){ return WEEKS-skipCount(c); }
+function weekMissing(c,w){                                  /* خانات ناقصة في أسبوع واحد */
+  if(isSkip(c,w)) return 0;
+  let n=0;
+  students(c).forEach(s=>{ rowMarks(c,w,s.id).forEach((v,i)=>{ if(!isCellSkip(c,w,s.id,i)&&!shadeCol(c,i,w)&&!filled(v)) n++; }); });
+  return n;
+}
+function curWeek(){                                        /* رقم الأسبوع اللي تاريخه النهاردة (0 لو برّه الترم) */
+  const st=new Date(db.start+'T00:00:00');
+  if(isNaN(st.getTime())) return 0;
+  const n=new Date(); const t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  const w=Math.floor((t0-st.getTime())/86400000/7)+1;
+  return (w>=1&&w<=WEEKS)?w:0;
+}
+function printCheck(c){                                    /* اللي ناقص واللي أكبر من الحد قبل الطباعة */
+  let miss=0, over=0;
+  for(let w=1;w<=WEEKS;w++){
+    if(isSkip(c,w)) continue;
+    students(c).forEach(s=>{
+      rowMarks(c,w,s.id).forEach((v,i)=>{
+        if(isCellSkip(c,w,s.id,i)||shadeCol(c,i,w)) return;
+        if(!filled(v)){ miss++; return; }
+        const n=num(v); if(n!==null&&n>MAXES[i]) over++;
+      });
+    });
+  }
+  return {miss,over};
+}
 function missingCells(c){
   let miss=0;
   for(let w=1;w<=WEEKS;w++){
@@ -1185,6 +1230,7 @@ function render(){
   if(window.__voiceOn&&!(view.v==='week'&&view.tab==='mk')) voiceStop();
   if(window.__voiceNames&&view.v!=='stus') vnStop();   /* المايك يقف لو خرجنا من شاشة الدرجات */
   const app=document.getElementById('app');
+  document.body.classList.toggle('bigcell', !!(db.opts&&db.opts.big));
   try{ app.innerHTML=viewHTML(); }
   catch(err){
     view={v:'home'};
@@ -1209,6 +1255,7 @@ function render(){
   if(typeof gsToolsRemove==='function'&&view.v!=='sheet') gsToolsRemove();
   if(view.v==='sheet') gsEdges();
   if(view.v==='regprev'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
+  if(view.v==='home'){ unitsPaint(); unitsRefresh(); }
 }
 
 function viewHTML(){
@@ -1243,6 +1290,29 @@ function topBar(title,sub,opts){
 }
 
 /* ============ screen: home ============ */
+/* ============ عدد الأجهزة اللي فتحت الأبلكيشن (قراءة بس من نفس العدّاد) ============ */
+const UNITS_KEY='rased.units';
+function unitsCached(){ try{ return JSON.parse(localStorage.getItem(UNITS_KEY)||'null'); }catch(e){ return null; } }
+function unitsPaint(){
+  const el=document.getElementById('unitsLine'); if(!el) return;
+  const u=unitsCached();
+  if(!u||!u.n){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.innerHTML='الأبلكيشن اتفتح على <b style="color:var(--teal)">'+ar(u.n)+'</b> أجهزة لحد دلوقتي';
+}
+function unitsRefresh(){
+  const u=unitsCached(), now=Date.now();
+  if(u&&now-(u.t||0)<10*60*1000){ unitsPaint(); return; }
+  try{
+    fetch('https://abacus.jasoncameron.dev/get/reda-hello-school.github.io/rased-users',{mode:'cors'})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(j){
+        if(!j||typeof j.value!=='number') return;
+        try{ localStorage.setItem(UNITS_KEY,JSON.stringify({n:j.value,t:Date.now()})); }catch(e){}
+        unitsPaint();
+      }).catch(function(){});
+  }catch(e){}
+}
 function scrHome(){
   const cs=db.classes;
   let body='';
@@ -1261,6 +1331,7 @@ function scrHome(){
     <div class="row" style="margin-top:10px">
       <button class="btn soft sm" data-a="globals">بيانات المدرسة والمعلم</button>
     </div>
+    <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     ${canStore?'':'<div class="card tight" style="margin-top:12px;background:#fbe9e9;border-color:#f0cccc"><div class="tiny">الحفظ التلقائي غير متاح في هذا المتصفح. افتح التطبيق من رابطه في كروم حتى تُحفظ البيانات.</div></div>'}
   </div>`;
 }
@@ -1292,22 +1363,23 @@ function scrNewClass(){
 /* ============ screen: class ============ */
 function scrClass(){
   const c=getClass(); if(!c) return scrHome();
-  const d=doneWeeks(c), n=c.students.length, miss=missingCells(c);
+  const d=doneWeeks(c), n=c.students.length, miss=missingCells(c), rec=recordedWeeks(c), cw=curWeek();
   const weeks=[];
   for(let w=1;w<=WEEKS;w++){
     const cls=isSkip(c,w)?'skip':(weekDone(c,w)?'done':(weekTouched(c,w)?'part':''));
-    const st=weekStatus(c,w);
-    weeks.push(`<button class="wk ${cls}" data-a="week" data-w="${w}">
+    const st=weekStatus(c,w), wm=weekMissing(c,w);
+    const miss=cls==='done'?'<span class="wmiss ok">مكتمل ✓</span>':((cls==='part'&&wm)?`<span class="wmiss">ناقص ${ar(wm)} خانة</span>`:'');
+    weeks.push(`<button class="wk ${cls}${cw===w?' now':''}" data-a="week" data-w="${w}">
       <span class="dot"></span><b>الأسبوع ${WKNAME[w-1]}</b>
       <span>${shortDate(weekStart(w))}</span>
-      <span class="wst ${st==='shade'?'shade':st}">${st==='shade'?'مظلل':st==='rec'?'مرصود':'فاضي'}</span></button>`);
+      <span class="wst ${st==='shade'?'shade':st}">${st==='shade'?'مظلل':st==='rec'?'مرصود':'فاضي'}</span>${miss}${cw===w?'<span class="wn">النهاردة</span>':''}</button>`);
   }
   return topBar(c.name||'الفصل',(c.grade?c.grade+' · ':'')+ar(n)+' طالب',{act:'<button class="act" data-a="set" aria-label="إعدادات">⚙</button>'})+
   `<div class="wrap">
     <div class="card tight">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-size:13px;font-weight:700;color:var(--ink2)">تقدّم الرصد</div>
-        <div style="font-size:13px;font-weight:800;color:var(--teal)">${ar(d)} من ${ar(reqWeeks(c))}</div>
+        <div style="font-size:13px;font-weight:800;color:var(--teal)">${ar(rec)} فيها بيانات · ${ar(d)} كاملة</div>
       </div>
       <div class="bar"><i style="width:${Math.round(d/Math.max(1,reqWeeks(c))*100)}%"></i></div>
       ${skipCount(c)?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(skipCount(c))} أسبوع مظلل (مش بيتحسب)</div>`:''}
@@ -1320,7 +1392,10 @@ function scrClass(){
       <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
     </div>
     <h2 class="sec">الأسابيع</h2>
-    <button class="swapbar in" data-a="swapopen">بدّل الأسابيع ⇄</button>
+    <div class="row" style="margin-bottom:8px;gap:8px">
+      ${cw?`<button class="btn soft sm" data-a="curweek" style="flex:1">الأسبوع الحالي</button>`:''}
+      <button class="btn ghost sm" data-a="swapopen" style="flex:1">بدّل الأسابيع ⇄</button>
+    </div>
     <div class="wgrid">${weeks.join('')}</div>
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
@@ -1563,7 +1638,8 @@ function scrWeek(){
       <b>${isSkip(c,w)?'الأسبوع مظلل بالكامل':'عمود مظلل في الأسبوع ده:'}</b> ${shNow.map(k=>esc(MKLAB[k])).join(' · ')}
       <span>${isSkip(c,w)?'مفيش رصد ومش بيتحسب في المتوسط':'مش بيتحسب في الأسبوع ده بس — باقي الأسابيع زي ما هي'}</span>
     </div>`:'';
-  const colBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="shadepanel">ظلّل عمود لكل الطلاب${shNow.length?' ('+ar(shNow.length)+' مظلل)':''}</button></div>`;
+  const colBtn=`<div class="row" style="margin-top:14px"><button class="btn ghost sm wide" data-a="shadepanel">ظلّل عمود لكل الطلاب${shNow.length?' ('+ar(shNow.length)+' مظلل)':''}</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost sm wide" data-a="bigcell">${(db.opts&&db.opts.big)?'رجّعي الوضع العادي (خط أصغر)':'وضع واضح: خط أكبر وتباين أعلى'}</button></div>`;
   const panel=shadePanel?`<div class="shadepanel">
       <div class="sp-h"><b>أعمدة الأسبوع ${WKNAME[w-1]}</b><button data-a="shadepanel">تم</button></div>
       ${[0,1,2,3].map(k=>{const off=shadeCol(c,k,w);
@@ -1638,6 +1714,7 @@ function scrSheet(){
       <button class="gbtn" data-a="newclass">+ فصل جديد</button>
       <button class="gbtn" data-a="stus">+ إضافة طالب</button>
       <button class="gbtn ghost" data-a="week1">عرض الأسبوع</button>
+      <button class="gbtn ghost" data-a="bigcell">${(db.opts&&db.opts.big)?'وضع عادي':'وضع واضح'}</button>
     </div>
     <button class="swapbar" data-a="swapopen">بدّل الأسابيع ⇄</button>`;
   return head+`<div class="sheetwrap" id="sw"><table class="gs" id="gs"><colgroup>${cols.join('')}</colgroup>
@@ -3410,6 +3487,12 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='scan'){ scnOpen(); return; }
   if(a==='week1'){ go({v:'week',c:view.c||db.active,w:1}); return; }
+  if(a==='curweek'){
+    const w=curWeek();
+    if(!w){ toast('النهاردة برّه أسابيع الترم'); return; }
+    go({v:'week',c:view.c||db.active,w,tab:weekTouched(getClass(),w)?'mk':'att'}); return;
+  }
+  if(a==='bigcell'){ db.opts=db.opts||{}; db.opts.big=!db.opts.big; save(); render(); toast(db.opts.big?'وضع واضح: خط أكبر وتباين أعلى':'رجع الوضع العادي'); return; }
   if(a==='print'){ go({v:'regprev',c:view.c||db.active}); return; }
   if(a==='sum'){ go({v:'sum',c:view.c||db.active}); return; }
   if(a==='week'){
@@ -5049,6 +5132,13 @@ function regSheets(c){
 }
 function printRegister(){
   const c=getClass(); if(!c){ toast('اختاري فصل الأول'); return; }
+  const q=printCheck(c);
+  if(q.miss||q.over){
+    const bits=[];
+    if(q.miss) bits.push('فيه '+ar(q.miss)+' خانة ناقصة');
+    if(q.over) bits.push('فيه '+ar(q.over)+' خانة أكبر من الحد');
+    if(!confirm(bits.join(' و')+'، تحبي تطبعي كده؟')) return;
+  }
   const root=document.getElementById('printRoot');
   root.innerHTML=regSheets(c).join('');
   setTimeout(()=>window.print(),80);
