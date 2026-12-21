@@ -729,7 +729,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v93';
+const BUILD='v94';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -5545,10 +5545,8 @@ if('serviceWorker' in navigator){
     if(localStorage.getItem('rcSent')) return;       /* الجهاز ده اتعد قبل كده */
     const dev=localStorage.getItem('rcDev')||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
     localStorage.setItem('rcDev',dev);
-    localStorage.setItem('rcSent','1');               /* بنعلّم فورًا عشان التحديث السريع مايعدّش مرتين */
-    fetch('https://abacus.jasoncameron.dev/hit/reda-hello-school.github.io/rased-units',{mode:'cors',keepalive:true}).then(function(r){
-      if(!r||!r.ok) localStorage.removeItem('rcSent');  /* لو الطلب مامشيش، بندوّر تاني في الفتحة الجاية */
-    }).catch(function(){ try{ localStorage.removeItem('rcSent'); }catch(e){} });
+    localStorage.setItem('rcSent','1');               /* بنعلّم فورًا: الجهاز يتعد مرة واحدة بس، ومايتعدّش مرتين لو الصفحة عملت تحديث */
+    fetch('https://abacus.jasoncameron.dev/hit/reda-hello-school.github.io/rased-users',{mode:'cors',keepalive:true}).catch(function(){});
   }catch(e){}
 })();
 /* فحص أول ما الصفحة تفتح، وكمان كل دقيقة لو الصفحة مفتوحة على طول */
