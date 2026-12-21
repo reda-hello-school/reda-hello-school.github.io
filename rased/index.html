@@ -729,7 +729,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v87';
+const BUILD='v88';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1182,7 +1182,8 @@ window.addEventListener('popstate',e=>{ view=validView((e.state&&e.state.view)||
 window.addEventListener('resize',()=>{ const tp=document.querySelector('#app .top'); if(tp) document.documentElement.style.setProperty('--head-h',Math.round(tp.getBoundingClientRect().height)+'px'); });
 
 function render(){
-  if(window.__voiceOn&&!(view.v==='week'&&view.tab==='mk')) voiceStop();   /* المايك يقف لو خرجنا من شاشة الدرجات */
+  if(window.__voiceOn&&!(view.v==='week'&&view.tab==='mk')) voiceStop();
+  if(window.__voiceNames&&view.v!=='stus') vnStop();   /* المايك يقف لو خرجنا من شاشة الدرجات */
   const app=document.getElementById('app');
   try{ app.innerHTML=viewHTML(); }
   catch(err){
@@ -2099,6 +2100,85 @@ function scrCalc(){
 }
 
 /* ============ screen: students ============ */
+/* ================= تسجيل أسماء الطلاب بالصوت ================= */
+let vnOn=false, vnRec=null, vnDraft=[], vnLast={name:'',t:0}, vnBarEl=null, vnTimer=null;
+function vnNorm(s){ return voiceNorm(s).replace(/\s+/g,' ').trim(); }
+function vnBar(){
+  if(vnBarEl&&document.body.contains(vnBarEl)) return vnBarEl;
+  const el=document.createElement('div');
+  el.id='vnBar'; el.className='vbar';
+  el.innerHTML='<span class="vb-dot"></span><span class="vb-tx" id="vnTx">بسمع… قولي الأسماء</span><button type="button" id="vnStop">وقف</button>';
+  document.body.appendChild(el);
+  el.querySelector('#vnStop').addEventListener('click',function(){ vnStop('وقفت التسجيل بالصوت'); });
+  vnBarEl=el; return el;
+}
+function vnPaint(){
+  if(!vnBarEl) return;
+  const tx=vnBarEl.querySelector('#vnTx'); if(!tx) return;
+  tx.textContent='بسمع… '+ar(vnDraft.length)+' أسماء';
+}
+function vnStop(msg){
+  vnOn=false; window.__voiceNames=false;
+  if(vnTimer){ clearTimeout(vnTimer); vnTimer=null; }
+  if(vnRec){ try{ vnRec.onend=null; vnRec.onresult=null; vnRec.abort(); }catch(e){} vnRec=null; }
+  if(vnBarEl){ vnBarEl.remove(); vnBarEl=null; }
+  if(msg) toast(msg);
+}
+function vnAdd(raw){
+  const name=String(raw||'').replace(/\s+/g,' ').trim();
+  const c=getClass();
+  if(!name||vnNorm(name).length<3){ toast('مسمعتش الاسم، قولي تاني'); return false; }
+  const key=vnNorm(name);
+  if(vnLast.name===key&&(Date.now()-vnLast.t)<4000){ toast('نفس الاسم اتكرر — مش هيتضاف تاني'); return false; }
+  const dup=vnDraft.some(function(d){ return vnNorm(d)===key; })||(c&&c.students.some(function(s){ return vnNorm(s.name)===key; }));
+  if(dup){ vnLast={name:key,t:Date.now()}; toast('«'+name+'» موجود بالفعل'); return false; }
+  vnDraft.push(name); vnLast={name:key,t:Date.now()};
+  if(view.v==='stus') render();
+  vnPaint();
+  return true;
+}
+function vnLoop(){
+  if(!vnOn) return;
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let r;
+  try{ r=new R(); }catch(e){ vnStop('مش عارف أشغل المايك'); return; }
+  r.lang='ar-EG'; r.interimResults=false; r.continuous=false; r.maxAlternatives=3;
+  vnRec=r;
+  r.onresult=function(ev){
+    let txt=null;
+    for(let i=0;i<ev.results.length&&!txt;i++){
+      const res=ev.results[i];
+      for(let j=0;j<res.length;j++){ const t=(res[j].transcript||'').trim(); if(t){ txt=t; break; } }
+    }
+    if(txt) vnAdd(txt); else toast('مسمعتش الاسم، قولي تاني');
+  };
+  r.onerror=function(e){
+    const er=e&&e.error;
+    if(er==='not-allowed'||er==='service-not-allowed'){ vnStop('المايك مرفوض — اسمحي للموقع بالمايك'); }
+  };
+  r.onend=function(){
+    if(!vnOn) return;
+    vnTimer=setTimeout(function(){ if(vnOn) vnLoop(); },900);   /* وقفة قصيرة قبل الاسم اللي بعده */
+  };
+  try{ r.start(); }catch(e){ vnTimer=setTimeout(function(){ if(vnOn) vnLoop(); },1200); }
+}
+function vnStart(){
+  if(!voiceSupported()){ toast('التسجيل بالصوت محتاج كروم — الكتابة شغالة عادي'); return; }
+  if(!navigator.onLine){ toast('الصوت محتاج نت — الكتابة شغالة عادي'); return; }
+  if(vnOn){ vnStop('وقفت التسجيل بالصوت'); return; }
+  vnOn=true; window.__voiceNames=true; vnLast={name:'',t:0};
+  vnBar(); vnPaint(); vnLoop();
+  toast('قولي اسم الطالب وبعدين اسكتي لحظة — وبعدين اللي بعده');
+}
+function vnSave(){
+  const c=getClass(); if(!c) return;
+  const names=vnDraft.map(function(n){ return String(n||'').trim(); }).filter(Boolean);
+  if(!names.length){ toast('مفيش أسماء لسه'); return; }
+  names.forEach(function(n){ c.students.push({id:uid(),name:n}); });
+  save(); vnDraft=[]; vnStop(); render();
+  toast('اتحفظ '+ar(names.length)+' طالب');
+}
+
 function scrStudents(){
   const c=getClass(); if(!c) return scrHome();
   const rows=c.students.map((s,i)=>`<div class="ed">
@@ -2108,7 +2188,22 @@ function scrStudents(){
       <button class="mini" data-a="down" data-s="${s.id}" aria-label="أسفل">▼</button>
       <button class="mini del" data-a="del" data-s="${s.id}" aria-label="حذف">✕</button>
     </div>`).join('');
+  const vnPanel = (vnDraft.length||vnOn) ? `<h2 class="sec">أسماء بالصوت — للمراجعة قبل الحفظ</h2>
+    <div class="card tight">
+      ${vnDraft.length?vnDraft.map((n,i)=>`<div class="ed">
+        <span class="no">${ar(i+1)}</span>
+        <input class="nm" data-vn="${i}" value="${esc(n)}" autocomplete="off">
+        <button class="mini del" data-a="vndel" data-i="${i}" aria-label="حذف">✕</button>
+      </div>`).join(''):'<div class="tiny" style="padding:8px 2px;color:var(--ink2)">لسه مفيش أسماء — قولي الاسم بصوتك</div>'}
+      <div class="addbar"><input id="vnNew" placeholder="إضافة اسم يدوي" autocomplete="off"><button data-a="vnadd">+</button></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" data-a="vnsave" style="flex:1">تم، احفظي (${ar(vnDraft.length)})</button>
+        <button class="btn ghost sm" data-a="vncancel">إلغاء</button>
+      </div>
+    </div>` : '';
   return topBar('الطلاب',(c.name||'')+' · '+ar(c.students.length)+' طالب',{})+`<div class="wrap">
+    <button class="btn wide ${vnOn?'':'soft'}" data-a="voicenames" style="margin-bottom:10px">${vnOn?'إيقاف التسجيل بالصوت':'التسجيل بالصوت (محتاج نت)'}</button>
+    ${vnPanel}
     <div class="list">
       ${rows||'<div style="padding:18px;text-align:center;color:var(--ink2);font-size:14px">لا يوجد طلاب بعد</div>'}
       <div class="addbar"><input id="newStu" placeholder="اسم الطالب الجديد" autocomplete="off"><button data-a="addstu">+</button></div>
@@ -3276,6 +3371,16 @@ appEl.addEventListener('click',e=>{
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
+  if(a==='voicenames'){ vnStart(); render(); return; }
+  if(a==='vndel'){ vnDraft.splice(+el.dataset.i,1); render(); return; }
+  if(a==='vnadd'){
+    const inp=document.getElementById('vnNew'); const v=inp?inp.value.trim():'';
+    if(!v){ toast('اكتبي الاسم الأول'); return; }
+    if(vnDraft.some(d=>vnNorm(d)===vnNorm(v))){ toast('الاسم ده موجود في القايمة'); return; }
+    vnDraft.push(v); render(); return;
+  }
+  if(a==='vnsave'){ vnSave(); return; }
+  if(a==='vncancel'){ vnDraft=[]; vnStop(); render(); toast('اتلغى — مفيش حاجة اتحفظت'); return; }
   if(a==='swapopen'){ openSwapSheet(parseInt((el&&el.dataset&&el.dataset.w)||'0',10)||0); return; }
   if(a==='swapundo'){
     const c=getClass(); if(!c||!c.lastSwap) return;
@@ -3504,6 +3609,7 @@ function applyFilter(){
 }
 appEl.addEventListener('input',e=>{
   const t=e.target, c=getClass();
+  if(t.matches&&t.matches('input[data-vn]')){ vnDraft[+t.dataset.vn]=t.value; return; }
   if(t.id==='q'){ q=t.value; applyFilter(); return; }
   if(t.matches('input[data-k]')&&c){
     const sid=t.dataset.s, k=+t.dataset.k, w=view.w;
@@ -3860,9 +3966,10 @@ function placeDpad(){
 }
 if(window.visualViewport){ visualViewport.addEventListener('resize',placeDpad); visualViewport.addEventListener('scroll',placeDpad); }
 document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='hidden'&&window.__voiceOn) voiceStop();   /* الأبلكيشن اتصغّر → المايك يقف */
+  if(document.visibilityState==='hidden'&&window.__voiceOn) voiceStop();
+  if(document.visibilityState==='hidden'&&window.__voiceNames) vnStop();   /* الأبلكيشن اتصغّر → المايك يقف */
 });
-window.addEventListener('pagehide',function(){ if(window.__voiceOn) voiceStop(); });
+window.addEventListener('pagehide',function(){ if(window.__voiceOn) voiceStop(); if(window.__voiceNames) vnStop(); });
 function syncDpad(){
   const show=(view.v==='week'&&view.tab==='mk'&&document.querySelectorAll('#app input[data-k]').length>0);
   dpad.hidden=!show; if(show) placeDpad();
