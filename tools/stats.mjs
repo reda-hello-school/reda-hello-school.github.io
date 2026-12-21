@@ -13,16 +13,21 @@ function dayKeys(ts){
   for(let h=0;h<24;h++) keys.push('d1-h-'+y+m+day+pad(h));
   return {day:`${y}-${m}-${day}`, keys};
 }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let calls=0;
 async function readKey(k){
   for(let attempt=0;attempt<3;attempt++){
     try{
+      calls++;
+      if(calls%20===0) await wait(4000);          /* حد الخدمة ٣٠ طلب في ١٠ ثواني */
       const r=await fetch(`${BASE}/get/${NS}/${k}`,{headers:{'cache-control':'no-store'}});
+      await wait(120);
       if(r.status===404) return 0;
       if(!r.ok) throw new Error('http '+r.status);
       const j=await r.json();
       return typeof j.value==='number'?j.value:0;
     }catch(e){
-      await new Promise(r=>setTimeout(r,700));
+      await wait(1200);
     }
   }
   return null;                       // مش عارفين — بنسيبها null بدل ما نكتب صفر غلط
