@@ -798,7 +798,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v118';
+const BUILD='v120';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2722,7 +2722,7 @@ function scrTerm1(){
 
 /* ============ screen: averages table + xlsx ============ */
 function avgsRows(c){
-  const em=examMaxC()/100, tm=totMaxC()/100;
+  const em=examMaxC()/100, tm=totMaxC()/100, isSum=RULES().exams==='sum';
   return [
     {key:'ev', col:'التقييم', short:'التقييم', label:'التقييم من 10', max:10, get:sid=>termWorkAvgC(c,sid).cols[2].avgC},
     {key:'hw', col:'الواجب', short:'الواجب', label:'الواجب من 5', max:5, get:sid=>termWorkAvgC(c,sid).cols[0].avgC},
@@ -2731,6 +2731,8 @@ function avgsRows(c){
     {key:'work', col:'أعمال السنة', short:'أعمال السنة', label:'أعمال السنة من 25', max:25, tot:true, get:sid=>termWorkAvgC(c,sid).totalC},
     {key:'e1', col:'الشهر الأول', short:'الشهر الأول', label:'الشهر الأول من '+mxd(examMaxN()), max:examMaxN(), get:sid=>examC(((c.exams||{})[sid]||{}).e1)},
     {key:'e2', col:'الشهر الثاني', short:'الشهر الثاني', label:'الشهر الثاني من '+mxd(examMaxN()), max:examMaxN(), get:sid=>examC(((c.exams||{})[sid]||{}).e2)},
+    {key:'ex', col:(isSum?'مجموع الشهرين':'متوسط الشهرين'), short:'متوسط الشهرين',
+     label:(isSum?'مجموع الشهرين من ':'متوسط الشهرين من ')+mxd(em), max:em, get:sid=>examAvgC(c,sid)},
     {key:'tot', col:'متوسط الفصل الدراسي الأول', short:'متوسط الفصل', label:'متوسط الفصل الدراسي الأول من '+mxd(tm), max:tm, tot:true, get:sid=>finalTotalC(c,sid).totalC}
   ];
 }
@@ -3555,7 +3557,7 @@ function sheetAvgs(c){
         <thead><tr><th class="am">م</th><th class="an">اسم الطالب</th>${head}</tr></thead>
         <tbody>${body}</tbody>
       </table>
-      <div class="afoot"><span>التقييم والواجب والكراسة والمواظبة = متوسط الأسابيع المسجّلة</span><span>أعمال السنة من 25</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
+      <div class="afoot"><span>التقييم والواجب والكراسة والمواظبة = متوسط الأسابيع المسجّلة</span><span>أعمال السنة من 25</span><span>${RULES().exams==='sum'?'مجموع':'متوسط'} الشهرين = ${RULES().exams==='sum'?'الشهر الأول + الشهر الثاني':'(الشهر الأول + الشهر الثاني) ÷ 2'} من ${mxd(examMaxC()/100)}</span><span class="pg">${ar(pg+1)} / ${ar(pages)}</span></div>
     </section>`;
   }
   return out;
