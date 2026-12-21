@@ -1,4 +1,4 @@
-const C='rased-v137';
+const C='rased-v143';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg'];
 self.addEventListener('install',e=>{
@@ -22,6 +22,8 @@ self.addEventListener('message',e=>{ if(e.data&&e.data.type==='SKIP_WAITING') se
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
+  /* طلبات السيرفرات التانية (عدّاد الأجهزة وغيره) بتعدّي من غير كاش — عشان الأرقام تبقى حديثة والعدّ ما يتلغي */
+  try{ if(new URL(req.url).origin!==self.location.origin) return; }catch(_){ return; }
   const isDoc=req.mode==='navigate'||(req.headers.get('accept')||'').includes('text/html');
   if(isDoc){
     /* الشبكة الأول ومن غير كاش HTTP خالص — الصفحة بتيجي جديدة كل مرة */
