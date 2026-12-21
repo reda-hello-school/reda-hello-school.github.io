@@ -798,7 +798,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v116';
+const BUILD='v118';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1788,7 +1788,7 @@ function scrWeek(){
     const cs0=colSums(c,w);
     const hdr=`<div class="mkhdr"><div class="mkfields">${[0,1,2,3].map(k=>{const on=shadeCol(c,k,w);
       return `<div class="colh${on?' off':''}"><b>${MKSHORT[k]} / ${ar(MAXES[k])}</b><span data-col="${k}">${on?'مظلل':(cs0[k].n?fmtN(cs0[k].sum):'—')}</span>
-        <button class="colshbtn${on?' on':''}" data-a="colshade" data-k="${k}" ${isSkip(c,w)?'disabled':''} aria-label="${on?'شيل تظليل العمود':'تظليل العمود لكل الطلاب'}">${on?'شيل التظليل':'ظلّل الخانة'}</button></div>`;}).join('')}</div></div>`;
+        <button class="colshbtn${on?' on':''}" data-a="colshade" data-k="${k}" ${isSkip(c,w)?'disabled':''} aria-label="${on?'شيل تظليل العمود':'تظليل العمود لكل الطلاب'}">${on?'شيل':'ظلّل الخانة'}</button></div>`;}).join('')}</div></div>`;
     body=`${hdr}<div class="list" style="background:transparent;border:0;box-shadow:none">${rows}</div>
       <div class="hint" style="margin:10px 4px 0">كتابة «غ» في خانة: غياب — بتتحسب صفر والخانة بتفضل في القسمة. لو الكيبورد مش فيه حرف غ، زرار «غ غياب» تحت بيحطها في الخانة اللي شغالة.<br>تظليل العمود بيخص الأسبوع ده بس: اضغطي على عنوان العمود فوق أو على زرار «تظليل عمود». العمود المظلل مش بيتحسب في الأسبوع ده لكل الطلبة، ومجموع الأسبوع بيبقى مجموع الأرقام المسجّلة فيه بس (مش بيتكبّر لـ25). باقي الأسابيع زي ما هي.</div>`;
   }
