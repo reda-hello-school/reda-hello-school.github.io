@@ -731,7 +731,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v83';
+const BUILD='v84';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2182,7 +2182,6 @@ function scrSettings(){
     <button class="btn ghost wide" style="margin-top:10px" onclick="forceUpdate()">تحديث التطبيق لآخر نسخة</button>
     ${c?`<h2 class="sec">أدوات</h2>
     <div class="card tight">
-      <button class="btn ghost sm wide" data-a="demo" style="margin-bottom:8px">إضافة 12 طالبًا تجريبيًا للتجربة</button>
       <button class="btn danger sm wide" data-a="delclass">حذف هذا الفصل</button>
     </div>`:''}
   </div>`;
@@ -3511,11 +3510,6 @@ appEl.addEventListener('click',e=>{
     document.body.appendChild(aa); aa.click(); aa.remove(); URL.revokeObjectURL(url); return;
   }
   if(a==='restore'){ document.getElementById('fileIn').click(); return; }
-  if(a==='demo'){
-    const names=['أحمد سيد','مريم عبد الله','يوسف حسن','فاطمة علي','محمد إبراهيم','سلمى ماهر','عمر خالد','نور الدين','هبة سمير','كريم فؤاد','آية مصطفى','زياد رضا'];
-    names.forEach(n=>c.students.push({id:uid(),name:n}));
-    save(); render(); return;
-  }
   if(a==='delclass'){
     if(!confirm('حذف الفصل «'+(c.name||'')+'» وكل بياناته؟ لا يمكن الرجوع.')) return;
     db.classes=db.classes.filter(x=>x.id!==c.id);
@@ -4674,8 +4668,6 @@ function rgGradePage(c,a,b,last){
     r3+=`<th class="rgmx">${mxd(examMaxN())}</th><th class="rgmx">${mxd(examMaxN())}</th><th class="rgmx">${mxd(examMaxC()/100)}</th>`;
     r1+=`<th class="rgwk rgsum rg3" rowspan="2">درجة<br>الفصل<br>الدراسي<br>الأول</th>`;
     r3+=`<th class="rgmx">${mxd(rgTermMax())}</th>`;
-    r1+=`<th class="rgwk rgsum rg3" rowspan="2">درجة<br>آخر<br>العام</th>`;
-    r3+=`<th class="rgmx">${mxd(rgYearMax())}</th>`;
     r1+=`<th class="rgwk rgsum rg3" rowspan="2">الإجمالي</th>`;
     r3+=`<th class="rgmx">${mxd(rgAllMax())}</th>`;
   }
@@ -4697,8 +4689,8 @@ function rgGradePage(c,a,b,last){
       cells+=`<td class="rgtot">${tw.missC===4?'':rgC(tw.totalC)}</td>`;
       cells+=`<td>${isGhCell(e.e1)?'غ':rgC(examC(e.e1))}</td><td>${isGhCell(e.e2)?'غ':rgC(examC(e.e2))}</td><td>${rgC(examAvgC(c,s.id))}</td>`;
       cells+=`<td class="rgtot">${rgC(finalTotalC(c,s.id).totalC)}</td>`;
-      cells+=`<td></td><td></td>`;
-    }else if(last){ for(let k=0;k<11;k++) cells+='<td></td>'; }
+      cells+=`<td></td>`;
+    }else if(last){ for(let k=0;k<10;k++) cells+='<td></td>'; }
     body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${rgName(c,i)}</td>${cells}</tr>`;
   }
   const pg=RG_PAGES.findIndex(p=>p[0]===a)+1;
@@ -4885,7 +4877,6 @@ function rgXlsxGrade(c){
   lab[base+5]={v:'الأول',s:1}; lab[base+6]={v:'الثاني',s:1}; lab[base+7]={v:RULES().exams==='sum'?'المجموع':'المتوسط',s:1};
   mx[base+5]={v:examMaxN(),s:1}; mx[base+6]={v:examMaxN(),s:1}; mx[base+7]={v:examMaxC()/100,s:1};
   band.push({v:'درجة الفصل الدراسي الأول',s:1}); lab.push(null); mx.push({v:rgTermMax(),s:1});
-  band.push({v:'درجة آخر العام',s:1}); lab.push(null); mx.push({v:rgYearMax(),s:1});
   band.push({v:'الإجمالي',s:1}); lab.push(null); mx.push({v:rgAllMax(),s:1});
   rows.push(band); rows.push(lab); rows.push(mx);
   for(let i=0;i<RG_ROWS;i++){
@@ -4912,8 +4903,8 @@ function rgXlsxGrade(c){
       row.push(isGhCell(e.e2)?'غ':rgNumC(examC(e.e2)));
       row.push(rgNumC(examAvgC(c,s.id)));
       row.push(rgNumC(finalTotalC(c,s.id).totalC));
-    }else{ for(let k=0;k<11;k++) row.push(null); }
-    row.push(null,null);
+    }else{ for(let k=0;k<10;k++) row.push(null); }
+    row.push(null);
     rows.push(row);
   }
   rows.push(null);
