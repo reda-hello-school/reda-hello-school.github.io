@@ -798,7 +798,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v122';
+const BUILD='v124';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -5282,7 +5282,7 @@ function rgRowsN(c){ return Math.max(1,((c&&c.students)||[]).length); }
 function rgFitStyle(n,kind){
   const base=(kind==='att')?2.84:3.02;          /* ارتفاع الصف القديم (مم) */
   const avail=(kind==='att')?146:152;           /* المساحة المتاحة للصفوف في A4 أفقي بعد الرأس والتذييل */
-  const h=Math.min(10,Math.max(base,avail/Math.max(n,1)));
+  const h=Math.min(16,Math.max(base,avail/Math.max(n,1)));
   const k=Math.min(1.85,Math.max(1,h/base));    /* معامل تكبير الخط (بحد أقصى ~١٤pt) */
   return `--rgh:${h.toFixed(2)}mm;--rgk:${k.toFixed(3)}`;
 }
