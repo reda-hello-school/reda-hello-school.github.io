@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v360';
+const BUILD='v361';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -6653,7 +6653,7 @@ function rgCover(c){
       <div class="rg-sign"><span>مدير المدرسة</span></div>
     </div>
   </div>`;
-  return rgPage(inner,'rg-port');
+  return rgPage(inner,'rg-land');
 }
 
 /* ---------- محضر الغلق ---------- */
@@ -6672,7 +6672,7 @@ function rgClose(c){
     <p class="rg-p rg-pr">المقر بما فيه/ ......................................................</p>
     <div class="rg-signs"><span>مدير المدرسة</span><span>الموجه</span><span>المعلم المشرف</span></div>
   </div>`;
-  return rgPage(inner,'rg-port');
+  return rgPage(inner,'rg-land');
 }
 
 function rgNameLines(nm){ const t=String(nm||'').trim(); return t.length>20?2:1; }   /* عمود الاسم 42mm: الاسم الطويل بيلف على سطرين */
@@ -6724,6 +6724,23 @@ function regSheets(c){
     return out;
   } finally { PR_MODE=false; }
 }
+function printHintGo(){
+  if(document.getElementById('prHint')) { return; }
+  const el=document.createElement('div'); el.id='prHint'; el.className='sheetmodal';
+  el.innerHTML='<div class="pc" style="max-width:420px">'+
+    '<h3>خطوتين في نافذة الطباعة</h3>'+
+    '<div class="tiny" style="color:var(--ink2);line-height:1.95">١) اختار ورق <b>A4</b>.<br>٢) اختار الاتجاه <b>«أفقي / Landscape»</b>.<br>كده الجدول بيطلع كامل من غير ما يتقص.</div>'+
+    '<button class="btn c-green wide" data-ph="go" style="margin-top:12px">تمام، اطبع</button>'+
+    '<div class="row" style="margin-top:8px"><button class="btn ghost wide" data-ph="no">إلغاء</button></div>'+
+    '</div>';
+  document.body.appendChild(el);
+  el.addEventListener('click',function(ev){
+    const b=ev.target.closest?ev.target.closest('[data-ph]'):null;
+    if(!b){ if(ev.target===el) el.remove(); return; }
+    el.remove();
+    if(b.getAttribute('data-ph')==='go') setTimeout(function(){ try{ window.print(); }catch(e){} },120);
+  });
+}
 function printRegister(){
   const c=getClass(); if(!c){ toast('اختر فصل الأول'); return; }
   const q=printCheck(c);
@@ -6735,7 +6752,7 @@ function printRegister(){
   }
   const root=document.getElementById('printRoot');
   root.innerHTML=regSheets(c).join(''); rgFitNames(root);
-  setTimeout(()=>window.print(),80);
+  printHintGo();
 }
 
 /* ============ إكسل السجل الرسمي (٣ أوراق في ملف واحد) ============ */
