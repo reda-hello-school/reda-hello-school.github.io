@@ -911,7 +911,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v357';
+const BUILD='v358';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1058,6 +1058,60 @@ function payRevoke(msg){
   try{ toast(msg||'الكود ده اتلغى — الخدمات الخمسة اتقفلت'); }catch(e){}
   try{ render(); }catch(e){}
 }
+let paySecTry=false;
+function payNote(msg,wa){
+  if(document.getElementById('payNoteBox')) return;
+  const el=document.createElement('div'); el.id='payNoteBox';
+  el.innerHTML='<div class="pc">'+
+    '<h3>الترخيص محتاج مراجعة</h3>'+
+    '<div class="tiny" style="color:var(--ink2);line-height:1.95">'+esc(msg||'')+'</div>'+
+    '<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:8px">الرصد والغياب والطلاب وسجل الدرجات شغالين عادي من غير الكود — المقفول بس الخدمات الخمسة.</div>'+
+    (wa?'<button class="btn c-green wide" data-pn="wa" style="margin-top:12px">كلّم الدعم على واتساب '+esc(PAY_WA_DISP)+'</button>':'')+
+    '<div class="row" style="margin-top:10px"><button class="btn ghost wide" data-pn="0">إغلاق</button></div>'+
+    '</div>';
+  document.body.appendChild(el);
+  el.addEventListener('click',function(ev){
+    const b=ev.target.closest?ev.target.closest('[data-pn]'):null;
+    if(!b){ if(ev.target===el) el.remove(); return; }
+    el.remove();
+    if(b.getAttribute('data-pn')==='wa'){
+      const lic=payLoad();
+      const txt='عايز أظبط ترخيص رصد\nكود الجهاز: '+payDevId()+(lic&&lic.code?('\nكود التفعيل: '+lic.code):'');
+      const u='https://wa.me/'+PAY_WA+'?text='+encodeURIComponent(txt);
+      try{ window.open(u,'_blank'); }catch(e2){ location.href=u; }
+    }
+  });
+}
+function payLockNote(srvMsg){
+  payNote(srvMsg||'الجهاز ده متفعّل قبل كده. لو مسحت التطبيق أو غيّرت الموبايل، كلّم الدعم على واتساب عشان نفكّ الجهاز.',true);
+}
+/* السر ضاع أو مش مطابق: بنحاول نجدده بنفس الكود مرة واحدة بهدوء، ولو مش ممكن بنشرح ونفتح طريق الدعم */
+function paySecretFix(st){
+  if(!st||!st.code) return;
+  if(st.sec){
+    payNote('بيانات الترخيص على الجهاز مش مطابقة للسيرفر، فالمزايا الخمسة مقفولة مؤقتًا. كلّم الدعم على واتساب عشان نراجع الترخيص.',true);
+    return;
+  }
+  if(paySecTry) return; paySecTry=true;
+  const dev=payDevId(), code=st.code;
+  fetch(PAY_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({deviceId:dev,code:code,supportsSecret:true})})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status,body:j||{}}; }); })
+    .then(function(res){
+      paySecTry=false;
+      if(res.status===200&&!res.body.error){
+        const exp=Number(res.body.exp)||0, sig=String(res.body.sig||''), sec=String(res.body.deviceSecret||res.body.device_secret||'');
+        return paySigOK(code,dev,exp,sig).then(function(ok){
+          if(!ok) return;
+          const cur=payLoad(); cur.ok=true; cur.code=code; cur.deviceId=dev; cur.exp=exp; cur.sig=sig; cur.lastCheck=Date.now(); if(sec) cur.sec=sec; paySave();
+          PAY_V={state:'ok'}; try{ render(); }catch(e){}
+        });
+      }
+      if(res.status===409) payLockNote(res.body&&res.body.message);
+      else if(res.status===429){ const rm=Number(res.body.retryAfterMinutes||5); payNote('استني '+ar(rm)+' دقيقة وجرّب تاني.'); }
+      else payNote('مقدرتش أتأكد من ترخيص الجهاز. جرّب تدخل الكود تاني من «خدمات إضافية» — ولو المشكلة فضلت كلّم الدعم على واتساب.',true);
+    })
+    .catch(function(){ paySecTry=false; });
+}
 function payVerify(force){
   const st=payLoad();
   if(payBadge()!=='ok') return;
@@ -1065,7 +1119,9 @@ function payVerify(force){
   const now=Date.now();
   if(!force && st.lastCheck && (now-st.lastCheck)<20*1000) return;
   const secQ=paySec();
-  fetch(PAY_CHECK,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(secQ?{deviceId:st.deviceId,code:st.code,secret:secQ}:{deviceId:st.deviceId,code:st.code})})
+  const chkBody={deviceId:st.deviceId,code:st.code};
+  if(secQ) chkBody.deviceSecret=secQ;
+  fetch(PAY_CHECK,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(chkBody)})
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status,body:j||{}}; }); })
     .then(function(res){
       if(res&&res.status===200&&res.body&&res.body.ok!==false){
@@ -1080,7 +1136,14 @@ function payVerify(force){
           try{ render(); }catch(e){}
         });
       }
-      if(res&&(res.status===404||res.status===403||res.status===410)){
+      const e=String((res&&res.body&&res.body.error)||'');
+      if(res.status===403&&e==='device_secret'){ paySecretFix(st); return; }
+      if(res.status===429){
+        const rm=Number((res.body&&(res.body.retryAfterMinutes||res.body.retry_after_minutes))||5);
+        payNote('استني '+ar(rm)+' دقيقة وجرّب تاني.'); return;
+      }
+      if(res.status===409&&(e==='device_locked'||e==='device_limit')){ payLockNote(res.body&&res.body.message); return; }
+      if(res.status===404||res.status===403||res.status===410){
         const cur=payLoad();
         if(cur.ok&&cur.code===st.code) payRevoke();
       }
@@ -1089,6 +1152,8 @@ function payVerify(force){
 }
 function payErrText(err,msg){
   const e=String(err||'');
+  if(e==='device_locked') return msg||'الجهاز ده متفعّل قبل كده — كلّم الدعم على واتساب عشان نفكّ الجهاز';
+  if(e==='device_secret') return 'الترخيص مش مطابق للجهاز — كلّم الدعم على واتساب';
   if(e==='not_found') return 'الكود مش صح — راجعي الكود اللي وصلك';
   if(e==='device_limit'||e==='already_used'||e==='used'||e==='device_mismatch'||e==='taken') return 'الكود ده مستخدم على جهاز تاني — الكود بيشتغل على جهاز واحد بس';
   if(e==='missing_fields'||e==='bad_request') return 'مشكلة في الطلب — جرّبي تاني';
@@ -1101,7 +1166,7 @@ function payActivate(code){
   if(c.replace(/[^A-Z0-9]/g,'').length<6) return Promise.resolve({ok:false,msg:'اكتبي كود التفعيل اللي وصلك'});
   if(!navigator.onLine) return Promise.resolve({ok:false,msg:'التفعيل محتاج نت مرة واحدة بس'});
   payBusy=true;
-  return fetch(PAY_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({deviceId:payDevId(),code:c})})
+  return fetch(PAY_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({deviceId:payDevId(),code:c,supportsSecret:true})})
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status,body:j||{}}; }); })
     .then(function(res){
       payBusy=false;
@@ -1116,7 +1181,8 @@ function payActivate(code){
           return {ok:true};
         });
       }
-      return {ok:false,msg:payErrText(res.body.error)};
+      if(res.status===429){ const rm=Number(res.body.retryAfterMinutes||res.body.retry_after_minutes||5); return {ok:false,msg:'استني '+ar(rm)+' دقيقة وجرّب تاني'}; }
+      return {ok:false,msg:payErrText(res.body.error,res.body.message)};
     })
     .catch(function(){ payBusy=false; return {ok:false,msg:'محتاج نت مرة واحدة للتفعيل — جرّبي تاني'}; });
 }
@@ -4526,13 +4592,13 @@ async function admWho(){
 async function admApi(path,body){
   const lic=payLoad();
   const secS=paySec();
-  const q='deviceId='+encodeURIComponent(payDevId())+(lic&&lic.code?('&code='+encodeURIComponent(lic.code)):'')+(secS?('&secret='+encodeURIComponent(secS)):'');
+  const q='deviceId='+encodeURIComponent(payDevId())+(lic&&lic.code?('&code='+encodeURIComponent(lic.code)):'')+(secS?('&deviceSecret='+encodeURIComponent(secS)):'');
   const url=PAY_BASE+path+(path.indexOf('?')<0?'?'+q:'&'+q);
   const tk=admTok();
   const h={'content-type':'application/json'};
   if(tk) h['x-rsd-session']=tk;
   try{
-    const b2=body?Object.assign({deviceId:payDevId()},(payLoad().code?{code:payLoad().code}:{}),(secS?{secret:secS}:{}),body):null;
+    const b2=body?Object.assign({deviceId:payDevId()},(payLoad().code?{code:payLoad().code}:{}),(secS?{deviceSecret:secS}:{}),body):null;
     const r=await fetch(url, b2?{method:'POST',headers:h,body:JSON.stringify(b2)}:{cache:'no-store',headers:tk?{'x-rsd-session':tk}:{}});
     if(r.status===401) return {auth:true};
     if(r.status===404) return {na:true};
