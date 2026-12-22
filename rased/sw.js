@@ -1,4 +1,4 @@
-const C='rased-v221';
+const C='rased-v222';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg'];
 self.addEventListener('install',e=>{
