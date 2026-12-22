@@ -1,6 +1,44 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<!--
+  صفحة البوابة للينك العام.
+  التركيب: تحط السكريبت اللي تحت ده في أول <head> بتاع index.html بتاع التطبيق.
+  لو المستخدم عنده بيانات قديمة أو تفعيل → التطبيق بيفتح عادي.
+  لو جديد → بيشوف صفحة «التطبيق بقى بفلوس» بدل التطبيق.
+  عايز تطفّيها؟ شيل السكريبت. خلاص.
+-->
+<script>
+(function () {
+  try {
+    var hasData = !!localStorage.getItem('rased.v1');
+    var hasLic  = !!localStorage.getItem('rased.lic');
+    if (hasData || hasLic) return;               // اللي عنده نسخة شغال زي ما هو
+  } catch (e) { return; }
+
+  document.documentElement.innerHTML = `
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>رصد</title>
+  <style>
+   *{box-sizing:border-box}
+   body{margin:0;font-family:"Noto Sans Arabic",system-ui,Tahoma,sans-serif;background:linear-gradient(175deg,#0d4a5c,#16809a);
+        color:#12262c;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+   .c{background:#fff;border-radius:22px;padding:26px 20px;max-width:380px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+   .l{width:56px;height:56px;border-radius:16px;background:#0d4a5c;color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;margin:0 auto 14px}
+   h1{font-size:21px;margin:0 0 8px}
+   p{font-size:14px;color:#5d7076;line-height:1.8;margin:0 0 16px}
+   a{display:block;background:#25d366;color:#08301b;text-decoration:none;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
+   .m{font-size:12.5px;color:#93a5ab;margin-top:14px}
+  </style></head>
+  <body><div class="c">
+    <div class="l">ر</div>
+    <h1>تطبيق رصد بقى بفلوس</h1>
+    <p>النسخة الكاملة 150 جنيه، دفعة واحدة، من غير اشتراك.<br>لو عندك نسخة قديمة على الجهاز هتشتغل زي ما هي.</p>
+    <a href="https://wa.me/20XXXXXXXXXX?text=%D8%B9%D8%A7%D9%8A%D8%B2%D8%A9%20%D8%A3%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%B1%D8%B5%D8%AF">اطلبيها على واتساب</a>
+    <div class="m">وصلت هنا وعندك نسخة؟ افتح التطبيق من الأيقونة اللي على جهازك.</div>
+  </div></body>`;
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d4a5c">
