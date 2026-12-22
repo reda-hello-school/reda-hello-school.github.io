@@ -24,7 +24,8 @@ const rows=Object.keys(raw).map(function(sid){
   const v=raw[sid]||{};
   const s=typeof v.s==='number'?v.s:null;
   const e=typeof v.e==='number'?v.e:null;
-  return {nick:v.nick||'', s:s, e:e, dur:e&&s?Math.round(((e-s)/60000)*10)/10:null};
+  const ADM='klSnkS6lHieMh8r3hGUO62onw6M2';
+  return {nick:(v.dev===ADM?'admin':(v.nick||'')), s:s, e:e, dur:e&&s?Math.round(((e-s)/60000)*10)/10:null};
 }).filter(r=>r.s).sort((a,b)=>a.s-b.s);
 
 const closed=rows.filter(r=>r.e);
