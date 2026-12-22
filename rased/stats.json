@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T18:45:51.853Z",
+ "generated_at": "2026-12-22T21:46:34.364Z",
  "timezone": "Africa/Cairo (UTC+2)",
  "day": "2026-12-22",
  "hours": [
@@ -85,22 +85,22 @@
   },
   {
    "hour": 20,
-   "count": 6
+   "count": 10
   },
   {
    "hour": 21,
-   "count": 0
+   "count": 16
   },
   {
    "hour": 22,
-   "count": 0
+   "count": 47
   },
   {
    "hour": 23,
-   "count": 0
+   "count": 37
   }
  ],
- "total_today": 392,
+ "total_today": 496,
  "peak": {
   "hour": 17,
   "count": 53
