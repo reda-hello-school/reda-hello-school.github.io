@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v359';
+const BUILD='v360';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -944,6 +944,29 @@ async function paySigOK(code,deviceId,exp,sig){
     const data=new TextEncoder().encode(String(code)+'|'+String(deviceId)+'|'+String(exp));
     return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,arr,data);
   }catch(e){ return false; }
+}
+const SHARE_URL='https://reda-hello-school.github.io/rased/';
+const SHARE_TXT='جرّبي تطبيق رصد الدرجات — رصد أسبوعي لدرجات وغياب التلاميذ، ومتوسطات تلقائية وسجل رسمي جاهز للطباعة. بيشتغل من غير نت بعد أول فتحة:\n'+SHARE_URL;
+function shareApp(){
+  try{
+    if(navigator.share){
+      navigator.share({title:'رصد الدرجات',text:SHARE_TXT}).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  const w='https://wa.me/?text='+encodeURIComponent(SHARE_TXT);
+  try{ const o=window.open(w,'_blank'); if(!o) location.href=w; }catch(e){ location.href=w; }
+}
+/* ping فتح التطبيق: مرة واحدة في الفتحة، من غير أي رسالة ولا انتظار */
+function openPing(){
+  try{
+    if(!navigator.onLine) return;
+    const KEY='rased.openPing', now=Date.now();
+    let last=0; try{ last=Number(sessionStorage.getItem(KEY)||0)||0; }catch(e){}
+    if(last && (now-last)<30*60*1000) return;
+    try{ sessionStorage.setItem(KEY,String(now)); }catch(e){}
+    fetch(PAY_BASE+'/open',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({deviceId:payDevId()}),keepalive:true}).catch(function(){});
+  }catch(e){}
 }
 function paySec(){ try{ const st=payLoad(); return String((st&&st.sec)||''); }catch(e){ return ''; } }
 function payLoad(){
@@ -2425,6 +2448,7 @@ function scrHome(){
     <button class="btn c-blue wide" style="margin-top:10px" data-a="svcopen">خدمات إضافية</button>
     ${annCard()}
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
+    <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -5846,6 +5870,7 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='notifyno'){ try{ localStorage.setItem('rased.notifNo','1'); }catch(e){} render(); return; }
   if(a==='lockedvid'){ lockedVidShow(); return; }
+  if(a==='shareapp'){ shareApp(); return; }
   if(a==='anndismiss'){ try{ localStorage.setItem('rased.ann.seen',String((annState&&annState.ts)||'')); }catch(e){} render(); return; }
   if(a==='chatdel'){ chatDel(el.dataset.id); return; }
   if(a==='chatlock'){ chatLockToggle(); return; }
@@ -7160,6 +7185,7 @@ view=db.seenAbout?{v:'home'}:{v:'about'};   /* الشاشة الافتتاحية
 saveView(); history.replaceState({view},'');
 try{ paySigCheck(); }catch(e){}
 render();
+try{ openPing(); }catch(e){}
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
 let _chkBusy=false,_chkAt=0;
