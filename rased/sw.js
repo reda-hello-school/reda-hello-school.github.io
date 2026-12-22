@@ -1,6 +1,6 @@
-const C='rased-v284';
+const C='rased-v285';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg'];
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp'];
 self.addEventListener('install',e=>{
   e.waitUntil(
     caches.open(C).then(c=>Promise.all(ASSETS.map(u=>
