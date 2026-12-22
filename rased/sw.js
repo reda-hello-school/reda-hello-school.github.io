@@ -1,4 +1,4 @@
-const C='rased-v215';
+const C='rased-v216';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg'];
 self.addEventListener('install',e=>{
@@ -34,4 +34,12 @@ self.addEventListener('fetch',e=>{
     return;
   }
   e.respondWith(caches.match(req).then(r=>r||fetch(req).then(res=>{ const copy=res.clone(); caches.open(C).then(c=>c.put(req,copy)).catch(()=>{}); return res; })));
+});
+/* ضغطة على الإشعار تفتح التطبيق على الشات */
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    for(const c of cs){ try{ c.focus(); c.postMessage({type:'OPEN_CHAT'}); return; }catch(_){} }
+    return self.clients.openWindow('./');
+  }));
 });
