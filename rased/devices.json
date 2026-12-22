@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-22T00:23:57.778Z",
+ "generated_at": "2026-12-22T00:24:55.806Z",
  "timezone": "Africa/Cairo",
  "day": "2026-12-22",
- "today_devices": 1,
+ "today_devices": 2,
  "returned_devices": 0,
- "new_devices": 1,
- "total_devices_ever": 1,
+ "new_devices": 2,
+ "total_devices_ever": 2,
  "days": [
   {
    "day": "2026-12-22",
-   "devices": 1,
+   "devices": 2,
    "returned": 0,
-   "new_devices": 1
+   "new_devices": 2
   }
  ]
 }
