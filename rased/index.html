@@ -911,7 +911,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v356';
+const BUILD='v357';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2372,6 +2372,10 @@ function scrAbout(){
     </div>
     <h2 class="sec">المزايا</h2>
     <div class="card tight" style="padding:6px 12px">${rows}</div>
+    <h2 class="sec">الخصوصية</h2>
+    <div class="card tight" style="background:#eef5f7;border-color:#cfe0e6">
+      <div class="hint" style="margin:0;line-height:1.9">الرصد بالصوت بيستخدم الميكروفون لحظياً للتحويل لنص بس، ومفيش تسجيل ولا تخزين.</div>
+    </div>
     <h2 class="sec">عن الأبلكيشن</h2>
     <div class="card tight">
       <div class="hint" style="margin:0 0 6px;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
