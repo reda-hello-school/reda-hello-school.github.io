@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v432';
+const BUILD='v433';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -5006,6 +5006,7 @@ function scrClass(){
       <button class="btn c-orange sm" data-a="avgs">المتوسطات${payLock()}</button>
       <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
     </div>
+    <div class="row" style="margin-bottom:14px"><button class="btn c-orange wide" data-a="gsdiff">تعديل درجات شيت الرصد</button></div>
     <h2 class="sec">الأسابيع</h2>
     <div class="row" style="margin-bottom:8px;gap:8px">
       ${cw?`<button class="btn c-blue sm" data-a="curweek" style="flex:1">الأسبوع الحالي</button>`:''}
@@ -5269,6 +5270,7 @@ function scrSheet(){
     <thead><tr class="wkrow">${h1.join('')}</tr><tr class="subrow">${h2.join('')}</tr></thead>
     <tbody>${rows}</tbody></table></div><div class="edgehint" id="edge"></div>
     <div class="row" style="margin:12px 14px 0"><button class="btn sm" data-a="xgx">صدّري الدرجات إكسل</button></div>
+    <div class="row" style="margin:10px 14px 0"><button class="btn c-orange wide" data-a="gsdiff">تعديل درجات شيت الرصد</button></div>
     <div class="hint" style="margin:8px 14px 0">اضغط على أي خانة واكتب الرقم، والكيبورد بيفتح لوحده. إنتر بينقّل للخانة اللي جنبها في نفس الصف، والأسهم بتتنقل. اسحبي بصباعك يمين وشمال عشان تشوف باقي الأسابيع — الاسم والمتوسط ثابتين.</div>`;
 }
 function gsWeekTotalText(c,w,sid){
@@ -7701,6 +7703,14 @@ appEl.addEventListener('click',e=>{
   if(a==='globals'){ go({v:'set',c:null}); return; }
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ if(!payGate()) return; go({v:'sheet',c:view.c||db.active}); return; }
+  if(a==='gsdiff'){
+    const gc=getClass(); if(!gc) return;
+    const gw=gsStartedWeek();
+    MSG_CTX='عندي فرق في الرصد — فصل '+(gc.name||'')+(gw?(' · الأسبوع '+WKNAME[gw-1]):'');
+    ADM.msg=null; ADM.msgNa=false; go({v:'msg'}); admMsgLoad();
+    [200,600,1200,2000].forEach(function(ms){ setTimeout(function(){ const t=document.getElementById('msgIn'); if(t&&document.activeElement!==t) t.focus(); },ms); });
+    return;
+  }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
   if(a==='howcalc'){
     const cc=getClass(); if(!cc) return;
