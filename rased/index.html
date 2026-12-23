@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v427';
+const BUILD='v428';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2333,6 +2333,67 @@ function urlB64ToU8(s){
   for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
   return a;
 }
+/* ===== إشعارات الإدارة: لما معلمة تبعت رسالة يروح إشعار لموبايل الإدارة ===== */
+let ADM_UNREAD=0, admNotifAt=0, admUnreadT=0;
+function admNotifyNew(n){
+  try{
+    if(notifState()!=='granted') return;
+    if(Date.now()-admNotifAt<5*60*1000) return;
+    admNotifAt=Date.now();
+    if(!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.ready.then(function(reg){
+      reg.showNotification('رسايل جديدة من معلمات',{body:ar(n)+' رسالة جديدة على رصد — افتح لوحة الإدارة',icon:'./icon-192.png',badge:'./icon-192.png',tag:'rased-adm',renotify:true,data:{url:'./'}});
+    }).catch(function(){});
+  }catch(e){}
+}
+function admBadgePaint(){
+  const n=Number(ADM_UNREAD)||0;
+  try{ if(navigator.setAppBadge){ if(n) navigator.setAppBadge(n).catch(function(){}); else if(navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); } }catch(e){}
+  Array.prototype.forEach.call(document.querySelectorAll('[data-a="admopen"]'),function(btn){
+    let bd=btn.querySelector('.ubadge');
+    if(!n){ if(bd) bd.remove(); return; }
+    if(!bd){ bd=document.createElement('span'); bd.className='ubadge'; btn.appendChild(bd); }
+    bd.textContent=ar(n);
+  });
+}
+async function admUnreadTick(){
+  try{
+    if(!admTok()) return;
+    if(!navigator.onLine) return;
+    const r=await admApi('/admin/msgs');
+    if(!r||!r.data) return;
+    const th=(r.data.threads||[]).filter(function(x){ return !/^dmxzTEST/i.test(String((x&&x.deviceId)||'')); });
+    const n=th.reduce(function(a,t){ return a+(Number(t&&t.unread)||0); },0);
+    const grew=n>ADM_UNREAD;
+    ADM_UNREAD=n;
+    admBadgePaint();
+    if(grew) admNotifyNew(n);
+    try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
+  }catch(e){}
+}
+function admUnreadStart(){
+  if(admUnreadT) return;
+  admUnreadTick();
+  admUnreadT=setInterval(function(){ if(document.visibilityState==='visible') admUnreadTick(); },60000);
+}
+/* اشتراك إشعارات الإدارة: بيتسجل في خيط الجهاز بعلامة __PUSHADM__ عشان المرسل يبعت للإدارة بس */
+async function pushAdminSubscribe(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)) return null;
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(VAPID_PUB)});
+    const j=sub.toJSON();
+    const r=await admApi('/msg',{text:'__PUSHADM__'+JSON.stringify({endpoint:j.endpoint,keys:j.keys,dev:payDevId()})});
+    try{
+      const dd=(r&&r.data)||{};
+      const mid=dd.id||(dd.message&&dd.message.id)||(dd.msg&&dd.msg.id)||'';
+      if(mid) await admApi('/msg/read',{messageId:mid});
+    }catch(e){}
+    try{ localStorage.setItem('rased.pushAdmOn',String(Date.now())); }catch(e){}
+    return (r&&!r.err&&!r.net)?sub:null;
+  }catch(e){ return null; }
+}
 async function pushSubscribe(){
   try{
     if(!('serviceWorker' in navigator)||!('PushManager' in window)) return null;
@@ -2374,6 +2435,19 @@ function notifBar(){
     return '<div class="card tight" style="margin-bottom:10px"><div style="font-size:13.5px;font-weight:800;line-height:1.7">فعّل الإشعارات عشان يوصلك كل جديد</div>'+
       '<div class="row" style="margin-top:8px"><button class="btn c-teal sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div></div>';
   }catch(e){ return ''; }
+}
+function admNotifCard(){
+  const st=notifState();
+  let on=''; try{ on=localStorage.getItem('rased.pushAdmOn')||''; }catch(e){}
+  const ready=(st==='granted'&&on);
+  const line=ready?'إشعارات الإدارة مفعّلة على الجهاز ده ✓ — أول ما معلمة تبعت رسالة هيوصلك إشعار.':
+    (st==='denied'?'الإشعارات مقفولة من إعدادات المتصفح. افتحها من المتصفح وبعدها ارجع هنا.':
+      (st==='unsupported'?'المتصفح ده مش بيدعم الإشعارات.':'فعّل إشعارات الإدارة على الجهاز ده عشان يوصلك كل رسالة من المعلمات على طول.'));
+  return '<div class="card tight" style="background:'+(ready?'#eefaf3':'#f4f1fb')+';border-color:'+(ready?'#cbe9d8':'#ddd3f0')+'">'+
+    '<b style="font-size:15px">إشعارات الإدارة</b>'+
+    '<div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">'+esc(line)+'</div>'+
+    (ready?'':'<div class="row" style="margin-top:8px"><button class="btn c-violet sm wide" data-a="admnotif">فعّل إشعارات الإدارة</button></div>')+
+    '<div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.8">الإشعار بيتبعت للإدارة بس، ومجمّع: لو وصلوا كذا رسالة ورا بعض بيوصلك إشعار واحد فيهم العدد.</div></div>';
 }
 function chatMount(){
   chatListen(); dmStart(); chatPaint();
@@ -2664,7 +2738,7 @@ function scrHome(){
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
     <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
     <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
-    ${(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
+    ${(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px;position:relative">الإدارة — كل الصلاحيات'+(ADM_UNREAD?'<span class="ubadge">'+ar(ADM_UNREAD)+'</span>':'')+'</button>':''}
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -3810,7 +3884,7 @@ function scrPrep(){
         </button></div>`;
     }).join('');
   }
-  const admBtn=(typeof ADM!=='undefined'&&(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })()))?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':'';
+  const admBtn=(typeof ADM!=='undefined'&&(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })()))?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px;position:relative">الإدارة — كل الصلاحيات'+(ADM_UNREAD?'<span class="ubadge">'+ar(ADM_UNREAD)+'</span>':'')+'</button>':'';
   return topBar('رصد درجات إعدادي','المرحلة الإعدادية · '+ar(db.year),{noback:true,act:liveChip()})+
   `<div class="wrap" style="padding-bottom:40px">${notifCard()}${body}
     <button class="btn c-violet wide" data-a="ppnew" style="margin-top:4px">+ إضافة فصل إعدادي</button>
@@ -6446,6 +6520,7 @@ function scrAdm(){
   const stat=[['أكواد صادرة',sales&&sales.issued],['مبيعة',sales&&sales.sold],['مفعّلة دلوقتي',sales&&sales.active],['لسه ما اتفعّلتش',sales&&sales.unused],['موقوفة',sales&&sales.disabled],['الإجمالي (جنيه)',sales&&sales.revenue]];
   return topBar('الإدارة','',{})+`<div class="wrap">
     ${ADM.auth?admLoginCard():''}
+    ${!ADM.auth?admNotifCard():''}
     ${!ADM.auth?`
     <div class="card tight" style="background:#f4f1fb;border-color:#ddd3f0">
       <b style="font-size:15px">الإدارة — كل الصلاحيات في مكان واحد</b>
@@ -7627,6 +7702,15 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='admrepopen2'){ go({v:'admrep'}); admLoad(); admLoginsLoad(); return; }
   if(a==='admrepopen'){ const i=String(el.dataset.i||''); ADM.repOpen=(ADM.repOpen===i?'':i); render(); return; }
+  if(a==='admnotif'){
+    if(notifState()==='granted'){ pushAdminSubscribe().then(function(sb){ toast(sb?'إشعارات الإدارة اتفعّلت على الجهاز ده ✓':'مقدرتش أسجّل الإشعار — جرّب تاني'); render(); }); return; }
+    if(!('Notification' in window)){ toast('المتصفح ده مش بيدعم الإشعارات'); return; }
+    Notification.requestPermission().then(function(pr){
+      if(pr!=='granted'){ toast('الإشعارات مرفوضة — تقدر تفتحها من إعدادات المتصفح'); render(); return; }
+      pushAdminSubscribe().then(function(sb){ toast(sb?'إشعارات الإدارة اتفعّلت على الجهاز ده ✓':'مقدرتش أسجّل الإشعار — جرّب تاني'); render(); });
+    }).catch(function(){});
+    return;
+  }
   if(a==='admrefresh'){ admLoad(); toast('بيتحدّث…'); return; }
   if(a==='admlogin'){
     const pw=((document.getElementById('admPw')||{}).value||'');
@@ -9292,6 +9376,7 @@ render();
 if(window.__restored){ window.__restored=false; setTimeout(function(){ try{ toast('رجّعت بياناتك تلقائيًا بعد التحديث — كل حاجة زي ما هي'); }catch(e){} },600); }
 try{ openPing(); }catch(e){}
 try{ msgUnreadLoad(); }catch(e){}
+try{ admUnreadStart(); }catch(e){}
 try{ admDevsLoad(); }catch(e){}
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
