@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v398';
+const BUILD='v400';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3426,12 +3426,14 @@ function pweek(c,k,w,sid){
   for(let i=0;i<3;i++){
     if(pShadeCol(c,k,w,i)) continue;
     ncol++;
-    const v=pcell(arr[i]); if(v===GH){ gh=true; continue; } if(v===null) continue; sum+=v; any=true;
+    const v=pcell(arr[i]);
+    if(v===GH){ gh=true; any=true; continue; }      /* «غ» = صفر في الخانة، وبتتحسب في المجموع والمتوسط */
+    if(v===null) continue;
+    sum+=v; any=true;
   }
   if(!ncol) return {c:null,gh:false,sh:true};
-  if(gh) return {c:null,gh:true};
   if(!any) return {c:null,gh:false};
-  return {c:sum,gh:false};
+  return {c:sum,gh:false,hasGh:gh};
 }
 function pcolVals(c,k,sid,i,a,b){
   const w1=a||1, w2=b||WEEKS, out=[];
@@ -3439,7 +3441,8 @@ function pcolVals(c,k,sid,i,a,b){
     if(pWeekOff(c,k,w,sid)||pShadeCol(c,k,w,i)) continue;
     const r=pweek(c,k,w,sid); if(r.gh||r.c===null) continue;
     const arr=pmarks(c,k,w)[sid]||[]; const v=pcell(arr[i]);
-    if(v===null||v===GH) continue;
+    if(v===GH){ out.push(0); continue; }              /* غ = صفر */
+    if(v===null) continue;
     out.push(v);
   }
   return out;
@@ -3593,7 +3596,7 @@ function scrPrepClass(){
         <div style="font-size:14px;font-weight:800">امتحانات الشهور</div>
         <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ${ar(P_EX1)} · الشهر الثاني من ${ar(P_EX2)} — التجميع من ${ar(P_GATHER)}</div>
       </div>
-      <button class="btn c-green sm" data-a="ppavgs" data-s="${s.k}">ارصد</button>
+      <button class="btn c-green sm" data-a="ppavgs" data-s="${s.k}">ارصد${payLock()}</button>
     </div>
     <div class="card tight" style="margin-top:10px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
@@ -3611,7 +3614,7 @@ function scrPrepClass(){
     </div>
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:10px">
       <div style="flex:1;font-size:13.5px;font-weight:700;color:${miss===0?'var(--ok)':'var(--warn)'}">${miss===0?'الفصل مكتمل ✓':'ناقص '+ar(miss)+' خانة'}</div>
-      <button class="btn c-orange sm" data-a="ppsheet" data-s="${s.k}">مراجعة قبل الطباعة</button>
+      <button class="btn c-orange sm" data-a="ppsheet" data-s="${s.k}">مراجعة قبل الطباعة${payLock()}</button>
     </div>
     <div class="card tight" style="margin-top:12px">
       <div class="tiny" style="color:var(--ink2);line-height:1.9">كل مادة ليها شيت مستقل. الدرجات الأسبوعية: تقييم ${ar(PMAX[0])} + واجب ${ar(PMAX[1])} + مواظبة ${ar(PMAX[2])} = ${ar(PMAX_SUM)}. أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}، والدرجة النهائية = التجميع ÷ ${ar(P_GATHER)} × نهاية المادة برقم صحيح (مفيش درجة امتحان ترم).</div>
@@ -3681,18 +3684,26 @@ function scrPrepStus(){
     <div class="card tight" style="margin-top:12px">${rows}</div>
   </div>`;
 }
+function pWeekHasData(c,w){                    /* الأسبوع فيه أي بيانات محفوظة (أي مادة أو غياب) */
+  for(let i=0;i<PREP_SUBS.length;i++){
+    const k=PREP_SUBS[i].k;
+    if(pWeekAny(c,k,w)) return true;
+    const at=patt(c,k,w);
+    for(const sid in at){ const r=at[sid]||[]; for(let d=0;d<6;d++){ if(r[d]) return true; } }
+  }
+  return false;
+}
 function prepWkLock(c,k,w){
-  if(payOK()||w<=WK_FREE) return false;
-  const m=psub(c,k).marks[w]||{};
-  for(const sid in m){ if(Object.keys(m[sid]||{}).length) return false; }
-  return true;
+  const n=Number(w)||0;
+  if(n<=WK_FREE||payOK()) return false;
+  return !pWeekHasData(c,n);                    /* أسبوع فيه بيانات متسجلة: مفتوح لصاحبه — زي الابتدائي */
 }
 function scrPrepWeekLocked(c,s,w){
   return topBar(s.n+' · الأسبوع '+WKNAME[w-1],'مقفول',{})+`<div class="wrap">
     <div class="card" style="text-align:center">
       <div style="font-size:36px;line-height:1">🔒</div>
       <b style="display:block;margin-top:10px;font-size:17px">الأسبوع ${esc(WKNAME[w-1])} مقفول</b>
-      <div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.9">الأسابيع من الأول للتامن مفتوحة مجانًا.<br>من التاسع لآخر الترم: الأسبوع اللي فيه بيانات متسجلة بيفضل مفتوح، والفاضي بس هو اللي بيتفتح بكود التفعيل.</div>
+      <div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.9">الأسابيع من الأول للتامن مفتوحة مجانًا.<br>من التاسع لآخر الترم: الأسبوع اللي فيه بيانات متسجلة بيفضل مفتوح لصاحبه، والفاضي بس هو اللي بيتفتح بكود التفعيل.</div>
       <button class="btn c-teal wide" data-a="payopen" style="margin-top:14px">افتح باقي الترم بكود</button>
     </div>
     <div class="hint" style="margin:10px 4px">الأسبوع ده فاضي — مفيش فيه درجات متسجلة.</div>
@@ -3736,20 +3747,20 @@ function scrPrepWeek(){
         const over=(cc!==null&&cc!==GH&&cc>PMAX[k]*100)?' over':'';
         return `<td><input class="ppi${over}" inputmode="decimal" data-s="${s.k}" data-w="${w}" data-sid="${esc(x.id)}" data-pk="${k}" value="${esc(v)}"></td>`;
       }).join('');
-      const tot=off?'—':(r.gh?'غ':(r.c===null?'—':pf(r.c)));
+      const tot=off?'—':(r.c===null?'—':pf(r.c));
       return `<tr data-name="${esc(x.name)}"><td class="no">${ar(i+1)}</td><td class="nm">${esc(x.name)}${shc?'<span class="shx">مظلل</span>':''}</td>${cells}
         <td class="tot" data-ptot="${esc(x.id)}">${tot}</td>
         <td class="shcell"><button class="cellshb${shc?' on':''}" data-a="ppcellshade" data-s="${s.k}" data-w="${w}" data-sid="${esc(x.id)}" aria-label="${shc?'شيل تظليل خانة الطالب':'تظليل خانة الطالب'}">▨</button></td></tr>`;
     }).join('');
     body=`<div class="card tight" style="overflow:auto"><table class="pptab wkw"><colgroup><col style="width:18px"><col><col style="width:44px"><col style="width:44px"><col style="width:44px"><col style="width:40px"><col style="width:26px"></colgroup><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>مجموع<i>${ar(PMAX_SUM)}</i></th><th>▨</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">«غ» في أي خانة = الطالب غايب الأسبوع ده، والأسبوع بيتشال من متوسطه. المجموع بيتحدّث لوحده.<br>«ظلّل الخانة» فوق العمود بيشيل العمود ده من الحساب لكل الطلاب في الأسبوع ده بس. زرار ▨ في آخر صف بيظلل خانة الطالب لوحده (مثلاً غياب بعذر أو طالب متأخر في الرصد) — الدرجة تفضل محفوظة ومش ناقصة.<br>وانت بتكتب: أول ما تكتب الرقم بتتنقل لوحدك للخانة اللي بعدها في نفس صف الطالب، وأسهم ◀ ▶ بتنقلك بين خانات نفس الطالب (مش بتنط لطالب تاني)، والشريط اللي فوق الكيبورد فيه «مسح» و«صوت» و«غ غياب».</div>`;
+      <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">«غ» في أي خانة = الطالب غايب، والغياب بيتحسب صفر في الخانة دي — في المجموع والمتوسطات والتجميع والشيت المطبوع. المجموع بيتحدّث لوحده.<br>«ظلّل الخانة» فوق العمود بيشيل العمود ده من الحساب لكل الطلاب في الأسبوع ده بس. زرار ▨ في آخر صف بيظلل خانة الطالب لوحده (مثلاً غياب بعذر أو طالب متأخر في الرصد) — الدرجة تفضل محفوظة ومش ناقصة.<br>وانت بتكتب: أول ما تكتب الرقم بتتنقل لوحدك للخانة اللي بعدها في نفس صف الطالب لو كانت فاضية (الخانة اللي فيها درجة مش بتتعدى ولا بتتمسح)، وأسهم ◀ ▶ بتنقلك بين خانات نفس الطالب (مش بتنط لطالب تاني)، والشريط اللي فوق الكيبورد فيه «غ غياب» (بتحط غ وتساوي صفر) و«مسح» و«صوت».</div>`;
   }
   const tabBtn=`<div class="row" style="margin-bottom:10px">
       <button class="btn ${tab==='mk'?'c-teal':'ghost'} sm" data-a="pptab" data-t="mk" style="flex:1">الدرجات</button>
       <button class="btn ${tab==='att'?'c-blue':'ghost'} sm" data-a="pptab" data-t="att" style="flex:1">الغياب</button></div>`;
   const nav=`<div class="row" style="margin-bottom:10px;gap:8px">
       <button class="btn ghost sm" data-a="ppwk" data-w="${w-1}" ${w<=1?'disabled':''}>‹ السابق</button>
-      <button class="btn c-violet sm" data-a="ppavgs" data-s="${s.k}" style="flex:1">المتوسطات والتجميع</button>
+      <button class="btn c-violet sm" data-a="ppavgs" data-s="${s.k}" style="flex:1">المتوسطات والتجميع${payLock()}</button>
       <button class="btn ghost sm" data-a="ppwk" data-w="${w+1}" ${w>=WEEKS?'disabled':''}>التالي ›</button></div>`;
   const wsh=pShadeWeek(c,s.k,w), wstt=pWeekStatus(c,s.k,w);
   const skipBar=wsh?`<div class="skipbar">الأسبوع ده مظلل: مش بيتحسب في المتوسط. الدرجات زي ما هي — تلغي التظليل من الزرار اللي تحت وترجع ترصد عادي.</div>`:'';
@@ -3782,7 +3793,7 @@ function scrPrepAvgs(){
   return topBar('متوسطات '+s.n,'من '+ar(s.max)+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
     <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>أعمال السنة<i>${ar(PMAX_SUM)}</i></th><th>اختبار ١<i>${ar(P_EX1)}</i></th><th>اختبار ٢<i>${ar(P_EX2)}</i></th><th>تجميع<i>${ar(P_GATHER)}</i></th><th>الحضور<i>٪</i></th><th>النهائية<i>${ar(s.max)}</i></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">أعمال السنة = متوسط التقييم + متوسط الواجب + متوسط المواظبة على الأسابيع المرصودة (${ar(PMAX_SUM)}). التجميع = أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}. النهائية = التجميع ÷ ${ar(P_GATHER)} × ${ar(s.max)} برقم صحيح — مفيش درجة امتحان ترم.<br>شرط رصد أعمال السنة: حضور ${ar(P_ATT_MIN)}٪ من أيام الدراسة الفعلية، وإلا بتتكتب «غير مستوفٍ».${P_CORE.indexOf(s.k)<0?'<br>النجاح في المادة غير المجموعية: '+ar(pPassMark(s.max))+' من '+ar(s.max)+' ('+ar(P_PASS_PCT)+'٪).':''}</div>
-    <button class="btn c-blue wide" data-a="ppsheet" data-s="${s.k}" style="margin-top:10px">معاينة وطباعة السجل</button>
+    <button class="btn c-blue wide" data-a="ppsheet" data-s="${s.k}" style="margin-top:10px">معاينة وطباعة السجل${payLock()}</button>
   </div>`;
 }
 function pExamRaw(c,k,sid,key){ const v=(psub(c,k).ex[sid]||{})[key]; return v==null?'':String(v); }
@@ -3920,7 +3931,7 @@ function prepMarksPage(c,s,a,b,from,to,pgNo){
       if(!st){ cells+='<td></td><td></td><td></td><td></td>'; return; }
       const m=pmarks(c,s.k,w)[st.id]||[], r=pweek(c,s.k,w,st.id);
       for(let k=0;k<3;k++){ const v=pcell(m[k]); cells+=`<td>${v===null?'':v===GH?'غ':ar(pf(v))}</td>`; }
-      cells+=`<td class="rgtot">${r.gh?'غ':r.c===null?'':ar(pf(r.c))}</td>`;
+      cells+=`<td class="rgtot">${r.c===null?'':ar(pf(r.c))}</td>`;
     });
     body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${st?esc(st.name):''}</td>${cells}</tr>`;
   }
@@ -4112,7 +4123,7 @@ function ppUpdateTotals(){
   pstuds(c).forEach(function(x){
     const cell=document.querySelector('[data-ptot="'+x.id+'"]'); if(!cell) return;
     const r=pweek(c,s,w,x.id);
-    cell.textContent=r.sh?'—':(r.gh?'غ':(r.c===null?'':pf(r.c)));
+    cell.textContent=r.sh?'—':(r.c===null?'':pf(r.c));
   });
 }
 let ppAdvT=null, ppFocus=null;
@@ -4126,7 +4137,7 @@ function ppScheduleAdvance(el){                 /* بعد كتابة رقم: ا�
     const i=+el.dataset.pk;
     if(i>=2) return;
     const nx=document.querySelector('#app input.ppi[data-sid="'+el.dataset.sid+'"][data-pk="'+(i+1)+'"]');
-    if(nx){ nx.focus({preventScroll:true}); try{ nx.select(); }catch(e){} nx.scrollIntoView({block:'center',inline:'nearest'}); }
+    if(nx&&!String(nx.value||'').trim()){ nx.focus({preventScroll:true}); try{ nx.select(); }catch(e){} nx.scrollIntoView({block:'center',inline:'nearest'}); }
   },560);
 }
 function ppFocusApply(){
