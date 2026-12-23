@@ -1111,7 +1111,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v445';
+const BUILD='v446';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -8587,9 +8587,19 @@ appEl.addEventListener('click',e=>{
     const sid=el.dataset.sid, w=view.w||1, k=view.s;
     const m=pmarks(pc,k,w); const row=m[sid]||(m[sid]=[]);
     const allGh=PMKS.every(function(nm,i){ return pcell(row[i])===GH; });
+    /* زرار «غ» للصف: بياخد نسخة من درجات الصف قبل ما يغيّرها، والضغط التاني بيرجّعها زي ما كانت بالظبط */
+    pc.ghSnap=pc.ghSnap||{};
+    const gk=k+'|'+w+'|'+sid;
+    const sn=pc.ghSnap[gk];
+    if(allGh && sn && sn.row){
+      for(let i=0;i<PMKS.length;i++){ if(i<sn.row.length) row[i]=sn.row[i]; }
+      delete pc.ghSnap[gk];
+      save(); render(); return;
+    }
+    pc.ghSnap[gk]={row:row.slice(0,PMKS.length), ts:Date.now()};
     for(let i=0;i<PMKS.length;i++){
       if(pShadeCol(pc,k,w,i)||pShadeCell(pc,k,w,sid)) continue;
-      row[i]=allGh?'':'\u063a';
+      row[i]=GH;
     }
     save(); render(); return;
   }
