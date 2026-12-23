@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v396';
+const BUILD='v397';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3723,7 +3723,7 @@ function scrPrepWeek(){
   }else{
     const head=PMK.map(function(x,i){
       const on=pShadeCol(c,s.k,w,i);
-      return `<th class="${on?'off':''}">${x}<i>${ar(PMAX[i])}</i>
+      return `<th class="${on?'off':''}">${PMKS[i]}<i>${ar(PMAX[i])}</i>
         <button class="colshb${on?' on':''}" data-a="ppcolshade" data-s="${s.k}" data-w="${w}" data-k="${i}">${on?'شيل':'ظلّل الخانة'}</button></th>`;
     }).join('');
     const rows=st.map(function(x,i){
@@ -3741,7 +3741,7 @@ function scrPrepWeek(){
         <td class="tot" data-ptot="${esc(x.id)}">${tot}</td>
         <td class="shcell"><button class="cellshb${shc?' on':''}" data-a="ppcellshade" data-s="${s.k}" data-w="${w}" data-sid="${esc(x.id)}" aria-label="${shc?'شيل تظليل خانة الطالب':'تظليل خانة الطالب'}">▨</button></td></tr>`;
     }).join('');
-    body=`<div class="card tight" style="overflow:auto"><table class="pptab wkw"><colgroup><col style="width:18px"><col><col style="width:44px"><col style="width:44px"><col style="width:44px"><col style="width:40px"><col style="width:26px"></colgroup><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>المجموع<i>${ar(PMAX_SUM)}</i></th><th>▨</th></tr></thead><tbody>${rows}</tbody></table></div>
+    body=`<div class="card tight" style="overflow:auto"><table class="pptab wkw"><colgroup><col style="width:18px"><col><col style="width:44px"><col style="width:44px"><col style="width:44px"><col style="width:40px"><col style="width:26px"></colgroup><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>مجموع<i>${ar(PMAX_SUM)}</i></th><th>▨</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">«غ» في أي خانة = الطالب غايب الأسبوع ده، والأسبوع بيتشال من متوسطه. المجموع بيتحدّث لوحده.<br>«ظلّل الخانة» فوق العمود بيشيل العمود ده من الحساب لكل الطلاب في الأسبوع ده بس. زرار ▨ في آخر صف بيظلل خانة الطالب لوحده (مثلاً غياب بعذر أو طالب متأخر في الرصد) — الدرجة تفضل محفوظة ومش ناقصة.<br>وانت بتكتب: أول ما تكتب الرقم بتتنقل لوحدك للخانة اللي بعدها في نفس صف الطالب، وأسهم ◀ ▶ بتنقلك بين خانات نفس الطالب (مش بتنط لطالب تاني)، والشريط اللي فوق الكيبورد فيه «مسح» و«صوت» و«غ غياب».</div>`;
   }
   const tabBtn=`<div class="row" style="margin-bottom:10px">
