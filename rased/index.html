@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v408';
+const BUILD='v409';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3569,6 +3569,33 @@ function pWeekAny(c,k,w){                     /* فيه أي درجة أو غي�
   for(const sid in at){ const r=at[sid]||[]; for(let d=0;d<6;d++){ if(r[d]) return true; } }
   return false;
 }
+function pMissList(c,k,w){                    /* أسماء الخانات الناقصة في الأسبوع */
+  const st=pstuds(c), out=[];
+  for(let j=0;j<st.length;j++){
+    const sid=st[j].id; if(pWeekOff(c,k,w,sid)) continue;
+    const a=pmarks(c,k,w)[sid]||[];
+    for(let i=0;i<3;i++){ if(pShadeCol(c,k,w,i)) continue; if(pcell(a[i])===null) out.push({name:st[j].name||'',col:PMK[i]}); }
+  }
+  return out;
+}
+function ppAsk(opts){
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,30,40,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px';
+  const card=document.createElement('div');
+  card.style.cssText='background:#fff;border-radius:16px;padding:16px;width:100%;max-width:330px;box-shadow:0 10px 40px rgba(0,0,0,.25)';
+  card.innerHTML='<div style="font-size:14.5px;font-weight:800;margin-bottom:6px">'+opts.title+'</div>'+
+    (opts.hint?'<div style="font-size:12px;color:#5b7180;line-height:1.9;margin-bottom:8px">'+opts.hint+'</div>':'')+
+    '<input id="ppAskIn" inputmode="decimal" placeholder="'+(opts.ph||'')+'" style="width:100%;border:1px solid #dbe4e8;border-radius:12px;padding:11px;font:inherit;font-size:16px">'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button id="ppAskOk" style="flex:1;background:#0f6b74;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800">موافق</button>'+
+    '<button id="ppAskNo" style="flex:1;background:#fff;color:#0f6b74;border:1px solid #cfe0e4;border-radius:12px;padding:12px;font:inherit;font-weight:800">إلغاء</button></div>';
+  ov.appendChild(card); document.body.appendChild(ov);
+  const inp=card.querySelector('#ppAskIn'); setTimeout(function(){ try{inp.focus();}catch(e){} },80);
+  const close=function(){ ov.remove(); };
+  card.querySelector('#ppAskNo').onclick=close;
+  ov.onclick=function(e){ if(e.target===ov) close(); };
+  card.querySelector('#ppAskOk').onclick=function(){ const v=String(inp.value||'').trim(); close(); if(opts.ok) opts.ok(v); };
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ card.querySelector('#ppAskOk').click(); } });
+}
 function pWeekMiss(c,k,w){                    /* خانات فاضية في الأسبوع (بعد استبعاد المظلل) */
   const st=pstuds(c); let n=0;
   for(let j=0;j<st.length;j++){
@@ -3871,7 +3898,8 @@ function scrPrepWeek(){
     const head=PMK.map(function(x,i){
       const on=pShadeCol(c,s.k,w,i);
       return `<th class="${on?'off':''}">${PMKS[i]}<i>${ar(PMAX[i])}</i>
-        <button class="colshb${on?' on':''}" data-a="ppcolshade" data-s="${s.k}" data-w="${w}" data-k="${i}">${on?'شيل':'ظلّل الخانة'}</button></th>`;
+        <button class="colshb${on?' on':''}" data-a="ppcolshade" data-s="${s.k}" data-w="${w}" data-k="${i}">${on?'شيل':'ظلّل الخانة'}</button>
+        ${on?'':`<button class="colshb" data-a="ppcolfill" data-s="${s.k}" data-w="${w}" data-k="${i}">املأ</button>`}</th>`;
     }).join('');
     const rows=st.map(function(x,i){
       const m=pmarks(c,s.k,w)[x.id]||[], r=pweek(c,s.k,w,x.id);
@@ -3906,7 +3934,13 @@ function scrPrepWeek(){
   const skipBtn=`<div class="row" style="margin-top:12px"><button class="btn ghost sm wide" data-a="ppwkshade" data-s="${s.k}" data-w="${w}">${wsh?'شيل التظليل: الأسبوع يرجع للاحتساب':'ظلّل الأسبوع (مفيش حساب ومش بيتحسب)'}</button></div>`;
   const search=(st.length>6)?`<div class="qbar"><input id="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" autocomplete="off"><button data-a="qclear" aria-label="مسح">✕</button></div>`:'';
   const diffBtn=`<div class="row" style="margin-top:12px"><button class="btn c-orange wide" data-a="ppdiff" data-s="${s.k}" data-w="${w}">تعديل درجات شيت الرصد</button></div>`;
-  return topBar(s.n+' · الأسبوع '+WKNAME[w-1],shortDate(d)+' · '+(c.name||''),{})+search+`<div class="wrap ${tab==='att'?'':'mkpad'}" style="padding-bottom:40px">${tabBtn}${nav}${skipBar}${body}${diffBtn}${statusLine}${skipBtn}</div>`;
+  const toolsRow=`<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      ${w>1?`<button class="btn ghost sm" data-a="ppcopyweek" data-s="${s.k}" data-w="${w}" style="flex:1">انسخ الأسبوع اللي فات</button>`:''}
+      ${tab==='att'?`<button class="btn ghost sm" data-a="ppattcopy" data-s="${s.k}" data-w="${w}" style="flex:1">انسخ الغياب لكل المواد</button>`:''}
+    </div>`;
+  const missL=pMissList(c,s.k,w);
+  const missBox=missL.length?`<div class="card tight" style="margin-top:12px;background:#fff8ec;border-color:#f0dcb8"><div class="tiny" style="color:#8a5a12;line-height:1.9"><b>ناقص ${ar(missL.length)} خانة:</b> ${missL.slice(0,8).map(function(m){ return esc(m.name)+' — '+m.col; }).join(' · ')}${missL.length>8?' …':''}</div></div>`:'';
+  return topBar(s.n+' · الأسبوع '+WKNAME[w-1],shortDate(d)+' · '+(c.name||''),{})+search+`<div class="wrap ${tab==='att'?'':'mkpad'}" style="padding-bottom:40px">${tabBtn}${nav}${skipBar}${body}${missBox}${toolsRow}${diffBtn}${statusLine}${skipBtn}</div>`;
 }
 function scrPrepAvgs(){
   const c=pclass(view.c); if(!c) return scrPrep();
@@ -4315,11 +4349,102 @@ function prepAction(a,el){
     names.forEach(function(n){ pstuds(c).push({id:uid(),name:n}); });
     save(); go({v:'prepstus',c:c.id}); toast('اتضاف '+ar(names.length)+' طالب'); return true;
   }
-  if(a==='ppstdel'){ const i=+el.dataset.i; pstuds(c).splice(i,1); save(); render(); return true; }
+  if(a==='ppstdel'){
+    const i=+el.dataset.i; const arr=pstuds(c); const rm=arr.splice(i,1)[0]; save(); render();
+    if(rm) toast('اتحذف '+String(rm.name||''),{label:'تراجع',run:function(){
+      const cc=pclass(view.c); if(!cc) return; const a2=pstuds(cc); a2.splice(Math.min(i,a2.length),0,rm); save(); render(); toast('رجع زي ما كان');
+    }});
+    return true;
+  }
   if(a==='ppsub'){ db.prepActive=c.id; go({v:'prepweek',c:c.id,s:el.dataset.s,w:1,tab:'mk'}); return true; }
   if(a==='ppweek'){ go({v:'prepweek',c:c.id,s:view.s||'ar',w:view.w||1,tab:view.tab||'mk'}); return true; }
   if(a==='pptab'){ go({v:'prepweek',c:c.id,s:view.s||'ar',w:view.w||1,tab:el.dataset.t}); return true; }
-  if(a==='ppwk'){ const w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS); go({v:'prepweek',c:c.id,s:view.s||'ar',w:w,tab:view.tab||'mk'}); return true; }
+  if(a==='ppwk'){
+    const w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS), k=view.s||'ar', cw=view.w||1;
+    if(w>cw){
+      const miss=pMissList(c,k,cw);
+      if(miss.length){
+        const nm=miss.slice(0,4).map(function(m){ return String(m.name||'طالب')+' — '+m.col; }).join(' · ');
+        toast('الأسبوع '+WKNAME[cw-1]+' ناقص '+ar(miss.length)+' خانة: '+nm+(miss.length>4?' …':''));
+        return true;
+      }
+    }
+    go({v:'prepweek',c:c.id,s:k,w:w,tab:view.tab||'mk'}); return true;
+  }
+  if(a==='ppcopyweek'){
+    const k=el.dataset.s||view.s||'ar', w=+el.dataset.w||1;
+    if(w<=1){ toast('مفيش أسبوع قبله'); return true; }
+    const prev=pmarks(c,k,w-1), cur=pmarks(c,k,w); let n=0; const before=[];
+    pstuds(c).forEach(function(x){
+      const a2=prev[x.id]; if(!a2) return;
+      const arr=cur[x.id]||(cur[x.id]=[]);
+      for(let i=0;i<3;i++){
+        if(pShadeCol(c,k,w,i)) continue;
+        if(pcell(arr[i])!==null) continue;
+        if(pcell(a2[i])===null) continue;
+        before.push({sid:x.id,i:i,prev:arr[i]}); arr[i]=a2[i]; n++;
+      }
+    });
+    if(!n){ toast('مفيش حاجة تنسخ — الأسبوع ده مليان أو اللي قبله فاضي'); return true; }
+    save(); render();
+    toast('اتنسخ '+ar(n)+' خانة من الأسبوع '+WKNAME[w-2],{label:'تراجع',run:function(){
+      const cc=pclass(view.c); if(!cc) return; const cur2=pmarks(cc,k,w);
+      before.forEach(function(b){ const arr=cur2[b.sid]||(cur2[b.sid]=[]); arr[b.i]=b.prev; });
+      save(); render(); toast('اتشال النسخ');
+    }});
+    return true;
+  }
+  if(a==='ppattcopy'){
+    const k=el.dataset.s||view.s||'ar', w=+el.dataset.w||1, src=patt(c,k,w);
+    const made=[]; let n=0;
+    PREP_SUBS.forEach(function(sb){
+      if(sb.k===k) return;
+      const dst=patt(c,sb.k,w);
+      Object.keys(src).forEach(function(sid){
+        const row=src[sid]; if(!row||!row.length) return;
+        if(!row.some(function(x){ return x; })) return;
+        if(dst[sid]&&dst[sid].some(function(x){ return x; })) return;
+        dst[sid]=row.slice(); made.push({k:sb.k,sid:sid}); n++;
+      });
+    });
+    if(!n){ toast('الغياب متسجل بالفعل في باقي المواد'); return true; }
+    save(); render();
+    toast('اتنسخ الغياب لـ'+ar(made.length)+' سطر في '+ar(PREP_SUBS.length-1)+' مادة',{label:'تراجع',run:function(){
+      const cc=pclass(view.c); if(!cc) return;
+      made.forEach(function(m){ const d=patt(cc,m.k,w); delete d[m.sid]; });
+      save(); render(); toast('اتشال النسخ');
+    }});
+    return true;
+  }
+  if(a==='ppcolfill'){
+    const k=el.dataset.s||view.s||'ar', w=+el.dataset.w||1, i=+el.dataset.k||0;
+    const empt=pstuds(c).filter(function(x){ return !pWeekOff(c,k,w,x.id)&&!pShadeCol(c,k,w,i)&&pcell((pmarks(c,k,w)[x.id]||[])[i])===null; });
+    if(!empt.length){ toast('مفيش خانات فاضية في عمود «'+PMK[i]+'»'); return true; }
+    ppAsk({title:'املأ «'+PMK[i]+'» — الأسبوع '+WKNAME[w-1],
+      hint:'هيتحط نفس الرقم في '+ar(empt.length)+' خانة فاضية. الخانات اللي فيها درجة مش بتتغير، وممكن ترجع بالتراجع.',
+      ph:'من '+ar(PMAX[i]),
+      ok:function(v){
+        if(!v){ return; }
+        const num=pcell(v);
+        if(num===null&&!isGhCell(v)){ toast('اكتب رقم أو «غ»'); return; }
+        if(num!==null&&num>PMAX[i]*100){ toast('الرقم أكبر من '+ar(PMAX[i])); return; }
+        const cc=pclass(view.c); if(!cc) return;
+        const before=[]; let n=0;
+        pstuds(cc).forEach(function(x){
+          if(pWeekOff(cc,k,w,x.id)||pShadeCol(cc,k,w,i)) return;
+          const m=pmarks(cc,k,w); const arr=m[x.id]||(m[x.id]=[]);
+          if(pcell(arr[i])!==null) return;
+          before.push({sid:x.id,prev:arr[i]}); arr[i]=v; n++;
+        });
+        save(); render();
+        toast('اتملى '+ar(n)+' خانة بـ'+v,{label:'تراجع',run:function(){
+          const c2=pclass(view.c); if(!c2) return; const m2=pmarks(c2,k,w);
+          before.forEach(function(b){ const arr=m2[b.sid]||(m2[b.sid]=[]); arr[i]=b.prev; });
+          save(); render(); toast('اتشال الملء');
+        }});
+      }});
+    return true;
+  }
   if(a==='ppsubchip'){ const k=el.dataset.s||'ar'; c.lastSub=k; save(); go({v:'prepcls',c:c.id,s:k}); return true; }
   if(a==='ppwkopen'){ const k=el.dataset.s||view.s||'ar', w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS); db.prepActive=c.id; go({v:'prepweek',c:c.id,s:k,w:w,tab:'mk'}); return true; }
   if(a==='ppcurweek'){
