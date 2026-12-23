@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v409';
+const BUILD='v412';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1731,6 +1731,8 @@ function validView(v){
   if(v.v==='prepsum') return pclass(v.c)?{v:'prepsum',c:v.c}:{v:'prep'};
   if(v.v==='preprules') return pclass(v.c)?{v:'preprules',c:v.c}:{v:'prep'};
   if(v.v==='prepedit') return pclass(v.c)?{v:'prepedit',c:v.c}:{v:'prep'};
+  if(v.v==='prepcheck') return pclass(v.c)?{v:'prepcheck',c:v.c}:{v:'prep'};
+  if(v.v==='prepcard') return pclass(v.c)?{v:'prepcard',c:v.c,sid:v.sid||''}:{v:'prep'};
   if(v.v==='prepsheet') return pclass(v.c)?{v:'prepsheet',c:v.c,s:v.s||'ar'}:{v:'prep'};
   if(!c) return {v:'home'};
   if(v.v==='week'){
@@ -1768,7 +1770,8 @@ function parentOf(v){
   if(v.v==='prepnew') return {v:'prep'};
   if(v.v==='prepcls'||v.v==='prepstus') return {v:'prep'};
   if(v.v==='prepweek'||v.v==='prepavgs'||v.v==='prepsheet') return {v:'prepcls',c:v.c};
-  if(v.v==='prepsum'||v.v==='preprules'||v.v==='prepedit') return {v:'prepcls',c:v.c};
+  if(v.v==='prepsum'||v.v==='preprules'||v.v==='prepedit'||v.v==='prepcheck') return {v:'prepcls',c:v.c};
+  if(v.v==='prepcard') return {v:'prepstus',c:v.c};
   if(v.v==='calc') return {v:'sheet',c:v.c};
   if(v.v==='week') return {v:'cls',c:v.c};
   if(v.v==='rules') return {v:'cls',c:v.c};
@@ -1842,6 +1845,8 @@ function viewHTML(){
     case 'prepsum': return scrPrepSum();
     case 'prepedit': return scrPrepEdit();
     case 'preprules': return scrPrepRules();
+    case 'prepcheck': return scrPrepCheck();
+    case 'prepcard': return scrPrepCard();
     case 'prepstus': return scrPrepStus();
     case 'prepweek': return scrPrepWeek();
     case 'prepavgs': return scrPrepAvgs();
@@ -3757,7 +3762,7 @@ function scrPrepClass(){
     </div>
     <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:10px">
       <div style="flex:1;font-size:13.5px;font-weight:700;color:${miss===0?'var(--ok)':'var(--warn)'}">${miss===0?'الفصل مكتمل ✓':'ناقص '+ar(miss)+' خانة'}</div>
-      <button class="btn c-orange sm" data-a="ppsheet" data-s="${s.k}">مراجعة قبل الطباعة${payLock()}</button>
+      <button class="btn c-orange sm" data-a="ppcheck">مراجعة قبل الطباعة</button>
     </div>
     <div class="card tight" style="margin-top:12px">
       <div class="tiny" style="color:var(--ink2);line-height:1.9">كل مادة ليها شيت مستقل. الدرجات الأسبوعية: تقييم ${ar(PMAX[0])} + واجب ${ar(PMAX[1])} + مواظبة ${ar(PMAX[2])} = ${ar(PMAX_SUM)}. أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}، والدرجة النهائية = التجميع ÷ ${ar(P_GATHER)} × نهاية المادة برقم صحيح (مفيش درجة امتحان ترم).</div>
@@ -3826,6 +3831,98 @@ function scrPrepRules(){
     <div class="hint" style="margin:10px 4px">القيم دي جاية من القرار الوزاري ومش بتتغير من التطبيق. التظليل (أسبوع / عمود / خانة) بيشيل الحاجة من الحساب من غير ما يمسح أي درجة.</div>
   </div>`;
 }
+function scrPrepCheck(){
+  const c=pclass(view.c); if(!c) return scrPrep();
+  const s=psubOf(view.s||c.lastSub||'ar'), st=pstuds(c);
+  const missByWeek=[]; let missTotal=0;
+  const upto=Math.max(1,Math.min(pLastWeek(c,s.k)||1,WEEKS));
+  for(let w=1;w<=upto;w++){
+    if(pShadeWeek(c,s.k,w)) continue;
+    const L=pMissList(c,s.k,w);
+    if(L.length){ missByWeek.push({w:w,n:L.length,names:L.slice(0,5).map(function(m){return String(m.name||'')+' ('+m.col+')';}).join('، ')}); missTotal+=L.length; }
+  }
+  const bad=[];
+  st.forEach(function(x){
+    for(let w=1;w<=WEEKS;w++){
+      if(pWeekOff(c,s.k,w,x.id)) continue;
+      const a=pmarks(c,s.k,w)[x.id]||[];
+      for(let i=0;i<3;i++){
+        const raw=a[i];
+        if(raw===null||raw===undefined||String(raw).trim()==='') continue;
+        const v=pcell(raw);
+        if(v===GH) continue;
+        if(v===null) bad.push({name:x.name,w:w,col:PMK[i],v:String(raw),why:'مش رقم'});
+        else if(v>PMAX[i]*100) bad.push({name:x.name,w:w,col:PMK[i],v:String(raw),why:'أكبر من '+ar(PMAX[i])});
+      }
+    }
+  });
+  const noEx=st.filter(function(x){ return pExamN(c,s.k,x.id,'e1')===null||pExamN(c,s.k,x.id,'e2')===null; });
+  const lowAtt=st.map(function(x){ return {name:x.name,at:pAttStat(c,s.k,x.id)}; }).filter(function(o){ return o.at&&!o.at.ok; });
+  const clean=!missTotal&&!bad.length&&!noEx.length&&!lowAtt.length;
+  const sec=function(title,count,inner,cls){
+    return `<div class="card tight" style="margin-top:12px;border-color:${count?(cls||'#f0dcb8'):'#d9ecdf'};background:${count?(cls?'#fdeaea':'#fff8ec'):'#f2fbf5'}">
+      <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-size:14px;font-weight:800">${title}</div>
+      <div style="font-size:13px;font-weight:800;color:${count?'#a33':'var(--ok)'}">${count?ar(count):'تمام ✓'}</div></div>
+      ${inner?`<div class="tiny" style="margin-top:8px;color:var(--ink2);line-height:1.9">${inner}</div>`:''}</div>`;
+  };
+  const missInner=missByWeek.length?missByWeek.map(function(b){
+    return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="white-space:nowrap">أسبوع ${WKNAME[b.w-1]}:</b><span style="flex:1">${esc(b.names)}${b.n>5?' …':''}</span>
+      <button class="btn ghost sm" data-a="ppwkopen" data-s="${s.k}" data-w="${b.w}">افتح</button></div>`;
+  }).join(''):'';
+  const badInner=bad.length?bad.slice(0,12).map(function(b){ return esc(b.name)+' — أسبوع '+WKNAME[b.w-1]+' · '+b.col+': «'+esc(b.v)+'» '+b.why; }).join('<br>'):'';
+  const exInner=noEx.length?noEx.slice(0,12).map(function(x){ return esc(x.name); }).join('، ')+'<br><span style="opacity:.8">الدرجة النهائية مش بتتحسب غير بعد تسجيل الاختبارين.</span>':'';
+  const attInner=lowAtt.length?lowAtt.slice(0,12).map(function(o){ return esc(o.name)+' — '+ar(o.at.pct)+'٪'; }).join('، '):'';
+  return topBar('مراجعة قبل الطباعة',s.n+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
+    <div class="card tight" style="background:${clean?'#f2fbf5':'#fff8ec'};border-color:${clean?'#d9ecdf':'#f0dcb8'}">
+      <div style="font-size:15px;font-weight:800;color:${clean?'var(--ok)':'#8a5a12'}">${clean?'الفصل جاهز للطباعة ✓':'فيه حاجات محتاجة تتظبط قبل الطباعة'}</div>
+      <div class="tiny" style="margin-top:4px;color:var(--ink2);line-height:1.9">${clean?'مفيش خانات ناقصة ولا أرقام غلط ولا اختبارات ناقصة.':('خانات ناقصة '+ar(missTotal)+' · أرقام غلط '+ar(bad.length)+' · من غير اختبارات '+ar(noEx.length)+' · حضور أقل من '+ar(P_ATT_MIN)+'٪ '+ar(lowAtt.length))}</div>
+      <div class="tiny" style="margin-top:6px;color:var(--ink2);opacity:.85">المراجعة بتعدّ لحد آخر أسبوع فيه رصد (${ar(upto)}).</div>
+    </div>
+    ${sec('خانات ناقصة',missTotal,missInner)}
+    ${sec('أرقام أكبر من الحد أو مش أرقام',bad.length,badInner,'#f3d3d3')}
+    ${sec('طلاب من غير اختبار الشهر الأول/الثاني',noEx.length,exInner)}
+    ${sec('طلاب حضورهم أقل من '+ar(P_ATT_MIN)+'٪',lowAtt.length,attInner)}
+    <button class="btn c-teal wide" data-a="ppsheet" data-s="${s.k}" style="margin-top:14px">معاينة وطباعة السجل${payLock()}</button>
+  </div>`;
+}
+function scrPrepCard(){
+  const c=pclass(view.c); if(!c) return scrPrep();
+  const st=pstuds(c); const sid=view.sid||(st[0]&&st[0].id);
+  const stu=st.filter(function(x){ return x.id===sid; })[0];
+  if(!stu) return scrPrepStus();
+  const opts=st.map(function(x){ return `<option value="${esc(x.id)}" ${x.id===sid?'selected':''}>${esc(x.name)}</option>`; }).join('');
+  const rows=PREP_SUBS.map(function(sb){
+    const f=pFinal(c,sb.k,sid,sb.max);
+    const at=pAttStat(c,sb.k,sid), ok=!at||at.ok;
+    const core=P_CORE.indexOf(sb.k)>=0;
+    return `<tr${core?'':''}><td class="nm">${esc(sb.n)}${core?'':' <span class="shx">مش في ٢٨٠</span>'}</td><td>${ar(sb.max)}</td>
+      <td class="tot">${f===null?'—':ar(pf(f))}</td>
+      <td class="${ok?'':'warn'}">${at?ar(at.pct)+'٪':'—'}</td></tr>`;
+  }).join('');
+  let tot=0, any=false;
+  P_CORE.forEach(function(k){
+    const sb=PREP_SUBS.filter(function(x){ return x.k===k; })[0];
+    const f=pFinal(c,k,sid,sb.max);
+    if(f!==null){ tot+=Math.round(f)/100; any=true; }
+  });
+  const coreMax=P_CORE.reduce(function(a,k){ return a+(PREP_SUBS.filter(function(x){return x.k===k;})[0].max); },0);
+  const pct=any?Math.round(tot/coreMax*1000)/10:null;
+  return topBar('كارت الطالب',esc(stu.name)+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
+    <div class="card tight">
+      <label class="tiny" style="color:var(--ink2)">اختار الطالب</label>
+      <select id="ppCardSel" data-a="ppcardsel" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">${opts}</select>
+    </div>
+    <div class="card tight" style="margin-top:12px;background:${any?'#eef7f9':'#f6f8f9'};border-color:#cfe4ea">
+      <div style="display:flex;align-items:baseline;gap:8px">
+        <div style="font-size:26px;font-weight:800;color:var(--teal)">${any?ar(pf(tot*100)):'—'}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--ink2)">من ${ar(coreMax)} · ${pct===null?'':ar(pct)+'٪'}</div>
+      </div>
+      <div class="tiny" style="margin-top:4px;color:var(--ink2);line-height:1.9">المجموع من المواد الأساسية (${P_CORE.map(function(k){ return PREP_SUBS.filter(function(x){return x.k===k;})[0].n; }).join(' · ')}). باقي المواد بتظهر في الكارت ومش داخلة في المجموع.</div>
+    </div>
+    <div class="card tight" style="margin-top:12px;overflow:auto"><table class="pptab"><thead><tr><th>المادة</th><th>من</th><th>النهائية</th><th>الحضور</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">النهائية بتظهر بعد تسجيل الاختبارين، وبتتوقف على شرط الحضور ${ar(P_ATT_MIN)}٪.</div>
+  </div>`;
+}
 function scrPrepStus(){
   const c=pclass(view.c); if(!c) return scrPrep();
   const rows=pstuds(c).map(function(s,i){
@@ -3834,6 +3931,7 @@ function scrPrepStus(){
       <span style="flex:1;font-size:14px">${esc(s.name)}</span>
       <button class="btn ghost sm" data-a="ppup" data-i="${i}" ${i===0?'disabled':''} aria-label="فوق">▲</button>
       <button class="btn ghost sm" data-a="ppdown" data-i="${i}" ${i===pstuds(c).length-1?'disabled':''} aria-label="تحت">▼</button>
+      <button class="btn ghost sm" data-a="ppcard" data-sid="${esc(s.id)}">كارت</button>
       <button class="btn ghost sm" data-a="ppstdel" data-i="${i}">حذف</button></div>`;
   }).join('')||'<div class="muted" style="padding:10px 2px">مفيش طلاب بعد.</div>';
   return topBar('طلاب '+ (c.name||''),ar(pstuds(c).length)+' طالب',{})+`<div class="wrap" style="padding-bottom:40px">
@@ -4520,6 +4618,9 @@ function prepAction(a,el){
     pstuds(c).sort(function(x,y){ return String(x.name||'').localeCompare(String(y.name||''),'ar'); });
     save(); render(); toast('اترتبوا أبجديًا'); return true;
   }
+  if(a==='ppcheck'){ go({v:'prepcheck',c:c.id}); return true; }
+  if(a==='ppcard'){ go({v:'prepcard',c:c.id,sid:el.dataset.sid||''}); return true; }
+  if(a==='ppcardsel'){ go({v:'prepcard',c:c.id,sid:(document.getElementById('ppCardSel')||{}).value||''}); return true; }
   if(a==='ppsum'){ if(!payGate()) return true; go({v:'prepsum',c:c.id}); return true; }
   if(a==='pprules'){ go({v:'preprules',c:c.id}); return true; }
   if(a==='ppavgs'){ if(!payGate()) return true; go({v:'prepavgs',c:c.id,s:el.dataset.s||view.s||'ar'}); return true; }
@@ -4537,6 +4638,10 @@ function prepAction(a,el){
   }
   return false;
 }
+document.addEventListener('change',function(e){
+  const t=e.target;
+  if(t&&t.id==='ppCardSel'){ go({v:'prepcard',c:view.c,sid:t.value}); }
+});
 document.addEventListener('input',function(e){
   const el=e.target; if(!el||!el.dataset) return;
   const c=pclass(view.c); if(!c) return;
@@ -4622,6 +4727,7 @@ function scrClass(){
         <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ${mxd(examMaxN())} · الشهر الثاني من ${mxd(examMaxN())} — ${RULES().exams==='sum'?'المجموع':'المتوسط'} من ${mxd(examMaxC()/100)}</div>
       </div>
       <button class="btn c-green sm" data-a="exams">ارصد</button>
+      <button class="btn ghost sm" data-a="examsquick">إدخال سريع</button>
     </div>
     <div class="card tight" style="margin-top:10px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
@@ -5731,6 +5837,49 @@ function scrPrint(){
 }
 
 /* ============ screen: امتحانات الشهور ============ */
+function examsQuick(){
+  const c=getClass(); if(!c) return;
+  const st=students(c); if(!st.length){ toast('مفيش طلاب'); return; }
+  const emx=examMaxN();
+  const old=document.getElementById('exqOv'); if(old) old.remove();
+  const ov=document.createElement('div'); ov.id='exqOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,30,40,.45);z-index:9998;display:flex;align-items:flex-end;justify-content:center';
+  const rows=st.map(function(x,i){
+    const e=(c.exams||{})[x.id]||{};
+    const f=function(key){
+      const v=e[key]==null?'':String(e[key]);
+      return `<input class="mk ${v?'':'empty'}" inputmode="numeric" data-s="${esc(x.id)}" data-x="${key}" value="${esc(v)}" maxlength="4" autocomplete="off" style="width:58px;text-align:center;border:1px solid #dfe7ea;border-radius:10px;padding:8px;font:inherit;font-size:15px;font-weight:700">`;
+    };
+    return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef3f5">
+      <span style="width:22px;color:#5b7180;font-size:12px;font-weight:700;text-align:center">${ar(i+1)}</span>
+      <span style="flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>
+      ${f('e1')}${f('e2')}</div>`;
+  }).join('');
+  const card=document.createElement('div');
+  card.style.cssText='background:#fff;border-radius:18px 18px 0 0;padding:14px 14px 18px;width:100%;max-width:430px;max-height:86vh;display:flex;flex-direction:column';
+  card.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="flex:1;font-size:15px;font-weight:800">امتحانات الشهور — إدخال سريع</div>'+
+    '<button id="exqX" style="background:#fff;border:1px solid #dfe7ea;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;color:#0f6b74">إغلاق</button></div>'+
+    '<div class="tiny" style="color:#5b7180;margin-bottom:8px">الشهر الأول والشهر الثاني من '+mxd(emx)+' — بيتحفظوا لوحدهم وانت بتكتب.</div>'+
+    '<div style="display:flex;gap:8px;font-size:11px;font-weight:800;color:#5b7180;padding:0 0 4px 30px"><span style="flex:1"></span><span style="width:58px;text-align:center">شهر ١</span><span style="width:58px;text-align:center">شهر ٢</span></div>'+
+    '<div style="overflow:auto;-webkit-overflow-scrolling:touch">'+rows+'</div>';
+  ov.appendChild(card); document.body.appendChild(ov);
+  card.addEventListener('input',function(ev){
+    const t=ev.target; if(!t||!t.dataset||!t.dataset.x) return;
+    const cl=getClass(); if(!cl) return;
+    let v=String(t.value||'').trim();
+    v=v.replace(/[٠-٩]/g,function(d){ return String(ARD.indexOf(d)); });
+    const n=num(v);
+    if(v&&n===null&&!isGhCell(v)){ t.value=''; toast('الخانة دي بتاخد رقم بس'); return; }
+    if(n!==null&&n>examMaxN()){ t.value=''; toast('أقصى درجة '+mxd(examMaxN())); return; }
+    cl.exams=cl.exams||{}; cl.exams[t.dataset.s]=cl.exams[t.dataset.s]||{};
+    cl.exams[t.dataset.s][t.dataset.x]=v;
+    t.classList.toggle('empty',!v);
+    save();
+  });
+  card.querySelector('#exqX').onclick=function(){ ov.remove(); render(); };
+  ov.onclick=function(e){ if(e.target===ov){ ov.remove(); render(); } };
+}
+
 function scrExams(){
   const c=getClass(); if(!c) return scrHome();
   const stus=students(c);
@@ -7337,6 +7486,7 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='avgs'){ if(!payGate()) return; go({v:'avgs',c:view.c||db.active}); return; }
   if(a==='exams'){ go({v:'exams',c:view.c||db.active}); return; }
+  if(a==='examsquick'){ examsQuick(); return; }
   if(a==='term1'){ if(!payGate()) return; go({v:'term1',c:view.c||db.active}); return; }
   if(a==='xlsx'){ if(!payGate()) return; avgsDownload(); return; }
   if(a==='xgx'){ gradesDownload(); return; }
