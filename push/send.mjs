@@ -138,7 +138,16 @@ try{
 /* إشعار واحد مجمّع للإدارة */
 const total=newUser+newChat;
 console.log('admin subs='+admSubs.length+' newUser='+newUser+' newChat='+newChat);
-if(total>0 && admSubs.length && !seeded){
+const admTargets=[];
+const seenEp=new Set();
+for(const s of admSubs){
+  const ep=String(s&&s.endpoint||'');
+  if(ep.indexOf('https://')!==0) continue;
+  if(!s.keys||!s.keys.auth||!s.keys.p256dh) continue;
+  if(seenEp.has(ep)) continue;
+  seenEp.add(ep); admTargets.push(s);
+}
+if(total>0 && admTargets.length && !seeded){
   const lastAt=Number(state.admSentAt||0);
   if(nowMs-lastAt>4*60*1000){
     const parts=[];
@@ -146,7 +155,7 @@ if(total>0 && admSubs.length && !seeded){
     if(newChat) parts.push(newChat+' في الشات الجماعي');
     const body=(total===1?'رسالة جديدة من معلمة — ':'رسايل جديدة من معلمات — ')+parts.join(' و ');
     const payload=JSON.stringify({title:'رسايل جديدة على رصد', body:body, url:'./', tag:'rased-adm', renotify:true});
-    for(const s of admSubs){
+    for(const s of admTargets){
       try{ await webpush.sendNotification(s,payload,{TTL:3600}); sent++; console.log('adm sent ->',s.dev); }
       catch(e){ if(e&&(e.statusCode===404||e.statusCode===410)){ dropped++; console.log('adm drop dead sub',s.dev); } else console.log('adm send fail',s.dev,String(e&&e.statusCode||e)); }
     }
