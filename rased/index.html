@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v420';
+const BUILD='v421';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3657,15 +3657,24 @@ function pMissCells(c,k){
 }
 const P_ATT_MIN=70;                       /* شرط رصد أعمال السنة: حضور ٧٠٪ من أيام الدراسة الفعلية */
 const P_PASS_PCT=70;                      /* النجاح في المواد غير المجموعية: ٧٠٪ من نهاية المادة */
+function pAttDays(c,k,w){                    /* أيام الأسبوع اللي اتاخد فيها غياب فعلاً (مش ٦ على طول) */
+  const at=patt(c,k,w); let n=0;
+  for(let d=0;d<6;d++){
+    for(const id in at){
+      const r=at[id]||[]; const v=r[d];
+      if(v!==undefined&&v!==null&&v!==''){ n++; break; }
+    }
+  }
+  return n;
+}
 function pAttStat(c,k,sid){
   let days=0, abs=0;
   for(let w=1;w<=WEEKS;w++){
-    const wk=patt(c,k,w); let any=false;
-    for(const id in wk){ const r=wk[id]||[]; for(let d=0;d<6;d++){ if((r[d]||0)!==0){ any=true; break; } } if(any) break; }
-    if(!any) continue;
-    days+=6;
-    const r=wk[sid]||[];
-    for(let d=0;d<6;d++){ const v=r[d]||0; if(v===1||v===2) abs++; }
+    const dw=pAttDays(c,k,w);
+    if(!dw) continue;
+    days+=dw;
+    const r=patt(c,k,w)[sid]||[];
+    for(let d=0;d<6;d++){ const v=r[d]; if(v===1||v===2) abs++; }
   }
   if(!days) return null;
   const present=days-abs;
@@ -6463,7 +6472,8 @@ function scrMsg(){
     <div class="card tight">
       ${ADM.msgNa?'<div class="tiny" style="color:var(--ink2);line-height:1.9">المراسلات مش متاحة دلوقتي. جرّب تاني بعد شوية.</div>':`
       <div style="max-height:50vh;overflow:auto">${ms===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(ms.filter(function(m){ return String((m&&m.text)||'').indexOf('__PUSH__')!==0; }).length?ms.filter(function(m){ return String((m&&m.text)||'').indexOf('__PUSH__')!==0; }).map(function(m){ return admBubble(m,false); }).join(''):'<div class="tiny" style="color:var(--ink2);line-height:1.9">مفيش رسايل لسه — اكتب رسالتك تحت وهتوصل الإدارة.</div>')}</div>
-      ${MSG_CTX?`<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:8px;background:#eef7f9;border:1px solid #cfe4ea;border-radius:10px;padding:8px 10px">${esc(MSG_CTX)}</div>`:''}
+      ${MSG_CTX?`<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:8px;background:#eef7f9;border:1px solid #cfe4ea;border-radius:10px;padding:8px 10px">${esc(MSG_CTX)}</div>
+      <div class="tiny" style="color:#8a5a12;line-height:1.9;margin-top:6px;background:#fff8ec;border:1px solid #f0dcb8;border-radius:10px;padding:8px 10px"><b>هيتبعت للإدارة:</b> الفصل والمادة والأسبوع اللي فوق + اللي هتكتبه هنا.<br><b>خليك عام:</b> متكتبش أسماء طلاب ولا درجات ولا تبعت صور — اشرح المشكلة أو الفرق بس.</div>`:''}
       <textarea id="msgIn" maxlength="500" placeholder="${MSG_CTX?'ابعتلنا التعديل لو في حاجة مش مظبوطة':'اكتب رسالتك للإدارة'}" style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn c-teal wide" data-a="msgsend">إرسال</button></div>`}
     </div>
