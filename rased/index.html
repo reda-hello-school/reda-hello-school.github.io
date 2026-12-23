@@ -866,7 +866,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v392';
+const BUILD='v393';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3474,7 +3474,7 @@ function scrPrepClass(){
       <button class="btn c-teal sm" data-a="ppstus">الطلاب (${ar(n)})</button>
       <button class="btn c-blue sm" data-a="ppsheet" data-s="ar">السجل الرسمي${payLock()}</button>
       <button class="btn c-green sm" data-a="ppexcel" data-s="ar">إكسل${payLock()}</button>
-      <button class="btn c-violet sm" data-a="ppbackup">نسخة احتياطية</button>
+      <button class="btn c-violet sm" data-a="ppbackup">نسخة احتياطية${payLock()}</button>
     </div>
     <h2 class="sec">المواد</h2>
     ${cards}
@@ -3928,7 +3928,7 @@ function prepAction(a,el){
   if(a==='ppsheet'){ if(!payGate()) return true; go({v:'prepsheet',c:c.id,s:el.dataset.s||view.s||'ar'}); return true; }
   if(a==='ppprint'){ if(!payGate()) return true; const root=document.getElementById('printRoot'); if(root) root.innerHTML=prepSheets(c,el.dataset.s||view.s||'ar').join(''); printHintGo(); return true; }
   if(a==='ppexcel'){ if(!payGate()) return true; prepXlsx(c,el.dataset.s||view.s||'ar'); return true; }
-  if(a==='ppbackup'){ prepBackup(c); return true; }
+  if(a==='ppbackup'){ if(!payGate()) return true; prepBackup(c); return true; }
   if(a==='ppat'){
     const w=+el.dataset.w, sid=el.dataset.sid, d=+el.dataset.d, s=el.dataset.s;
     const row=patt(c,s,w)[sid]||(patt(c,s,w)[sid]=[]);
