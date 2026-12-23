@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v381';
+const BUILD='v382';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4754,14 +4754,6 @@ function scrAdm(){
   return topBar('الإدارة','',{})+`<div class="wrap">
     ${ADM.auth?admLoginCard():''}
     ${!ADM.auth?`
-    <div class="card tight" style="background:#fff8ec;border-color:#f0dcb8">
-      <b style="font-size:14px">جهاز الإدارة</b>
-      <div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">${admDevOn()?'الجهاز ده متسجل كجهاز إدارة — بيدخل قسم الإدارة من غير ما تكتب الباسورد كل مرة.':'لو عايز الجهاز ده يفضل داخل بوضع الإدارة من غير باسورد كل مرة، فعّله.'}</div>
-      <button class="btn ${(function(){ try{ return localStorage.getItem('rased.admDev')==='1'; }catch(e){ return false; } })()?'danger':'c-teal'} wide" data-a="admdevtoggle" style="margin-top:8px">${(function(){ try{ return localStorage.getItem('rased.admDev')==='1'; }catch(e){ return false; } })()?'شيل جهاز الإدارة من الجهاز ده':'خلي الجهاز ده جهاز إدارة'}</button>
-      ${ADMDEVS.length?('<div class="tiny" style="margin-top:8px;color:var(--ink2)">أجهزة الإدارة المسجّلة عند الإدارة ('+admCount(ADMDEVS.length)+'):</div>'+ADMDEVS.map(function(d){
-        return '<div class="tiny" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><span dir="ltr" style="unicode-bidi:isolate">'+esc(String(d).slice(0,6))+'…</span><b style="color:var(--teal)">مسجّل</b></div>';
-      }).join('')):''}
-    </div>
     <div class="card tight" style="background:#f4f1fb;border-color:#ddd3f0">
       <b style="font-size:15px">الإدارة — كل الصلاحيات في مكان واحد</b>
       <div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">المراسلات والردود · الأكواد والأجهزة · المبيعات · استخدام التطبيق · الإعلان وأقل إصدار · أرشيف الشات القديم.</div>
