@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v430';
+const BUILD='v431';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4303,8 +4303,38 @@ function scrPrepAvgs(){
   return topBar('متوسطات '+s.n,'من '+ar(s.max)+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
     <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>أعمال السنة<i>${ar(PMAX_SUM)}</i></th><th>اختبار ١<i>${ar(P_EX1)}</i></th><th>اختبار ٢<i>${ar(P_EX2)}</i></th><th>تجميع<i>${ar(P_GATHER)}</i></th><th>الحضور<i>٪</i></th><th>النهائية<i>${ar(s.max)}</i></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">أعمال السنة = متوسط التقييم + متوسط الواجب + متوسط المواظبة على الأسابيع المرصودة (${ar(PMAX_SUM)}). التجميع = أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}. النهائية = التجميع ÷ ${ar(P_GATHER)} × ${ar(s.max)} برقم صحيح — مفيش درجة امتحان ترم.<br>شرط رصد أعمال السنة: حضور ${ar(P_ATT_MIN)}٪ من أيام الدراسة الفعلية، وإلا بتتكتب «غير مستوفٍ».${P_CORE.indexOf(s.k)<0?'<br>النجاح في المادة غير المجموعية: '+ar(pPassMark(s.max))+' من '+ar(s.max)+' ('+ar(P_PASS_PCT)+'٪).':''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn c-blue wide" data-a="pphowcalc" data-s="${s.k}">كيف اتحسب؟ — شرح خطوة بخطوة</button></div>
     <button class="btn c-blue wide" data-a="ppsheet" data-s="${s.k}" style="margin-top:10px">معاينة وطباعة السجل${payLock()}</button>
   </div>`;
+}
+function ppHowCalc(){
+  const c=pclass(view.c); if(!c) return;
+  const s=psubOf(view.s), st=pstuds(c);
+  if(!st.length){ toast('ضيف طالب الأول عشان تشوف الحساب'); return; }
+  const box='background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:10px';
+  const rl='display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.07);font-size:13px';
+  const cards=st.slice(0,40).map(function(x,i){
+    const yc=pYearCols(c,s.k,x.id), y=pYearWork(c,s.k,x.id), e1=pExamN(c,s.k,x.id,'e1'), e2=pExamN(c,s.k,x.id,'e2'), g=pGather(c,s.k,x.id), f=pFinal(c,s.k,x.id,s.max);
+    const at=pAttStat(c,s.k,x.id);
+    const v=function(n){ return (n===null||n===undefined)?'—':ar(pf(n)); };
+    return '<div style="'+box+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13.5px">'+ar(i+1)+'. '+esc(x.name)+'</b><b style="color:var(--teal);font-size:15px">'+v(f)+'</b></div>'+
+      '<div style="'+rl+'"><span>أعمال السنة = تقييم '+v(yc[0])+' + واجب '+v(yc[1])+' + مواظبة '+v(yc[2])+'</span><b>'+v(y)+' من '+ar(PMAX_SUM)+'</b></div>'+
+      '<div style="'+rl+'"><span>الاختبارات = أول '+v(e1)+' + ثاني '+v(e2)+'</span><b>'+(e1===null||e2===null?'لسه':'من '+ar(P_EX1+P_EX2))+'</b></div>'+
+      '<div style="'+rl+'"><span>التجميع = أعمال السنة + الاختبارين</span><b>'+v(g)+' من '+ar(P_GATHER)+'</b></div>'+
+      '<div style="'+rl+'"><span>النهائية = التجميع ÷ '+ar(P_GATHER)+' × '+ar(s.max)+'</span><b>'+v(f)+'</b></div>'+
+      '<div style="'+rl+';border-bottom:0"><span>الحضور = '+(at?(ar(at.days-at.abs)+' حضور من '+ar(at.days)+' يوم مسجّل'):'مفيش أيام مسجّلة')+'</span><b style="color:'+(at&&!at.ok?'var(--danger)':'var(--ok)')+'">'+(at?ar(at.pct)+'٪':'—')+'</b></div>'+
+      ((at&&!at.ok)?'<div class="tiny" style="color:var(--danger);margin-top:6px">الحضور أقل من '+ar(P_ATT_MIN)+'٪ — أعمال السنة بتتكتب «غير مستوفٍ» لحد ما الحضور يوصل النسبة.</div>':'')+
+    '</div>';
+  }).join('');
+  const el=document.createElement('div'); el.className='sheetmodal'; el.id='ppCalcCard';
+  el.innerHTML='<div class="sm-card" style="width:100%;max-height:88vh;overflow:auto">'+
+    '<b>كيف اتحسب؟ — '+esc(s.n)+'</b>'+
+    '<div class="tiny" style="color:var(--ink2);line-height:1.9;margin:6px 0 10px">أعمال السنة من '+ar(PMAX_SUM)+' (تقييم '+ar(PMAX[0])+' + واجب '+ar(PMAX[1])+' + مواظبة '+ar(PMAX[2])+') + الاختبارين '+ar(P_EX1)+'+'+ar(P_EX2)+' = التجميع من '+ar(P_GATHER)+'. النهائية = التجميع ÷ '+ar(P_GATHER)+' × '+ar(s.max)+' برقم صحيح، ومفيش امتحان ترم. شرط رصد أعمال السنة: حضور '+ar(P_ATT_MIN)+'٪ من الأيام المسجّلة.</div>'+
+    cards+
+    '<div class="row" style="margin-top:10px"><button class="btn ghost wide" data-a="pphowcalcclose">إغلاق</button></div></div>';
+  el.addEventListener('click',function(ev){ if(ev.target===el||(ev.target.closest&&ev.target.closest('[data-a="pphowcalcclose"]'))) el.remove(); });
+  document.body.appendChild(el);
 }
 function pExamRaw(c,k,sid,key){ const v=(psub(c,k).ex[sid]||{})[key]; return v==null?'':String(v); }
 function scrPrepSheet(){
@@ -4597,7 +4627,14 @@ function prepXlsx(c,k){
     st.forEach(function(x,i){
       const yc=pYearCols(c,k,x.id), y=pYearWork(c,k,x.id), e1=pExamN(c,k,x.id,'e1'), e2=pExamN(c,k,x.id,'e2'), g=pGather(c,k,x.id), f=pFinal(c,k,x.id,s.max);
       const n=function(v){ return {v:(v===null||v===undefined)?'':Math.round(v/100),s:2}; };
-      rows3.push([{v:i+1,s:2},{v:x.name,s:3},n(yc[0]),n(yc[1]),n(yc[2]),n(y),n(e1),n(e2),n(g),n(f)]);
+      const r=4+i;
+      const c1='C'+r, c2='D'+r, c3='E'+r, cW='F'+r, cE1='G'+r, cE2='H'+r, cG='I'+r;
+      const yv=n(y), gv=n(g), fv=n(f);
+      rows3.push([{v:i+1,s:2},{v:x.name,s:3},n(yc[0]),n(yc[1]),n(yc[2]),
+        {f:'IF(COUNT('+c1+':'+c3+')=0,"",SUM('+c1+':'+c3+'))',v:(yv.v===''?undefined:yv.v),s:2},
+        n(e1),n(e2),
+        {f:'IF(OR('+cW+'="",COUNT('+cE1+':'+cE2+')<2),"",'+cW+'+SUM('+cE1+':'+cE2+'))',v:(gv.v===''?undefined:gv.v),s:2},
+        {f:'IF('+cG+'="","",ROUND('+cG+'/'+P_GATHER+'*'+s.max+',0))',v:(fv.v===''?undefined:fv.v),s:2}]);
     });
     const bytes=xlsxBook([
       {name:'رصد الدرجات',xml:rgSheetXml(rows1,{freeze:[2,4],cols:'<col min="1" max="1" width="5"/><col min="2" max="2" width="24"/>'})},
@@ -4872,6 +4909,7 @@ function prepAction(a,el){
   if(a==='pprules'){ go({v:'preprules',c:c.id}); return true; }
   if(a==='ppavgs'){ if(!payGate()) return true; go({v:'prepavgs',c:c.id,s:el.dataset.s||view.s||'ar'}); return true; }
   if(a==='ppsheet'){ if(!payGate()) return true; go({v:'prepsheet',c:c.id,s:el.dataset.s||view.s||'ar'}); return true; }
+  if(a==='pphowcalc'){ ppHowCalc(); return true; }
   if(a==='ppprint'){ if(!payGate()) return true; const root=document.getElementById('printRoot'); if(root) root.innerHTML=prepSheets(c,el.dataset.s||view.s||'ar').join(''); printHintGo(); return true; }
   if(a==='ppexcel'){ if(!payGate()) return true; prepXlsx(c,el.dataset.s||view.s||'ar'); return true; }
   if(a==='ppbackup'){ if(!payGate()) return true; prepBackup(c); return true; }
