@@ -1111,7 +1111,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v441';
+const BUILD='v443';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3094,7 +3094,7 @@ function dmForm(m){
 function dmAdmFill(){
   const box=document.getElementById('dmBox'); if(!box) return;
   box.innerHTML='<p class="tiny">بيقرأ…</p>';
-  fbKitGet().then(function(A){
+  fbAdmKit().then(function(A){
     return Promise.all([A.rdb.get(A.rdb.ref(A.db,'dm')),A.rdb.get(A.rdb.ref(A.db,'presence')),A.rdb.get(A.rdb.ref(A.db,'names'))]);
   }).then(function(r){
     const dm=r[0].val()||{}, pres=r[1].val()||{}, nms=r[2].val()||{};
@@ -3422,7 +3422,7 @@ function svcPaint(){
 function svcAdmFill(tryN){
   const box=document.getElementById('svcBox'); if(!box) return;
   if(!tryN) box.innerHTML='<p class="tiny">بيقرأ…</p>';
-  fbKitGet().then(function(A){ return A.rdb.get(A.rdb.ref(A.db,'svcc')); }).then(function(sn){
+  fbAdmKit().then(function(A){ return A.rdb.get(A.rdb.ref(A.db,'svcc')); }).then(function(sn){
     const v=sn.val()||{}, rows=[];
     Object.keys(v).forEach(function(u){
       const ms=(v[u]&&v[u].m)||{};
@@ -3495,7 +3495,7 @@ function renderDevList(){
 function devMsgFill(){
   const box=document.getElementById('devMsgBox'); if(!box) return;
   box.innerHTML='<p class="tiny">بيقرأ الأجهزة…</p>';
-  fbKitGet().then(function(A){
+  fbAdmKit().then(function(A){
     const days=[]; for(let i=0;i<7;i++){ days.push(new Date(Date.now()+2*3600*1000-i*86400000).toISOString().slice(0,10).replace(/-/g,'')); }
     return Promise.all([A.rdb.get(A.rdb.ref(A.db,'presence'))].concat(days.map(function(d){ return A.rdb.get(A.rdb.ref(A.db,'days/'+d)); })));
   }).then(function(res){
@@ -3537,14 +3537,14 @@ function admPanelShow(){
   if(document.getElementById('admPanel')) return;
   const a=annState||{};
   const el=document.createElement('div'); el.className='sheetmodal'; el.id='admPanel';
-  const BOX='background:var(--teal-soft);border:1px solid #d8e8ec;border-radius:12px;padding:10px 12px;color:var(--ink2);line-height:2';
+  const BOX='background:var(--teal-soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink2);line-height:2';
   const SECH='display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14.5px;font-weight:800';
   const SEC='margin:0 0 16px';
   el.innerHTML='<div class="sm-card" style="width:100%;max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch">'+
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><b style="flex:1;font-size:16px">لوحة الإدارة</b><button class="btn ghost sm" data-a="admclose">إغلاق</button></div>'+
-    (!fbAdmUser()?'<div id="fbAdmGate" class="tiny" style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:10px 12px;margin:0 0 16px;color:var(--warn);line-height:1.9">التقارير وطلبات الخدمة ورسائل التقييم محتاجة دخول بحساب الإدارة (نفس باسورد اللوحة). اكتبها مرة واحدة:'+
-      '<input id="fbAdmPw" type="password" autocomplete="off" style="width:100%;margin-top:8px;border:1px solid #e6d3ae;border-radius:10px;padding:10px;font:inherit;font-size:14px">'+
-      '<button class="btn c-teal sm wide" data-a="fbadmlogin" style="margin-top:8px">دخول وعرض البيانات</button></div>':'')+
+    (!fbAdmUser()?'<div id="fbAdmGate" class="tiny" style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:10px 12px;margin:0 0 16px;color:var(--warn);line-height:1.9">الإعلان وأقل إصدار ومسح الشات محتاجين دخول بحساب الإدارة (نفس باسورد اللوحة). اكتبها مرة واحدة:'+
+      '<input id="fbAdmPw" type="password" autocomplete="off" style="width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px">'+
+      '<button class="btn c-teal sm wide" data-a="fbadmlogin" style="margin-top:8px">دخول للتعديل</button></div>':'')+
     '<div style="'+SEC+'"><div style="'+SECH+'"><span style="flex:1">أرقام النهاردة</span><button class="btn ghost sm" data-a="reprefresh">تحديث</button></div>'+
       '<div id="admStatsBox" class="tiny" style="'+BOX+'">بيقرأ الأرقام…</div>'+
       '<div id="repBox" class="tiny" style="'+BOX+';margin-top:8px">بيقرأ الأرقام…</div></div>'+
@@ -3572,7 +3572,7 @@ function admPanelShow(){
     '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">اطلب الخدمة من الإدارة</div><div id="svcBox"></div></div>'+
     '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">رسائل خاصة للتقييم</div><div id="dmBox"></div></div>'+
     '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">بيانات الشات</div>'+
-      '<div class="row" style="gap:8px"><button class="btn ghost sm" data-a="chatexport" style="flex:1">تنزيل الشات CSV</button><button class="btn ghost sm" data-a="chatclear" style="flex:1;color:#b5504a;border-color:#eccfcf">مسح الكل</button></div></div>'+
+      '<div class="row" style="gap:8px"><button class="btn ghost sm" data-a="chatexport" style="flex:1">تنزيل الشات CSV</button><button class="btn ghost sm" data-a="chatclear" style="flex:1;color:var(--danger);border-color:var(--line)">مسح الكل</button></div></div>'+
     '</div>';
   el.addEventListener('click',function(ev){
     if(ev.target===el){ el.remove(); return; }
@@ -3655,7 +3655,7 @@ function rep2HourStamp(ts){
 }
 function rep2HourLabel(k){ return k.slice(8,10)+':00'; }
 function rep2NA(box){
-  box.innerHTML='<b style="color:#b85a12">مش متاح دلوقتي</b><div style="margin-top:2px;opacity:.85">محتاج نت عشان يقرأ الأرقام.</div>';
+  box.innerHTML='<b style="color:var(--warn)">مش متاح دلوقتي</b><div style="margin-top:2px;opacity:.85">محتاج نت عشان يقرأ الأرقام.</div>';
 }
 function rep2Fill(){
   const box=document.getElementById('repBox'); if(!box) return;
@@ -3667,7 +3667,7 @@ function rep2Fill(){
   const uniq=keys.filter(function(k,i){ return keys.indexOf(k)===i; });
   const today=fbDay();
   let A=null, snaps=null;
-  fbKitGet().then(function(a){
+  fbAdmKit().then(function(a){
     A=a;
     return Promise.all(uniq.map(function(k){ return A.rdb.get(A.rdb.ref(A.db,'hours/'+k)); }));
   }).then(function(sn){
@@ -3688,7 +3688,7 @@ function rep2Fill(){
     const cur=uniq[uniq.length-1];
     const hasOlder=allDays.some(function(d){ return d<today; });
     const rate=todayDev.length?Math.round(returning/todayDev.length*100):0;
-    function card(v,l){ return '<div style="background:var(--card);border:1px solid #d8e8ec;border-radius:12px;padding:8px 10px"><div style="font-size:18px;font-weight:800;color:var(--teal);line-height:1.3">'+v+'</div><div style="font-size:11px;opacity:.8">'+l+'</div></div>'; }
+    function card(v,l){ return '<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px"><div style="font-size:18px;font-weight:800;color:var(--teal);line-height:1.3">'+v+'</div><div style="font-size:11px;opacity:.8">'+l+'</div></div>'; }
     const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
     box.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
       card(ar(counts[cur]||0),'أجهزة في الساعة '+ar(rep2HourLabel(cur)))+
@@ -3746,7 +3746,7 @@ async function repLoad(){
   const box=document.getElementById('repBody'); if(!box) return;
   if(repBusy) return; repBusy=true;
   try{
-    const A=await fbKitGet();
+    const A=await fbAdmKit();
     const days=repDayIds(repDays);
     const [namesSnap,...snaps]=await Promise.all([A.rdb.get(A.rdb.ref(A.db,'names'))].concat(days.map(function(d){ return A.rdb.get(A.rdb.ref(A.db,'sessions/'+d)); })));
     repNames=namesSnap.val()||{};
@@ -3846,15 +3846,24 @@ function repWa(){
   const url='https://wa.me/?text='+encodeURIComponent(txt);
   try{ window.open(url,'_blank'); }catch(e){ location.href=url; }
 }
+async function fbAdmGet(path){
+  const r=await admApi('/admin/fb?path='+encodeURIComponent(path));
+  if(!r||!r.data||r.auth||r.na||r.err||r.net) throw new Error('fb_adm_unavailable');
+  return (r.data.val===undefined?null:r.data.val);
+}
+async function fbAdmKit(){
+  return {db:null,rdb:{
+    ref:function(_db,path){ return {__path:String(path||'')}; },
+    get:async function(ref){ const v=await fbAdmGet(ref&&ref.__path||''); return {val:function(){ return v; }}; }
+  }};
+}
 function admStatsFill(){
   const box=document.getElementById('admStatsBox'); if(!box) return;
-  fbKitGet().then(function(A){
-    const day=fbDay();
-    return Promise.all([A.rdb.get(A.rdb.ref(A.db,'days/'+day)),A.rdb.get(A.rdb.ref(A.db,'sessions/'+day))]);
-  }).then(function(r){
-    const devs=Object.keys(r[0]&&r[0].val()||{}).length;
-    const sess=Object.keys(r[1]&&r[1].val()||{}).length;
-    box.innerHTML='أجهزة النهارده: <b style="color:var(--teal)">'+ar(devs)+'</b> · جلسات النهارده: <b style="color:var(--teal)">'+ar(sess)+'</b>'+
+  admApi('/admin/stats').then(function(r){
+    if(!r||!r.data){ box.textContent='مقدرتش أقرأ الأرقام دلوقتي.'; return; }
+    const devs=Number(r.data.devices)||0, sess=Number(r.data.sessions)||0;
+    box.innerHTML='<div>أجهزة النهارده: <b style="color:var(--acc-ink)">'+ar(devs)+'</b></div>'+
+      '<div>جلسات النهارده: <b style="color:var(--acc-ink)">'+ar(sess)+'</b></div>'+
       '<div style="margin-top:4px;opacity:.8">الجلسات = كل مرة تتفتح فيها التطبيق وتتقفل.</div>';
   }).catch(function(){ box.textContent='مقدرتش أقرأ الأرقام دلوقتي.'; });
 }
@@ -6824,7 +6833,7 @@ function admBubble(m,admin){
     '<div class="tiny" style="color:var(--ink2);margin-top:2px">'+esc(admWhen(m.at||m.ts))+'</div>'+
     ((admin&&isAdm&&m.id)?('<div class="row" style="margin-top:4px;gap:6px">'+
       '<button class="btn ghost sm" data-a="admmsgedit" data-id="'+esc(m.id)+'">تعديل</button>'+
-      '<button class="btn ghost sm" data-a="admmsgdel" data-id="'+esc(m.id)+'" style="color:#b5504a">'+(String(ADM.delId)===String(m.id)?'تأكيد المسح':'مسح')+'</button></div>'):'')+
+      '<button class="btn ghost sm" data-a="admmsgdel" data-id="'+esc(m.id)+'" style="color:var(--danger)">'+(String(ADM.delId)===String(m.id)?'تأكيد المسح':'مسح')+'</button></div>'):'')+
     '</div>';
 }
 function admLoginCard(){
@@ -6948,7 +6957,7 @@ function scrAdmRep(){
         const label=ok?'نجح':(why==='rate_limited'?'محاولات كتير — اتقفل مؤقتًا':(why==='wrong_password'||why==='bad_password'?'كلمة سر غلط':'فشل'));
         return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px">'+
           '<span>'+esc(admWhen(a.at))+' · <span dir="ltr" style="unicode-bidi:isolate">'+esc(String(a.deviceId||'جهاز غير معروف'))+'</span></span>'+
-          '<b style="color:'+(ok?'var(--ok)':'#b5504a')+'">'+esc(label)+'</b></div>';
+          '<b style="color:'+(ok?'var(--ok)':'var(--danger)')+'">'+esc(label)+'</b></div>';
       }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش محاولات مسجلة.</div>'))+
     '<div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.8">ده سجل من السيرفر نفسه (مش من التطبيق)، وبيتسجل فيه وقت المحاولة والجهاز والنتيجة.</div></div>';
   const codeRep='<div class="card tight"><b style="font-size:15px">الأكواد والمبيعات</b><div style="margin-top:6px">'+
@@ -6976,30 +6985,30 @@ function scrAdm(){
     ${ADM.auth?admLoginCard():''}
     ${!ADM.auth?admNotifCard():''}
     ${!ADM.auth?`
-    <div class="card tight" style="background:#f4f1fb;border-color:#ddd3f0">
+    <div class="card tight" style="background:var(--teal-soft);border-color:var(--line)">
       <b style="font-size:15px">الإدارة — كل الصلاحيات في مكان واحد</b>
       <div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">المراسلات والردود · الأكواد والأجهزة · المبيعات · استخدام التطبيق · الإعلان وأقل إصدار · أرشيف الشات القديم.</div>
-      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
-        <button class="btn c-teal sm" data-a="admrepopen2">التقارير</button>
-        <button class="btn ghost sm" data-a="admgo" data-t="admMsgCard">المراسلات</button>
-        <button class="btn ghost sm" data-a="admgo" data-t="admCodesCard">الأكواد</button>
-        <button class="btn ghost sm" data-a="admgo" data-t="admUseCard">الاستخدام</button>
-        <button class="btn ghost sm" data-a="admgo" data-t="admRepCard">تقارير الرسايل</button>
-        <button class="btn ghost sm" data-a="admpanelopen">الإعلان والإصدار</button>
-        <button class="btn ghost sm" data-a="admarchive">أرشيف الشات</button>
+      <div class="btngrid" style="margin-top:10px">
+        <button class="btn ghost" data-a="admrepopen2">${appIcon('grid')}<span>التقارير</span></button>
+        <button class="btn ghost" data-a="admgo" data-t="admMsgCard">${appIcon('chat')}<span>المراسلات</span></button>
+        <button class="btn ghost" data-a="admgo" data-t="admCodesCard">${appIcon('check')}<span>الأكواد</span></button>
+        <button class="btn ghost" data-a="admgo" data-t="admUseCard">${appIcon('gear')}<span>الاستخدام</span></button>
+        <button class="btn ghost" data-a="admgo" data-t="admRepCard">${appIcon('chat')}<span>تقارير الرسايل</span></button>
+        <button class="btn ghost" data-a="admpanelopen">${appIcon('shield')}<span>الإعلان والإصدار</span></button>
+        <button class="btn ghost" data-a="admarchive">${appIcon('grid')}<span>أرشيف الشات</span></button>
       </div>
     </div>
     ${ADM.na?`<div class="card tight"><b>مش متاح دلوقتي</b><div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.8">خدمات الإدارة مش راجعة من السيرفر. جرّب «تحديث» بعد شوية.</div></div>`:''}
     ${ADM.noTok?`<div class="card tight"><b>الـWorker لسه محتاج تعديل</b><div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">الدخول نجح بكلمة السر، بس الـWorker لسه مش بيرجّع توكن للتطبيق — فمسارات /admin بترفض الطلب. محتاج التعديل اللي طلبته (توكن + هيدر x-rsd-session).</div></div>`:''}
     <div class="card tight" id="admMsgCard">
       <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px">
-        <b style="font-size:15px">المراسلات ${unread?'<span style="background:#b5504a;color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(unread)+'</span>':''}</b>
+        <b style="font-size:15px">المراسلات ${unread?'<span style="background:var(--danger);color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(unread)+'</span>':''}</b>
         <button class="btn ghost sm" data-a="admrefresh">تحديث</button>
       </div>
       ${threads===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(threads.length?threads.map(function(t){
         const u=Number(t.unread)||0;
-        return '<button data-a="admthread" data-dev="'+esc(t.deviceId||'')+'" style="display:block;width:100%;text-align:start;background:'+(u?'#eef6f8':'#fff')+';border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:6px;font:inherit">'+
-          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:12.5px;direction:ltr;unicode-bidi:isolate">'+esc(t.deviceId||'')+'</b>'+(u?'<span style="background:#b5504a;color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(u)+'</span>':'')+'</div>'+
+        return '<button data-a="admthread" data-dev="'+esc(t.deviceId||'')+'" style="display:block;width:100%;text-align:start;background:'+(u?'var(--teal-soft)':'#fff')+';border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:6px;font:inherit">'+
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:12.5px;direction:ltr;unicode-bidi:isolate">'+esc(t.deviceId||'')+'</b>'+(u?'<span style="background:var(--danger);color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(u)+'</span>':'')+'</div>'+
           '<div class="tiny" style="color:var(--ink2);margin-top:3px">'+esc(String(t.lastText||'').slice(0,52))+'</div>'+
           '<div class="tiny" style="color:var(--ink2);margin-top:2px;opacity:.8">'+esc(admWhen(t.lastAt))+'</div></button>';
       }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل لسه.</div>')}
