@@ -866,7 +866,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v393';
+const BUILD='v394';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3501,9 +3501,27 @@ function scrPrepStus(){
     <div class="card tight" style="margin-top:12px">${rows}</div>
   </div>`;
 }
+function prepWkLock(c,k,w){
+  if(payOK()||w<=WK_FREE) return false;
+  const m=psub(c,k).marks[w]||{};
+  for(const sid in m){ if(Object.keys(m[sid]||{}).length) return false; }
+  return true;
+}
+function scrPrepWeekLocked(c,s,w){
+  return topBar(s.n+' · الأسبوع '+WKNAME[w-1],'مقفول',{})+`<div class="wrap">
+    <div class="card" style="text-align:center">
+      <div style="font-size:36px;line-height:1">🔒</div>
+      <b style="display:block;margin-top:10px;font-size:17px">الأسبوع ${esc(WKNAME[w-1])} مقفول</b>
+      <div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.9">الأسابيع من الأول للتامن مفتوحة مجانًا.<br>من التاسع لآخر الترم: الأسبوع اللي فيه بيانات متسجلة بيفضل مفتوح، والفاضي بس هو اللي بيتفتح بكود التفعيل.</div>
+      <button class="btn c-teal wide" data-a="payopen" style="margin-top:14px">افتح باقي الترم بكود</button>
+    </div>
+    <div class="hint" style="margin:10px 4px">الأسبوع ده فاضي — مفيش فيه درجات متسجلة.</div>
+  </div>`;
+}
 function scrPrepWeek(){
   const c=pclass(view.c); if(!c) return scrPrep();
   const s=psubOf(view.s), w=view.w||1, tab=view.tab==='att'?'att':'mk';
+  if(prepWkLock(c,s.k,w)) return scrPrepWeekLocked(c,s,w);
   const d=weekStart(w);
   const st=pstuds(c);
   let body='';
