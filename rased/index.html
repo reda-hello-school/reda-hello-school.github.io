@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v388';
+const BUILD='v389';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2455,7 +2455,7 @@ function scrStage(){
 function scrPrep(){
   return topBar('رصد درجات إعدادي','المرحلة الإعدادية',{})+`<div class="wrap">
     <div class="card tight" style="text-align:center">
-      <div class="ico">🚧</div>
+      <div style="display:flex;justify-content:center;margin:4px 0 2px"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#0f5c5f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10"/><path d="M17 21H7"/><path d="M7 3c0 4 2.5 5.5 5 7 2.5-1.5 5-3 5-7"/><path d="M7 21c0-4 2.5-5.5 5-7 2.5 1.5 5 3 5 7"/></svg></div>
       <b style="font-size:15px">جاري تجهيزه</b>
       <div class="muted" style="margin-top:6px;line-height:1.9">قسم الإعدادي بيتجهّز دلوقتي. بيانات الابتدائي زي ما هي في قسمها.</div>
     </div>
