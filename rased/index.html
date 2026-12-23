@@ -79,11 +79,11 @@ html[data-theme="dark"] .top{background:linear-gradient(180deg,var(--acc-head),#
 html[data-theme="dark"] .btn.c-teal{background:var(--acc);color:#fff;border:0;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 html[data-theme="dark"] .app{background:#0a1318}
 html[data-theme="dark"] .mkhdr{background:#0a1318}
-html[data-theme="dark"] .btn.c-green{background:#1f7a4d;color:#fff;border:0}
-html[data-theme="dark"] .btn.c-red{background:#a32020;color:#fff;border:0}
-html[data-theme="dark"] .btn.c-blue{background:#2f6fb0;color:#fff;border:0}
-html[data-theme="dark"] .btn.c-violet{background:#6d5aa8;color:#fff;border:0}
-html[data-theme="dark"] .btn.c-orange{background:#b1600f;color:#fff;border:0}
+html[data-theme="dark"] .btn.c-green{background:var(--acc);color:#fff;border:0}
+html[data-theme="dark"] .btn.c-red{background:var(--danger);color:#fff;border:0}
+html[data-theme="dark"] .btn.c-blue{background:var(--acc);color:#fff;border:0}
+html[data-theme="dark"] .btn.c-violet{background:var(--acc);color:#fff;border:0}
+html[data-theme="dark"] .btn.c-orange{background:var(--acc);color:#fff;border:0}
 html[data-theme="dark"] .btn.gold{background:#a1751f;color:#fff;border:0}
 html[data-theme="dark"] .chatdock{background:#122a20;border-color:#255b41;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 html[data-theme="dark"] .chatdock .cdt b{color:#8fe0b4}
@@ -263,11 +263,11 @@ h2.sec{font-size:13.5px;font-weight:700;color:var(--ink2);margin:18px 4px 8px;le
 .btn.gold{background:var(--gold);box-shadow:0 2px 8px rgba(184,137,43,.25)}
 .btn.orange{background:#e0762a;box-shadow:0 2px 8px rgba(224,118,42,.28)}
 .btn.c-teal{background:var(--acc);color:#fff;border:0;box-shadow:0 2px 8px rgba(15,92,95,.22)}
-.btn.c-violet{background:#6d5aa8;color:#fff;border:0;box-shadow:0 2px 8px rgba(109,90,168,.26)}
-.btn.c-blue{background:#2f6fb0;color:#fff;border:0;box-shadow:0 2px 8px rgba(47,111,176,.26)}
-.btn.c-green{background:#2e7d5b;color:#fff;border:0;box-shadow:0 2px 8px rgba(46,125,91,.26)}
-.btn.c-orange{background:#b85a12;color:#fff;border:0;box-shadow:0 2px 8px rgba(184,90,18,.26)}
-.btn.c-red{background:#b5504a;color:#fff;border:0;box-shadow:0 2px 8px rgba(181,80,74,.26)}
+.btn.c-violet{background:var(--acc);color:#fff;border:0;box-shadow:0 2px 8px rgba(15,92,95,.22)}
+.btn.c-blue{background:var(--acc);color:#fff;border:0;box-shadow:0 2px 8px rgba(15,92,95,.22)}
+.btn.c-green{background:var(--acc);color:#fff;border:0;box-shadow:0 2px 8px rgba(15,92,95,.22)}
+.btn.c-orange{background:var(--acc);color:#fff;border:0;box-shadow:0 2px 8px rgba(15,92,95,.22)}
+.btn.c-red{background:var(--danger);color:#fff;border:0;box-shadow:0 2px 8px rgba(163,32,32,.22)}
 .chatdock{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:10px;background:#e9f5ee;border:1.5px solid #bfe0cd;border-radius:16px;padding:9px 10px 9px 12px;box-shadow:0 8px 24px rgba(6,26,34,.18)}
 .chatdock .cdt{flex:1;min-width:0}
 .chatdock .cdt b{font-size:14px;color:#14523c;display:block}
@@ -1111,7 +1111,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v444';
+const BUILD='v445';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
