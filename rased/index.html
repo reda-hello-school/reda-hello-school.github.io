@@ -4595,7 +4595,11 @@ function admWhen(t){
 }
 function admNorm(m){
   m=m||{};
-  return {from:(m.from==='admin'?'admin':'user'), text:(m.body!=null?String(m.body):(m.text!=null?String(m.text):'')), at:(m.ts||m.at||0)};
+  const raw=(m.ts!=null?m.ts:(m.at!=null?m.at:0));
+  let at=0;
+  if(typeof raw==='number'){ at=raw||0; }
+  else{ const n=Date.parse(String(raw||'')); at=(isFinite(n)?n:0); }
+  return {from:(m.from==='admin'?'admin':'user'), text:(m.body!=null?String(m.body):(m.text!=null?String(m.text):'')), at:at};
 }
 function admBubble(m,admin){
   m=admNorm(m);
