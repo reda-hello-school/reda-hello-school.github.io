@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v425';
+const BUILD='v426';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2591,6 +2591,7 @@ function scrAbout(){
       <div class="hint" style="margin:0 0 6px;opacity:.75">إصدار التطبيق: <b id="buildStamp">${esc(ar(BUILD.replace('v','')))}</b> · ${esc(BUILD)}</div>
       <div id="dlBox"></div>
     </div>
+    ${notifCard()}
     <button class="btn wide" data-a="aboutstart" style="margin:6px 0 26px">${first?'ابدأ':'رجوع للتطبيق'}</button>
   </div>`;
 }
@@ -3192,10 +3193,13 @@ function devMsgFill(){
     const days=[]; for(let i=0;i<7;i++){ days.push(new Date(Date.now()+2*3600*1000-i*86400000).toISOString().slice(0,10).replace(/-/g,'')); }
     return Promise.all([A.rdb.get(A.rdb.ref(A.db,'presence'))].concat(days.map(function(d){ return A.rdb.get(A.rdb.ref(A.db,'days/'+d)); })));
   }).then(function(res){
-    const pr=res[0].val()||{}; const cnt={};
-    res.slice(1).forEach(function(sn){ const v=sn.val()||{}; Object.keys(v).forEach(function(k){ cnt[k]=(cnt[k]||0)+1; }); });
-    DMDEV=Object.keys(pr).map(function(dev){ const v=pr[dev]||{}; return {dev:dev,t:Number(v.t)||0,days:cnt[dev]||0}; })
-      .filter(function(x){ return x.t||x.days; }).sort(function(a,b){ return b.t-a.t; });
+    const pr=res[0].val()||{}; const cnt={}, last={};
+    res.slice(1).forEach(function(sn){ const v=sn.val()||{}; Object.keys(v).forEach(function(k){ cnt[k]=(cnt[k]||0)+1; last[k]=Math.max(last[k]||0,Number(v[k])||0); }); });
+    const all={}; Object.keys(pr).forEach(function(d){ all[d]=true; }); Object.keys(cnt).forEach(function(d){ all[d]=true; });
+    DMDEV=Object.keys(all).map(function(dev){
+      const v=pr[dev]||{};
+      return {dev:dev,t:Math.max(Number(v.t)||0,last[dev]||0),days:cnt[dev]||0};
+    }).filter(function(x){ return x.t||x.days; }).sort(function(a,b){ return b.t-a.t; });
     DMDEV_SEL={};
     renderDevList();
   }).catch(function(){ box.innerHTML='<p class="tiny">مقدرتش أقرأ الأجهزة — دخل بحساب الإدارة الأول.</p>'; });
