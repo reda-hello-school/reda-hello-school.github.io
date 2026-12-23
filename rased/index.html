@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v375';
+const BUILD='v376';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4606,7 +4606,7 @@ function admNorm(m){
   let at=0;
   if(typeof raw==='number'){ at=raw||0; }
   else{ const n=Date.parse(String(raw||'')); at=(isFinite(n)?n:0); }
-  return {from:(m.from==='admin'?'admin':'user'), text:(m.body!=null?String(m.body):(m.text!=null?String(m.text):'')), at:at};
+  return {id:String(m.id||''), from:(m.from==='admin'?'admin':'user'), text:(m.body!=null?String(m.body):(m.text!=null?String(m.text):'')), at:at};
 }
 function admBubble(m,admin){
   m=admNorm(m);
