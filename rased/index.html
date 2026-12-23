@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v384';
+const BUILD='v385';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2456,7 +2456,7 @@ function scrHome(){
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
     <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
     <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
-    ${(ADM.ok||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
+    ${(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -4544,9 +4544,25 @@ const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
 const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:'',logins:null};
-function admDevOn(){ return false; }
-function admTok(){ try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; } }
-function admTokSet(t){ try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){} }
+let ADMDEVS=[];
+function admDevsLoad(){
+  try{
+    fetch(FB_DB+'/config/admins.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      ADMDEVS=(j&&typeof j==='object')?Object.keys(j):[];
+    }).catch(function(){});
+  }catch(e){}
+}
+function admDevOn(){
+  try{ const d=(typeof liveDev==='function')?liveDev():(localStorage.getItem('rcDev')||''); return !!(d && ADMDEVS.indexOf(d)>=0); }catch(e){ return false; }
+}
+function admTok(){
+  try{ if(admDevOn()){ const t=localStorage.getItem('rased.admtokP')||''; const at=Number(localStorage.getItem('rased.admTokAt')||0)||0; if(t && at && (Date.now()-at)<30*24*3600*1000) return t; } }catch(e){}
+  try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; }
+}
+function admTokSet(t){
+  try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){}
+  try{ if(t && admDevOn()){ localStorage.setItem('rased.admtokP',t); localStorage.setItem('rased.admTokAt',String(Date.now())); } }catch(e){}
+}
 async function admWho(){
   if(ADM.tried) return ADM.ok;
   ADM.tried=true;
@@ -7469,6 +7485,7 @@ try{ paySigCheck(); }catch(e){}
 render();
 try{ openPing(); }catch(e){}
 try{ msgUnreadLoad(); }catch(e){}
+try{ admDevsLoad(); }catch(e){}
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
 let _chkBusy=false,_chkAt=0;
