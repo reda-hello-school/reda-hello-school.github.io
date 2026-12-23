@@ -5,8 +5,14 @@ import fs from 'node:fs';
 
 const BASE='https://rased-license.rased-app.workers.dev';
 const PW=process.env.ADMIN_PW||'';
-const VPUB=process.env.VAPID_PUBLIC||'';
-const VPRIV=process.env.VAPID_PRIVATE||'';
+const VPUB=process.env.RASED_VAPID_PUBLIC||process.env.VAPID_PUBLIC||'';
+let VPRIV=process.env.VAPID_PRIVATE||'';
+if(VPRIV && VPRIV.indexOf('BEGIN')<0){            /* المفتاح متخزن base64 للـ DER → نرجّعه PEM */
+  try{
+    const b64=Buffer.from(VPRIV.trim(),'base64').toString('base64').match(/.{1,64}/g).join('\n');
+    VPRIV='-----BEGIN EC PRIVATE KEY-----\n'+b64+'\n-----END EC PRIVATE KEY-----\n';
+  }catch(e){}
+}
 const STATE='push/state.json';
 if(!PW||!VPUB||!VPRIV){ console.log('missing secrets'); process.exit(0); }
 webpush.setVapidDetails('mailto:admin@rased.app', VPUB, VPRIV);
