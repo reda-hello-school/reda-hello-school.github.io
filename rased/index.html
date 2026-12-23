@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v415';
+const BUILD='v420';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1703,7 +1703,7 @@ function toast(msg,action){
   }
   el.classList.add('on');
   clearTimeout(toastT);
-  toastT=setTimeout(()=>{ el.classList.remove('on'); }, action?8000:2400);
+  toastT=setTimeout(()=>{ el.classList.remove('on'); }, action?15000:2400);
 }
 function hideToast(){ const el=document.getElementById('toast'); if(el){ el.classList.remove('on'); el.style.pointerEvents='none'; } clearTimeout(toastT); }
 
@@ -3515,6 +3515,7 @@ function psubOf(k){ for(let i=0;i<PREP_SUBS.length;i++) if(PREP_SUBS[i].k===k) r
 function pgname(c){ return P_GRADES[c.grade]||'المرحلة الإعدادية'; }
 function pf(c){ if(c===null||c===undefined) return ''; const v=Math.round(c)/100; const r=Math.round(v); return (Math.abs(v-r)<1e-9)?String(r):v.toFixed(1); }
 function pf2(c){ if(c===null||c===undefined) return ''; const v=Math.round(c)/100; const r=Math.round(v); return (Math.abs(v-r)<1e-9)?String(r):v.toFixed(2); }
+function pf2s(n){ const r=Math.round(n*100)/100; return (Math.abs(r-Math.round(r))<1e-9)?String(Math.round(r)):r.toFixed(2); }
 function pfSum(list){                                  /* مجموع الخانات المطبوعة (بعد التقريب) */
   let t=0, any=false;
   list.forEach(function(c){ if(c===null||c===undefined) return; t+=Math.round(c)/100; any=true; });
@@ -3597,6 +3598,7 @@ function ppAsk(opts){
   card.innerHTML='<div style="font-size:14.5px;font-weight:800;margin-bottom:6px">'+opts.title+'</div>'+
     (opts.hint?'<div style="font-size:12px;color:#5b7180;line-height:1.9;margin-bottom:8px">'+opts.hint+'</div>':'')+
     '<input id="ppAskIn" inputmode="decimal" placeholder="'+(opts.ph||'')+'" style="width:100%;border:1px solid #dbe4e8;border-radius:12px;padding:11px;font:inherit;font-size:16px">'+
+    (opts.check?'<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:#5b7180"><input id="ppAskChk" type="checkbox" style="width:18px;height:18px">'+(opts.check)+'</label>':'')+
     '<div style="display:flex;gap:8px;margin-top:12px"><button id="ppAskOk" style="flex:1;background:#0f6b74;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800">موافق</button>'+
     '<button id="ppAskNo" style="flex:1;background:#fff;color:#0f6b74;border:1px solid #cfe0e4;border-radius:12px;padding:12px;font:inherit;font-weight:800">إلغاء</button></div>';
   ov.appendChild(card); document.body.appendChild(ov);
@@ -3604,8 +3606,30 @@ function ppAsk(opts){
   const close=function(){ ov.remove(); };
   card.querySelector('#ppAskNo').onclick=close;
   ov.onclick=function(e){ if(e.target===ov) close(); };
-  card.querySelector('#ppAskOk').onclick=function(){ const v=String(inp.value||'').trim(); close(); if(opts.ok) opts.ok(v); };
+  card.querySelector('#ppAskOk').onclick=function(){
+    const v=String(inp.value||'').trim();
+    const chk=card.querySelector('#ppAskChk');
+    const on=!!(chk&&chk.checked);
+    close(); if(opts.ok) opts.ok(v,on);
+  };
   inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ card.querySelector('#ppAskOk').click(); } });
+}
+function pFirstIncomplete(c,k,upto){          /* أول أسبوع بدأ رصده ولسه ناقص قبل الهدف */
+  const lim=Math.max(1,Math.min(Number(upto)||WEEKS,WEEKS));
+  for(let w=1;w<lim;w++){
+    if(pShadeWeek(c,k,w)) continue;
+    if(!pWeekAny(c,k,w)) continue;
+    if(pWeekMiss(c,k,w)>0) return w;
+  }
+  return 0;
+}
+function pJumpGuard(c,k,toW){
+  const bad=pFirstIncomplete(c,k,toW);
+  if(!bad) return true;
+  const miss=pMissList(c,k,bad);
+  const nm=miss.slice(0,4).map(function(m){ return String(m.name||'طالب')+' — '+m.col; }).join(' · ');
+  toast('الأسبوع '+WKNAME[bad-1]+' ناقص '+ar(miss.length)+' خانة: '+nm+(miss.length>4?' …':''));
+  return false;
 }
 function pWeekMiss(c,k,w){                    /* خانات فاضية في الأسبوع (بعد استبعاد المظلل) */
   const st=pstuds(c); let n=0;
@@ -3751,6 +3775,7 @@ function scrPrepClass(){
         <div class="tiny" style="margin-top:2px;color:var(--ink2)">الشهر الأول من ${ar(P_EX1)} · الشهر الثاني من ${ar(P_EX2)} — التجميع من ${ar(P_GATHER)}</div>
       </div>
       <button class="btn c-green sm" data-a="ppavgs" data-s="${s.k}">ارصد${payLock()}</button>
+      <button class="btn ghost sm" data-a="ppexq" data-s="${s.k}">إدخال سريع</button>
     </div>
     <div class="card tight" style="margin-top:10px;display:flex;align-items:center;gap:12px">
       <div style="flex:1">
@@ -3798,6 +3823,8 @@ function scrPrepSum(){
   const rows=PREP_SUBS.map(function(x){
     let sum=0, cnt=0, pass=0;
     st.forEach(function(y){
+      const at0=pAttStat(c,x.k,y.id);
+      if(at0&&!at0.ok) return;
       const f=pFinal(c,x.k,y.id,x.max);
       if(f!==null){ sum+=f; cnt++; if(pPassed(f,x.max)) pass++; }
     });
@@ -3812,7 +3839,7 @@ function scrPrepSum(){
   }).join('');
   return topBar('الملخص','كل المواد · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
     <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>المادة</th><th>النهاية</th><th>أسابيع فيها بيانات</th><th>أسابيع كاملة</th><th>مظلل</th><th>متوسط النهائية</th><th>طلبة عندهم نهائية</th><th>ناجح (غير المجموعية)</th><th>النسبة من النهاية</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="tiny" style="margin:10px 4px;color:var(--ink2);line-height:1.9">«ناجح» بتتحسب للمواد غير المجموعية بس (نجاح ${ar(P_PASS_PCT)}٪ من نهاية المادة). المواد المجموعية درجتها النهائية هي اللي بتتحسب في المجموع العام.</div>
+    <div class="tiny" style="margin:10px 4px;color:var(--ink2);line-height:1.9">الطلاب اللي حضورهم أقل من ${ar(P_ATT_MIN)}٪ مش داخلين في متوسط المادة (غير مستوفٍ).<br>«ناجح» بتتحسب للمواد غير المجموعية بس (نجاح ${ar(P_PASS_PCT)}٪ من نهاية المادة). المواد المجموعية درجتها النهائية هي اللي بتتحسب في المجموع العام.</div>
     <div class="row" style="margin-top:10px"><button class="btn c-orange wide sm" data-a="pprules">ظبط المتوسطات والحدود</button></div>
   </div>`;
 }
@@ -3840,12 +3867,14 @@ function scrPrepRules(){
 function scrPrepCheck(){
   const c=pclass(view.c); if(!c) return scrPrep();
   const s=psubOf(view.s||c.lastSub||'ar'), st=pstuds(c);
-  const missByWeek=[]; let missTotal=0;
+  const missByWeek=[], lockedWeeks=[]; let missTotal=0, lockedTotal=0;
   const upto=Math.max(1,Math.min(pLastWeek(c,s.k)||1,WEEKS));
   for(let w=1;w<=upto;w++){
     if(pShadeWeek(c,s.k,w)) continue;
     const L=pMissList(c,s.k,w);
-    if(L.length){ missByWeek.push({w:w,n:L.length,names:L.slice(0,5).map(function(m){return String(m.name||'')+' ('+m.col+')';}).join('، ')}); missTotal+=L.length; }
+    if(!L.length) continue;
+    if(prepWkLock(c,s.k,w)){ lockedWeeks.push(w); lockedTotal+=L.length; continue; }
+    missByWeek.push({w:w,n:L.length,names:L.slice(0,5).map(function(m){return String(m.name||'')+' ('+m.col+')';}).join('، ')}); missTotal+=L.length;
   }
   const bad=[];
   st.forEach(function(x){
@@ -3875,6 +3904,7 @@ function scrPrepCheck(){
     return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="white-space:nowrap">أسبوع ${WKNAME[b.w-1]}:</b><span style="flex:1">${esc(b.names)}${b.n>5?' …':''}</span>
       <button class="btn ghost sm" data-a="ppwkopen" data-s="${s.k}" data-w="${b.w}">افتح</button></div>`;
   }).join(''):'';
+  const lockedInner=lockedWeeks.length?('أسابيع مقفولة بكود ومش داخلة في العدّاد فوق: '+lockedWeeks.map(function(w){ return WKNAME[w-1]; }).join('، ')+' (فيها '+ar(lockedTotal)+' خانة فاضية). افتحها بالكود الأول لو عايز ترصدها.'):'';
   const badInner=bad.length?bad.slice(0,12).map(function(b){ return esc(b.name)+' — أسبوع '+WKNAME[b.w-1]+' · '+b.col+': «'+esc(b.v)+'» '+b.why; }).join('<br>'):'';
   const exInner=noEx.length?noEx.slice(0,12).map(function(x){ return esc(x.name); }).join('، ')+'<br><span style="opacity:.8">الدرجة النهائية مش بتتحسب غير بعد تسجيل الاختبارين.</span>':'';
   const attInner=lowAtt.length?lowAtt.slice(0,12).map(function(o){ return esc(o.name)+' — '+ar(o.at.pct)+'٪'; }).join('، '):'';
@@ -3885,6 +3915,7 @@ function scrPrepCheck(){
       <div class="tiny" style="margin-top:6px;color:var(--ink2);opacity:.85">المراجعة بتعدّ لحد آخر أسبوع فيه رصد (${ar(upto)}).</div>
     </div>
     ${sec('خانات ناقصة',missTotal,missInner)}
+    ${lockedWeeks.length?sec('أسابيع مقفولة بكود',lockedWeeks.length,lockedInner,'#e2e9f2'):''}
     ${sec('أرقام أكبر من الحد أو مش أرقام',bad.length,badInner,'#f3d3d3')}
     ${sec('طلاب من غير اختبار الشهر الأول/الثاني',noEx.length,exInner)}
     ${sec('طلاب حضورهم أقل من '+ar(P_ATT_MIN)+'٪',lowAtt.length,attInner)}
@@ -3898,32 +3929,37 @@ function scrPrepCard(){
   if(!stu) return scrPrepStus();
   const opts=st.map(function(x){ return `<option value="${esc(x.id)}" ${x.id===sid?'selected':''}>${esc(x.name)}</option>`; }).join('');
   const rows=PREP_SUBS.map(function(sb){
-    const f=pFinal(c,sb.k,sid,sb.max);
+    const f0=pFinal(c,sb.k,sid,sb.max);
     const at=pAttStat(c,sb.k,sid), ok=!at||at.ok;
+    const f=(f0===null||!ok)?null:f0;
     const core=P_CORE.indexOf(sb.k)>=0;
     return `<tr><td style="text-align:right;padding:8px 4px;border-bottom:1px solid #f0f4f6;font-weight:${core?'700':'500'}">${esc(sb.n)}${core?'':' <span class="shx">مش في ٢٨٠</span>'}</td>
       <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;color:var(--ink2)">${ar(sb.max)}</td>
-      <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;font-weight:800">${f===null?'—':ar(pf(f))}</td>
+      <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;font-weight:800">${(!ok)?'<span style="color:#a33;font-size:11.5px">غير مستوفٍ</span>':(f===null?'—':ar(pf(f)))}</td>
       <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;font-weight:700;color:${ok?'var(--ink)':'#a33'}">${at?ar(at.pct)+'٪':'—'}</td></tr>`;
   }).join('');
-  let tot=0, any=false;
+  let tot=0, recMax=0; const pend=[];
   P_CORE.forEach(function(k){
     const sb=PREP_SUBS.filter(function(x){ return x.k===k; })[0];
+    const at=pAttStat(c,k,sid), ok=!at||at.ok;
     const f=pFinal(c,k,sid,sb.max);
-    if(f!==null){ tot+=Math.round(f)/100; any=true; }
+    if(f===null||!ok){ pend.push(ok?sb.n:(sb.n+' (حضور)')); return; }
+    tot+=Math.round(f)/100; recMax+=sb.max;
   });
   const coreMax=P_CORE.reduce(function(a,k){ return a+(PREP_SUBS.filter(function(x){return x.k===k;})[0].max); },0);
-  const pct=any?Math.round(tot/coreMax*1000)/10:null;
+  const full=pend.length===0;
+  const pct=full?Math.round(tot/coreMax*1000)/10:null;
   return topBar('كارت الطالب',esc(stu.name)+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
     <div class="card tight">
       <label class="tiny" style="color:var(--ink2)">اختار الطالب</label>
       <select id="ppCardSel" data-a="ppcardsel" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">${opts}</select>
     </div>
-    <div class="card tight" style="margin-top:12px;background:${any?'#eef7f9':'#f6f8f9'};border-color:#cfe4ea">
+    <div class="card tight" style="margin-top:12px;background:${recMax?'#eef7f9':'#f6f8f9'};border-color:#cfe4ea">
       <div style="display:flex;align-items:baseline;gap:8px">
-        <div style="font-size:26px;font-weight:800;color:var(--teal)">${any?ar(pf(tot*100)):'—'}</div>
-        <div style="font-size:13px;font-weight:700;color:var(--ink2)">من ${ar(coreMax)} · ${pct===null?'':ar(pct)+'٪'}</div>
+        <div style="font-size:26px;font-weight:800;color:var(--teal)">${recMax?ar(pf(tot*100)):'—'}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--ink2)">${full?('من '+ar(coreMax)+' · '+ar(pct)+'٪'):('من '+ar(recMax)+' مسجّل')}</div>
       </div>
+      ${full?'':`<div class="tiny" style="margin-top:6px;color:#8a5a12;line-height:1.9;background:#fff8ec;border:1px solid #f0dcb8;border-radius:10px;padding:7px 9px">المجموع ده للمواد المسجّلة بس. لسه ناقص: ${esc(pend.join(' · '))} — المجموع النهائي من ${ar(coreMax)} هيظهر لما الخمسة يكتملوا.</div>`}
       <div class="tiny" style="margin-top:4px;color:var(--ink2);line-height:1.9">المجموع من المواد الأساسية (${P_CORE.map(function(k){ return PREP_SUBS.filter(function(x){return x.k===k;})[0].n; }).join(' · ')}). باقي المواد بتظهر في الكارت ومش داخلة في المجموع.</div>
     </div>
     <div class="card tight" style="margin-top:12px"><table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed">
@@ -4005,7 +4041,7 @@ function scrPrepWeek(){
       return `<tr data-name="${esc(x.name)}"><td class="no">${ar(i+1)}</td><td class="nm">${esc(x.name)}</td>${cells}<td class="tot">${ar(pAttAbs(c,s.k,w,x.id))||'0'}</td></tr>`;
     }).join('');
     body=`<div class="card tight" style="overflow:auto"><table class="pptab wkw"><colgroup><col style="width:18px"><col><col style="width:34px"><col style="width:34px"><col style="width:34px"><col style="width:34px"><col style="width:34px"><col style="width:34px"><col style="width:28px"></colgroup><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th title="إجمالي أيام الغياب في الأسبوع">غ</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">دوس على الخانة: فاضي ← غ (بدون عذر) ← ع (بعذر) ← فاضي. الأسبوع ٦ أيام: س السبت · ح الأحد · ن الاثنين · ث الثلاثاء · ر الأربعاء · خ الخميس.<br>بعد ما تسجل غياب، التحديد بينتقل لوحده لليوم اللي بعده لنفس الطالب.</div>`;
+      <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">دوس على الخانة: فاضي ← غ (بدون عذر) ← ع (بعذر) ← فاضي. الأسبوع ٦ أيام: س السبت · ح الأحد · ن الاثنين · ث الثلاثاء · ر الأربعاء · خ الخميس.<br>بعد ما تسجل غياب، التحديد بينتقل لوحده لليوم اللي بعده لنفس الطالب.<br>لو عدّلت الغياب هنا بعد ما نسخته لباقي المواد، دوس «انسخ الغياب لكل المواد» تاني عشان يزامن التعديل في كل المواد.</div>`;
   }else{
     const head=PMK.map(function(x,i){
       const on=pShadeCol(c,s.k,w,i);
@@ -4284,7 +4320,8 @@ function prepGatherPage(c,s,from,to,pgNo){
       const e1=pExamN(c,s.k,x.id,'e1'), e2=pExamN(c,s.k,x.id,'e2');
       cells+=`<td>${(e1===null||!ok)?'':ar(pf(e1))}</td><td>${(e2===null||!ok)?'':ar(pf(e2))}</td>`;
       const g=pGather(c,s.k,x.id);
-      cells+=`<td class="rgtot">${(g===null||!ok)?'':ar(pf(g))}</td>`;
+      const gTxt=(g===null)?'':ar(pf2s((yTot===null?0:yTot)+(e1||0)+(e2||0)));
+      cells+=`<td class="rgtot">${(g===null||!ok)?'':gTxt}</td>`;
       cells+=`<td>${at?ar(Math.round(at.pct))+'٪':''}</td>`;
       const f=pFinal(c,s.k,x.id,s.max);
       cells+=`<td class="rgtot">${(!ok)?'غير مستوفٍ':(f===null?'':ar(pf(f)))}</td>`;
@@ -4472,15 +4509,8 @@ function prepAction(a,el){
   if(a==='ppweek'){ go({v:'prepweek',c:c.id,s:view.s||'ar',w:view.w||1,tab:view.tab||'mk'}); return true; }
   if(a==='pptab'){ go({v:'prepweek',c:c.id,s:view.s||'ar',w:view.w||1,tab:el.dataset.t}); return true; }
   if(a==='ppwk'){
-    const w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS), k=view.s||'ar', cw=view.w||1;
-    if(w>cw){
-      const miss=pMissList(c,k,cw);
-      if(miss.length){
-        const nm=miss.slice(0,4).map(function(m){ return String(m.name||'طالب')+' — '+m.col; }).join(' · ');
-        toast('الأسبوع '+WKNAME[cw-1]+' ناقص '+ar(miss.length)+' خانة: '+nm+(miss.length>4?' …':''));
-        return true;
-      }
-    }
+    const w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS), k=view.s||'ar';
+    if(w>(view.w||1) && !pJumpGuard(c,k,w)) return true;
     go({v:'prepweek',c:c.id,s:k,w:w,tab:view.tab||'mk'}); return true;
   }
   if(a==='ppcopyweek'){
@@ -4488,10 +4518,12 @@ function prepAction(a,el){
     if(w<=1){ toast('مفيش أسبوع قبله'); return true; }
     const prev=pmarks(c,k,w-1), cur=pmarks(c,k,w); let n=0; const before=[];
     pstuds(c).forEach(function(x){
+      if(pWeekOff(c,k,w-1,x.id)) return;
       const a2=prev[x.id]; if(!a2) return;
       const arr=cur[x.id]||(cur[x.id]=[]);
       for(let i=0;i<3;i++){
         if(pShadeCol(c,k,w,i)) continue;
+        if(pShadeCol(c,k,w-1,i)) continue;
         if(pcell(arr[i])!==null) continue;
         if(pcell(a2[i])===null) continue;
         before.push({sid:x.id,i:i,prev:arr[i]}); arr[i]=a2[i]; n++;
@@ -4514,35 +4546,39 @@ function prepAction(a,el){
       const dst=patt(c,sb.k,w);
       Object.keys(src).forEach(function(sid){
         const row=src[sid]; if(!row||!row.length) return;
-        if(!row.some(function(x){ return x; })) return;
-        if(dst[sid]&&dst[sid].some(function(x){ return x; })) return;
-        dst[sid]=row.slice(); made.push({k:sb.k,sid:sid}); n++;
+        made.push({k:sb.k,sid:sid,prev:(dst[sid]?dst[sid].slice():null)});
+        dst[sid]=row.slice(); n++;
       });
     });
-    if(!n){ toast('الغياب متسجل بالفعل في باقي المواد'); return true; }
+    if(!n){ toast('مفيش غياب متسجل في الأسبوع ده تنقله'); return true; }
     save(); render();
-    toast('اتنسخ الغياب لـ'+ar(made.length)+' سطر في '+ar(PREP_SUBS.length-1)+' مادة',{label:'تراجع',run:function(){
+    toast('الغياب اتزامن في '+ar(PREP_SUBS.length-1)+' مادة ('+ar(n)+' سطر)',{label:'تراجع',run:function(){
       const cc=pclass(view.c); if(!cc) return;
-      made.forEach(function(m){ const d=patt(cc,m.k,w); delete d[m.sid]; });
-      save(); render(); toast('اتشال النسخ');
+      made.forEach(function(m){ const d=patt(cc,m.k,w); if(m.prev===null) delete d[m.sid]; else d[m.sid]=m.prev; });
+      save(); render(); toast('اتشال التزامن');
     }});
     return true;
   }
   if(a==='ppcolfill'){
     const k=el.dataset.s||view.s||'ar', w=+el.dataset.w||1, i=+el.dataset.k||0;
-    const empt=pstuds(c).filter(function(x){ return !pWeekOff(c,k,w,x.id)&&!pShadeCol(c,k,w,i)&&pcell((pmarks(c,k,w)[x.id]||[])[i])===null; });
-    if(!empt.length){ toast('مفيش خانات فاضية في عمود «'+PMK[i]+'»'); return true; }
+    const hasMarks=function(x){ const a2=pmarks(c,k,w)[x.id]||[]; return a2.some(function(v2){ return pcell(v2)!==null; }); };
+    const free=pstuds(c).filter(function(x){ return !pWeekOff(c,k,w,x.id)&&!pShadeCol(c,k,w,i)&&pcell((pmarks(c,k,w)[x.id]||[])[i])===null; });
+    const def=free.filter(hasMarks), without=free.filter(function(x){ return !hasMarks(x); });
+    if(!free.length){ toast('مفيش خانات فاضية في عمود «'+PMK[i]+'»'); return true; }
     ppAsk({title:'املأ «'+PMK[i]+'» — الأسبوع '+WKNAME[w-1],
-      hint:'هيتحط نفس الرقم في '+ar(empt.length)+' خانة فاضية. الخانات اللي فيها درجة مش بتتغير، وممكن ترجع بالتراجع.',
+      hint:'هيتحط نفس الرقم في '+ar(def.length)+' خانة فاضية للطلاب اللي عندهم رصد في الأسبوع ده. الخانات اللي فيها درجة مش بتتغير، والتراجع متاح ١٥ ثانية.',
+      check:without.length?('املا كمان '+ar(without.length)+' طالب مالهمش أي رصد في الأسبوع ده'):'',
       ph:'من '+ar(PMAX[i]),
-      ok:function(v){
+      ok:function(v,all){
         if(!v){ return; }
         const num=pcell(v);
         if(num===null&&!isGhCell(v)){ toast('اكتب رقم أو «غ»'); return; }
         if(num!==null&&num>PMAX[i]*100){ toast('الرقم أكبر من '+ar(PMAX[i])); return; }
         const cc=pclass(view.c); if(!cc) return;
+        const target=all?free:def;
+        if(!target.length){ toast('مفيش طالب عنده رصد في الأسبوع ده — علّم الخيار لو عايز تملا الكل'); return; }
         const before=[]; let n=0;
-        pstuds(cc).forEach(function(x){
+        target.forEach(function(x){
           if(pWeekOff(cc,k,w,x.id)||pShadeCol(cc,k,w,i)) return;
           const m=pmarks(cc,k,w); const arr=m[x.id]||(m[x.id]=[]);
           if(pcell(arr[i])!==null) return;
@@ -4558,10 +4594,15 @@ function prepAction(a,el){
     return true;
   }
   if(a==='ppsubchip'){ const k=el.dataset.s||'ar'; c.lastSub=k; save(); go({v:'prepcls',c:c.id,s:k}); return true; }
-  if(a==='ppwkopen'){ const k=el.dataset.s||view.s||'ar', w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS); db.prepActive=c.id; go({v:'prepweek',c:c.id,s:k,w:w,tab:'mk'}); return true; }
+  if(a==='ppwkopen'){
+    const k=el.dataset.s||view.s||'ar', w=Math.min(Math.max(1,+el.dataset.w||1),WEEKS);
+    if(!pJumpGuard(c,k,w)) return true;
+    db.prepActive=c.id; go({v:'prepweek',c:c.id,s:k,w:w,tab:'mk'}); return true;
+  }
   if(a==='ppcurweek'){
     const k=el.dataset.s||view.s||'ar', w=curWeek();
     if(!w){ toast('النهاردة برّه أسابيع الترم'); return true; }
+    if(!pJumpGuard(c,k,w)) return true;
     go({v:'prepweek',c:c.id,s:k,w:w,tab:'mk'}); return true;
   }
   if(a==='ppwkshade'){
@@ -4633,6 +4674,7 @@ function prepAction(a,el){
     save(); render(); toast('اترتبوا أبجديًا'); return true;
   }
   if(a==='ppcheck'){ go({v:'prepcheck',c:c.id}); return true; }
+  if(a==='ppexq'){ prepExamsQuick(c,psubOf(el.dataset.s||view.s||c.lastSub||'ar')); return true; }
   if(a==='ppcard'){ go({v:'prepcard',c:c.id,sid:el.dataset.sid||''}); return true; }
   if(a==='ppcardsel'){ go({v:'prepcard',c:c.id,sid:(document.getElementById('ppCardSel')||{}).value||''}); return true; }
   if(a==='ppsum'){ if(!payGate()) return true; go({v:'prepsum',c:c.id}); return true; }
@@ -4687,8 +4729,13 @@ document.addEventListener('input',function(e){
   if(el.classList&&el.classList.contains('ppx')){
     const s=el.dataset.s, sid=el.dataset.sid, key=el.dataset.key;
     const st=psub(c,s).ex; const row=st[sid]||(st[sid]={});
+    const prev=(row[key]==null?'':String(row[key]));
     let v=String(el.value||'').trim();
     v=v.replace(/[٠-٩]/g,function(d){ return String(ARD.indexOf(d)); }).replace(/٫/g,'.').replace(/,/g,'.');
+    const mx=key==='e1'?P_EX1:P_EX2;
+    const nv=pcell(v);
+    if(v&&nv===null&&!isGhCell(v)){ el.value=prev; toast('الخانة دي بتاخد رقم أو «غ» بس'); return; }
+    if(nv!==null&&nv!==GH&&(nv>mx*100||nv<0)){ el.value=prev; toast('أقصى درجة في الاختبار ده '+ar(mx)); return; }
     row[key]=v; save();
   }
 });
@@ -5851,6 +5898,48 @@ function scrPrint(){
 }
 
 /* ============ screen: امتحانات الشهور ============ */
+function prepExamsQuick(c,s){
+  if(!c) return;
+  const st=pstuds(c); if(!st.length){ toast('مفيش طلاب'); return; }
+  const old=document.getElementById('exqOv'); if(old) old.remove();
+  const ov=document.createElement('div'); ov.id='exqOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,30,40,.45);z-index:9998;display:flex;align-items:flex-end;justify-content:center';
+  const ex=psub(c,s.k).ex;
+  const rows=st.map(function(x,i){
+    const e=ex[x.id]||{};
+    const f=function(key,mx){
+      const v=e[key]==null?'':String(e[key]);
+      return `<input inputmode="decimal" data-ppx="1" data-sid="${esc(x.id)}" data-key="${key}" value="${esc(v)}" maxlength="4" placeholder="من ${ar(mx)}" autocomplete="off" style="width:64px;text-align:center;border:1px solid #dfe7ea;border-radius:10px;padding:8px;font:inherit;font-size:15px;font-weight:700">`;
+    };
+    return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef3f5">
+      <span style="width:22px;color:#5b7180;font-size:12px;font-weight:700;text-align:center">${ar(i+1)}</span>
+      <span style="flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>
+      ${f('e1',P_EX1)}${f('e2',P_EX2)}</div>`;
+  }).join('');
+  const card=document.createElement('div');
+  card.style.cssText='background:#fff;border-radius:18px 18px 0 0;padding:14px 14px 18px;width:100%;max-width:430px;max-height:86vh;display:flex;flex-direction:column';
+  card.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="flex:1;font-size:15px;font-weight:800">امتحانات الشهور — '+esc(s.n)+'</div>'+
+    '<button id="exqX" style="background:#fff;border:1px solid #dfe7ea;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;color:#0f6b74">إغلاق</button></div>'+
+    '<div class="tiny" style="color:#5b7180;margin-bottom:8px">الشهر الأول من '+ar(P_EX1)+' والشهر الثاني من '+ar(P_EX2)+' — بيتحفظوا لوحدهم وانت بتكتب.</div>'+
+    '<div style="display:flex;gap:8px;font-size:11px;font-weight:800;color:#5b7180;padding:0 0 4px 30px"><span style="flex:1"></span><span style="width:64px;text-align:center">شهر ١</span><span style="width:64px;text-align:center">شهر ٢</span></div>'+
+    '<div style="overflow:auto;-webkit-overflow-scrolling:touch">'+rows+'</div>';
+  ov.appendChild(card); document.body.appendChild(ov);
+  card.addEventListener('input',function(ev){
+    const t=ev.target; if(!t||!t.dataset||!t.dataset.ppx) return;
+    const cl=pclass(view.c); if(!cl) return;
+    const key=t.dataset.key, mx=key==='e1'?P_EX1:P_EX2;
+    const row=(psub(cl,s.k).ex[t.dataset.sid]||(psub(cl,s.k).ex[t.dataset.sid]={}));
+    const prev=(row[key]==null?'':String(row[key]));
+    let v=String(t.value||'').trim();
+    v=v.replace(/[٠-٩]/g,function(d){ return String(ARD.indexOf(d)); });
+    const nv=pcell(v);
+    if(v&&nv===null&&!isGhCell(v)){ t.value=prev; toast('الخانة دي بتاخد رقم أو «غ» بس'); return; }
+    if(nv!==null&&nv!==GH&&(nv>mx*100||nv<0)){ t.value=prev; toast('أقصى درجة '+ar(mx)); return; }
+    row[key]=v; save();
+  });
+  card.querySelector('#exqX').onclick=function(){ ov.remove(); render(); };
+  ov.onclick=function(e){ if(e.target===ov){ ov.remove(); render(); } };
+}
 function examsQuick(){
   const c=getClass(); if(!c) return;
   const st=students(c); if(!st.length){ toast('مفيش طلاب'); return; }
@@ -7932,6 +8021,8 @@ appEl.addEventListener('change',e=>{
       let d=null;
       try{ d=JSON.parse(rd.result); }catch(err){ d=null; }
       e.target.value='';
+      const bkErr=bkFullCheck(d);
+      if(d&&d.app==='rased-full'&&bkErr){ toast(bkErr); return; }
       if(d&&d.app==='rased-full'&&d.db&&typeof d.db==='object'){
         const nc=((d.db.classes||[]).length)+(((d.db.prep&&d.db.prep.classes)||[]).length);
         if(!confirm('ترجيع النسخة الكاملة؟ هيتمسح اللي على الجهاز ويتحط اللي في الملف ('+nc+' فصل من المرحلتين).')) return;
@@ -7954,6 +8045,24 @@ appEl.addEventListener('change',e=>{
   }
 });
 
+
+function bkFullCheck(d){
+  if(!d||typeof d!=='object') return 'الملف مش مقروء';
+  if(d.app!=='rased-full') return '';
+  const x=d.db;
+  if(!x||typeof x!=='object') return 'النسخة ناقصة: مفيش بيانات جوه الملف';
+  if(x.classes!=null&&!Array.isArray(x.classes)) return 'قايمة فصول الابتدائي بايظة — الملف اتعدّل';
+  if(x.prep!=null&&typeof x.prep!=='object') return 'بيانات الإعدادي بايظة — الملف اتعدّل';
+  const bad=[];
+  (Array.isArray(x.classes)?x.classes:[]).forEach(function(c){ if(!c||typeof c!=='object'||!c.id||!Array.isArray(c.students)) bad.push(String((c&&c.name)||'?')); });
+  const pc=(x.prep&&x.prep.classes!=null)?x.prep.classes:[];
+  if(!Array.isArray(pc)) return 'قايمة فصول الإعدادي بايظة';
+  pc.forEach(function(c){ if(!c||typeof c!=='object'||!c.id||!Array.isArray(c.students)) bad.push(String((c&&c.name)||'?')); });
+  if(bad.length) return 'النسخة فيها فصول ناقصة البيانات ('+bad.slice(0,3).join('، ')+(bad.length>3?' …':'')+') — مش هتترجع';
+  const n=(Array.isArray(x.classes)?x.classes.length:0)+pc.length;
+  if(!n) return 'النسخة مفيهاش ولا فصل — مش هتترجع';
+  return '';
+}
 
 /* ============ شريط «غ غياب» في شاشة الأسبوع ============ */
 /* كيبورد الأرقام في الموبايل مفيش فيه حرف غ، فبنعطيها زرار جاهز بيحط غ في الخانة اللي شغالة */
