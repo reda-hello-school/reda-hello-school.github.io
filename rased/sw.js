@@ -1,4 +1,4 @@
-const C='rased-v434';
+const C='rased-v435';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp'];
 self.addEventListener('install',e=>{
@@ -18,7 +18,14 @@ self.addEventListener('activate',e=>{
       .then(cs=>cs.forEach(c=>{ try{ c.postMessage({type:'RELOAD'}); }catch(_){} }))
   );
 });
-self.addEventListener('message',e=>{ if(e.data&&e.data.type==='SKIP_WAITING') self.skipWaiting(); });
+self.addEventListener('message',e=>{
+  if(e.data&&e.data.type==='SKIP_WAITING') self.skipWaiting();
+  /* فيديو الشرح: يتخزن على الجهاز بعد أول تشغيل عشان يشتغل من غير نت */
+  if(e.data&&e.data.type==='CACHEVIDEO'&&e.data.url){
+    const u=e.data.url;
+    e.waitUntil(caches.open(C).then(c=>fetch(u,{cache:'reload'}).then(r=>{ if(r&&(r.ok||r.type==='opaque')) return c.put(u,r); }).catch(()=>{})));
+  }
+});
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
