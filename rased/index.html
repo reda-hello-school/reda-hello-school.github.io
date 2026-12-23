@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v402';
+const BUILD='v403';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3488,7 +3488,8 @@ function pGather(c,k,sid){
   if(y===null&&a===null&&b===null) return null;
   return (y||0)+(a||0)+(b||0);
 }
-function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null; return Math.round(divRound(g*max,70)/100)*100; }   /* النهائية برقم صحيح (نص لفوق) */   /* النهائية = التجميع (٧٠) ÷ ٧٠ × نهاية المادة — مفيش درجة امتحان ترم */
+function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null;
+  if(pExamN(c,k,sid,'e1')===null||pExamN(c,k,sid,'e2')===null) return null;   /* النهائية مش بتتحسب غير بعد ما الاختبارين يتسجلوا */ return Math.round(divRound(g*max,70)/100)*100; }   /* النهائية برقم صحيح (نص لفوق) */   /* النهائية = التجميع (٧٠) ÷ ٧٠ × نهاية المادة — مفيش درجة امتحان ترم */
 function pWeekAny(c,k,w){                     /* فيه أي درجة متسجلة في الأسبوع */
   const m=psub(c,k).marks[w]||{};
   for(const sid in m){ const a=m[sid]||[]; for(let i=0;i<3;i++){ if(pcell(a[i])!==null) return true; } }
@@ -4095,6 +4096,7 @@ function prepSheets(c,k){
 }
 
 /* ---------- إكسل الإعدادي + نسخة احتياطية ---------- */
+function pXl(v){ return isGhCell(String(v==null?'':v))?'غ':String(v==null?'':v); }
 function prepXlsx(c,k){
   const s=psubOf(k), st=pstuds(c);
   try{
@@ -4111,7 +4113,7 @@ function prepXlsx(c,k){
       const row=[{v:i+1,s:2},{v:x.name,s:3}];
       for(let w=1;w<=WEEKS;w++){
         const m=pmarks(c,k,w)[x.id]||[];
-        for(let j=0;j<3;j++){ const v=pcell(m[j]); row.push({v:(v===null||v===GH)?'':Math.round(v/100),s:2}); }
+        for(let j=0;j<3;j++){ const v=pcell(m[j]); row.push({v:(v===null)?'':(v===GH?'غ':Math.round(v/100)),s:2}); }
       }
       rows1.push(row);
     });
@@ -4324,13 +4326,24 @@ document.addEventListener('input',function(e){
   if(el.classList&&el.classList.contains('ppi')){
     const s=el.dataset.s, w=+el.dataset.w, sid=el.dataset.sid, k=+el.dataset.pk;
     const m=pmarks(c,s,w); const arr=m[sid]||(m[sid]=[]);
+    const prev=arr[k]==null?'':String(arr[k]);
     let v=String(el.value||'').trim();
     v=v.replace(/[٠-٩]/g,function(d){ return String(ARD.indexOf(d)); }).replace(/٫/g,'.').replace(/,/g,'.');
+    const cc=pcell(v), max=PMAX[k]*100;
+    if(v&&cc===null&&!isGhCell(v)){
+      el.value=prev; el.classList.remove('over');
+      toast('الخانة دي بتاخد رقم أو «غ» بس — اكتب «غ» لو الطالب غايب');
+      return;
+    }
+    if(cc!==null&&cc!==GH&&cc>max){
+      el.value=prev; el.classList.remove('over');
+      toast('أقصى قيمة في «'+PMKS[k]+'» هي '+ar(PMAX[k])+' — الرقم اتشال');
+      return;
+    }
+    if(cc!==null&&cc!==GH&&cc<0){ el.value=prev; toast('مفيش درجة بالسالب'); return; }
     arr[k]=v;
     save();
-    const cc=pcell(v);
-    const max=PMAX[k]*100;
-    if(cc!==null&&cc!==GH&&cc>max) el.classList.add('over'); else el.classList.remove('over');
+    el.classList.toggle('over',cc!==null&&cc!==GH&&cc>max);
     ppUpdateTotals();
     ppScheduleAdvance(el);
     return;
@@ -7735,6 +7748,8 @@ function setPrepCell(t,val){
   const c=pclass(view.c); if(!c) return;
   const k=t.dataset.s, w=+t.dataset.w, sid=t.dataset.sid, i=+t.dataset.pk;
   const m=pmarks(c,k,w); const arr=m[sid]||(m[sid]=[]);
+  const cc0=pcell(val);
+  if(val&&cc0!==null&&cc0!==GH&&(cc0>PMAX[i]*100||cc0<0)){ toast('أقصى قيمة في الخانة دي '+ar(PMAX[i])); return; }
   arr[i]=val;
   t.value=val;
   const cc=pcell(val);
