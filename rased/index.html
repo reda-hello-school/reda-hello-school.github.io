@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v377';
+const BUILD='v378';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -7552,7 +7552,7 @@ function hourStampCairo(ts){
   const d=new Date((ts||Date.now())+2*3600*1000);
   return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0')+String(d.getUTCHours()).padStart(2,'0');
 }
-function hourQueue(){ try{ const q=JSON.parse(localStorage.getItem(HR_Q)||'[]'); if(!Array.isArray(q)) return []; return q.filter(function(x){ return x&&typeof x==='object'&&typeof x.k==='string'&&x.k.length<40; }).slice(-48); }catch(e){ return []; } }
+function hourQueue(){ try{ const q=JSON.parse(localStorage.getItem(HR_Q)||'[]'); if(!Array.isArray(q)) return []; return q.map(function(x){ return (typeof x==='string')?x:((x&&typeof x.k==='string')?x.k:''); }).filter(function(k){ return !!k && k.length<40; }).slice(-48); }catch(e){ return []; } }
 function hourSave(q){ try{ localStorage.setItem(HR_Q,JSON.stringify(q.slice(-48))); }catch(e){} }
 function hourFlush(tries){
   try{
