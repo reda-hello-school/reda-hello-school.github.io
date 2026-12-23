@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v361';
+const BUILD='v362';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -945,7 +945,7 @@ async function paySigOK(code,deviceId,exp,sig){
     return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,arr,data);
   }catch(e){ return false; }
 }
-const SHARE_URL='https://reda-hello-school.github.io/rased/';
+const SHARE_URL='https://reda-hello-school.github.io/rased-dl/';
 const SHARE_TXT='جرّبي تطبيق رصد الدرجات — رصد أسبوعي لدرجات وغياب التلاميذ، ومتوسطات تلقائية وسجل رسمي جاهز للطباعة. بيشتغل من غير نت بعد أول فتحة:\n'+SHARE_URL;
 function shareApp(){
   try{
