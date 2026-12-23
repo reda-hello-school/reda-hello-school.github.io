@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v382';
+const BUILD='v383';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2456,7 +2456,7 @@ function scrHome(){
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
     <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
     <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
-    ${(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
+    ${(ADM.ok||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -4331,7 +4331,7 @@ function scrSettings(){
     <h2 class="sec">الإدارة</h2>
     <div class="card tight">
       <button class="btn c-violet wide" data-a="admopen">${ADM.ok?'قسم الإدارة (الأكواد والمراسلات والتقارير)':'دخول الإدارة'}</button>
-      <div class="hint" style="margin:8px 0 0;opacity:.8">${ADM.ok?'توليد الأكواد، فك الأجهزة، المبيعات، التقارير، ومراسلات المستخدمين.':(admDevOn()?'الجهاز ده متسجل كجهاز إدارة.':'بيتطلب باسورد الإدارة. من هنا تقدر تفتح قسم الإدارة على أي جهاز.')}</div>
+      <div class="hint" style="margin:8px 0 0;opacity:.8">${ADM.ok?'توليد الأكواد، فك الأجهزة، المبيعات، التقارير، ومراسلات المستخدمين.':'بيتطلب باسورد الإدارة. من هنا تقدر تفتح قسم الإدارة على أي جهاز.'}</div>
     </div>
     <h2 class="sec">عن التطبيق</h2>
     <div class="card tight">
@@ -4544,30 +4544,9 @@ const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
 const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:''};
-let ADMDEVS=[];
-function admDevsLoad(){
-  try{
-    fetch(FB_DB+'/config/admins.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
-      ADMDEVS=(j&&typeof j==='object')?Object.keys(j):[];
-      try{ if(view.v==='adm') render(); }catch(e){}
-    }).catch(function(){});
-  }catch(e){}
-}
-function admDevOn(){
-  try{ if(localStorage.getItem('rased.admDev')==='1') return true; }catch(e){}
-  try{ const d=(typeof liveDev==='function')?liveDev():(localStorage.getItem('rcDev')||''); return !!(d && ADMDEVS.indexOf(d)>=0); }catch(e){ return false; }
-}
-function admDevSet(on){
-  try{ if(on){ localStorage.setItem('rased.admDev','1'); } else { localStorage.removeItem('rased.admDev'); localStorage.removeItem('rased.admtokP'); localStorage.removeItem('rased.admTokAt'); } }catch(e){}
-}
-function admTok(){
-  try{ if(admDevOn()){ const t=localStorage.getItem('rased.admtokP')||''; const at=Number(localStorage.getItem('rased.admTokAt')||0)||0; if(t && at && (Date.now()-at)<30*24*3600*1000) return t; } }catch(e){}
-  try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; }
-}
-function admTokSet(t){
-  try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){}
-  try{ if(t && admDevOn()){ localStorage.setItem('rased.admtokP',t); localStorage.setItem('rased.admTokAt',String(Date.now())); } }catch(e){}
-}
+function admDevOn(){ return false; }
+function admTok(){ try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; } }
+function admTokSet(t){ try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){} }
 async function admWho(){
   if(ADM.tried) return ADM.ok;
   ADM.tried=true;
@@ -5898,14 +5877,6 @@ appEl.addEventListener('click',e=>{
   if(a==='admgo'){ const id=el.dataset.t||''; const n=document.getElementById(id); if(n&&n.scrollIntoView) n.scrollIntoView({behavior:'smooth',block:'start'}); return; }
   if(a==='admpanelopen'){ try{ admPanelShow(); }catch(e){ toast('مش متاح دلوقتي'); } return; }
   if(a==='admarchive'){ go({v:'chat'}); return; }
-  if(a==='admdevtoggle'){
-    const on=!admDevOn();
-    admDevSet(on);
-    if(on){ const t=admTok(); if(t) admTokSet(t); }
-    toast(on?'الجهاز ده بقى جهاز إدارة':'اتشال جهاز الإدارة من الجهاز ده');
-    render();
-    return;
-  }
   if(a==='admrepbuild'){ admReportBuild(); return; }
   if(a==='admsentload'){ admSentLoad(); return; }
   if(a==='admsentopen'){
@@ -7480,7 +7451,6 @@ try{ paySigCheck(); }catch(e){}
 render();
 try{ openPing(); }catch(e){}
 try{ msgUnreadLoad(); }catch(e){}
-try{ admDevsLoad(); }catch(e){}
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
 let _chkBusy=false,_chkAt=0;
