@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v365';
+const BUILD='v366';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2171,7 +2171,8 @@ function scrChat(){
   if(needName) bar='';
   else if(locked) bar='<div class="chatbar" style="justify-content:center"><div class="tiny" style="color:var(--ink2);text-align:center;line-height:1.9">الشات مقفول مؤقتًا. نرجع ليكم قريب.</div></div>';
   else if(blocked) bar='<div class="chatbar" style="justify-content:center"><div class="tiny" style="color:#a33;text-align:center;line-height:1.9">مش مسموح لك تكتب في الشات.</div></div>';
-  else bar=(chatErr?'<div class="tiny chatErr" style="color:#a33;text-align:center;padding:8px 12px;background:#fdeaea;border-top:1px solid #f3d3d3">'+esc(chatErr)+'</div>':'')+'<div class="chatbar">'+(chatAdm?'<button id="chatImgBtn" data-a="chatimg" title="إرسال صورة" style="flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1">\u{1F4F7}</button>':'')+'<textarea id="chatIn" maxlength="500" placeholder="'+((chatMe&&chatMe.g==='m')?'اكتب رسالتك…':'اكتب رسالتك…')+'">'+esc(chatDraft)+'</textarea><button id="chatSend" data-a="chatsend">إرسال</button></div>'+(chatAdm?'<input type="file" id="chatImgIn" accept="image/*" style="display:none">':'');
+  else bar='<div class="card tight" style="background:#eef7f9;border-color:#cfe4ea"><div class="tiny" style="color:var(--ink2);line-height:1.9;text-align:center">الشات العام اتقفل — المراسلات بقت خاصة بينك وبين الإدارة، ومحدش تاني بيشوفها.</div>'+
+    '<button class="btn c-teal wide" data-a="msgopen" style="margin-top:8px">افتح رسائل الإدارة</button></div>';
   let admCards='';
   if(chatAdm){
     const un=chatUnanswered();
@@ -2232,6 +2233,7 @@ function hasBadWord(txt){
   return false;
 }
 function chatSendNow(){
+  toast('المراسلات بقت خاصة — اكتب رسالتك من «رسائل الإدارة»'); return;
   const ta=document.getElementById('chatIn'); if(!ta) return;
   const txt=(ta.value||'').trim(); if(!txt||chatBusy) return;
   if(!navigator.onLine){ toast('الشات محتاج نت'); return; }
@@ -2411,7 +2413,7 @@ function scrAbout(){
 function msgCardSent(){ try{ return localStorage.getItem('rased.msgSent')==='1'; }catch(e){ return true; } }
 function chatDock(){
   try{ if(sessionStorage.getItem('rased.dockHide')==='1') return ''; }catch(e){}
-  const n=chatUnread();
+  const n=(typeof MSG_UNREAD==='number'?MSG_UNREAD:0);
   return '<div class="chatdock">'+
     '<div class="cdt"><b>للتحدث معنا</b><span>تراسل الإدارة في أي وقت</span></div>'+
     '<button class="btn c-green sm" data-a="msgcardgo" style="position:relative">اكتب رسالتك'+(n?'<span class="ubadge">'+ar(n)+'</span>':'')+'</button>'+
@@ -4721,7 +4723,7 @@ async function admLoad(){
       ADM.na=false;
       ADM.codes=(c.data&&c.data.codes)||[];
       const s=await admApi('/admin/sales'); ADM.sales=(s.data&&!s.na&&!s.auth)?s.data:null;
-      const t=await admApi('/admin/msgs'); ADM.threads=(t.data&&!t.na&&!t.auth)?(t.data.threads||[]):[];
+      const t=await admApi('/admin/msgs'); ADM.threads=(t.data&&!t.na&&!t.auth)?((t.data.threads||[]).filter(function(x){ return !/^dmxzTEST/i.test(String((x&&x.deviceId)||'')); })):[];
     }
   }
   try{ if(view.v==='adm') render(); }catch(e){}
@@ -5847,7 +5849,7 @@ appEl.addEventListener('click',e=>{
   if(a==='liveinfo'){ liveInfoShow(); return; }
   if(a==='svcopen'){ svcShow(); return; }
   if(a==='appsdone'){ appsDone(); return; }
-  if(a==='msgcardgo'){ go({v:'chat'}); return; }
+  if(a==='msgcardgo'){ ADM.msg=null; ADM.msgNa=false; go({v:'msg'}); admMsgLoad(); return; }
   if(a==='msgcarddone'){ try{ sessionStorage.setItem('rased.msgCardHide','1'); }catch(e){} render(); return; }
   if(a==='openchat'){ go({v:'chat'}); return; }
   if(a==='dockhide'){ try{ sessionStorage.setItem('rased.dockHide','1'); }catch(e){} render(); return; }
