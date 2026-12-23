@@ -1751,6 +1751,7 @@ function render(){
   if(view.v==='regprev') rgFitNames(document.getElementById('rgpv'));
   if(view.v==='sheet') gsEdges();
   if(view.v==='regprev'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
+  if(view.v==='prepsheet'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
   if(view.v==='home'){ unitsPaint(); unitsRefresh(); livePaint(liveN); }
   if(view.v==='chat') chatMount();
   if(view.v==='home'){ chatListen(); dmStart(); }
@@ -3574,7 +3575,7 @@ function scrPrepSheet(){
     <div class="hint" style="margin:0 4px 12px;background:#fff8ec;border:1px solid #f0dcb8;border-radius:12px;padding:10px 12px;color:#8a5a12;line-height:1.8">
       <b>قبل ما تحفظ PDF:</b> اختار ورق <b>A4</b> واتجاه <b>«أفقي / Landscape»</b>.
     </div>
-    <div class="rgpv" id="pppv">${prepSheets(c,s.k).join('')}</div>
+    <div class="rgpv" id="rgpv">${prepSheets(c,s.k).join('')}</div>
   </div>`;
 }
 
