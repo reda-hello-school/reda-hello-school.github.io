@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v429';
+const BUILD='v430';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -6249,7 +6249,10 @@ function scrTerm1(){
     <div class="card tight" style="margin-top:12px">
       <div style="font-size:13px;font-weight:800;color:var(--ink2)">إزاي بتتحسب</div>
       <div class="tiny" style="margin-top:4px;color:var(--ink2)">أعمال السنة (من 25) + ${isSum?'مجموع':'متوسط'} الشهرين (من ${mxd(examMaxC()/100)}) = متوسط الفصل الدراسي الأول من ${mxd(tm)}. القاعدة بتتغير من «ظبط المتوسطات».</div>
-      <button class="btn ghost sm" data-a="rules" style="margin-top:8px">ظبط المتوسطات</button>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <button class="btn c-blue sm" data-a="howcalc" style="flex:1">كيف اتحسب؟</button>
+        <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
+      </div>
     </div>
     <div class="hint" style="margin:10px 4px 24px">نفس الرقم اللي في «المتوسطات» و«الملخص» وعمود «متوسط الفصل الدراسي الأول» في الطباعة والإكسل.</div>
   </div>`;
@@ -6750,6 +6753,7 @@ function scrAvgs(){
       <button class="btn c-teal" data-a="xlsx" style="flex:1">صدّري إكسل (xlsx)</button>
       <button class="btn ghost sm" data-a="rules">ظبط المتوسطات</button>
     </div>
+    <div class="row" style="margin-top:8px"><button class="btn c-blue wide" data-a="howcalc">كيف اتحسب؟ — شرح خطوة بخطوة</button></div>
     <div class="hint" style="margin:10px 4px 24px">الملف بيتنزّل على الجهاز، وبيفتح في إكسل وجوجل شيتس، والدرجات فيه أرقام تقدر تحسب عليها.</div>
   </div>`;
 }
@@ -6842,10 +6846,17 @@ function avgsXlsxBytes(){
   stus.forEach((st,i)=>{
     const rr=i+3;
     let row='<c r="A'+rr+'"><v>'+(i+1)+'</v></c>'+sCell('B'+rr,st.name||'');
+    const refs=rows.map((r,j)=>colName(2+j)+rr);
+    const cW=refs[4], cE1=refs[5], cE2=refs[6], cEx=refs[7], cTot=refs[8];
     rows.forEach((r,j)=>{
-      const v=num(r.get(st.id));
+      const v=num(r.get(st.id)), ref=refs[j];
+      let f='';
+      if(r.key==='work') f='IF(COUNT('+refs[0]+':'+refs[3]+')=0,"",SUM('+refs[0]+':'+refs[3]+'))';
+      else if(r.key==='ex') f=(RULES().exams==='sum')?('IF(COUNT('+cE1+':'+cE2+')=0,"",SUM('+cE1+':'+cE2+'))'):('IF(COUNT('+cE1+':'+cE2+')=0,"",ROUND(AVERAGE('+cE1+':'+cE2+'),0))');
+      else if(r.key==='tot') f='IF(OR('+cW+'="",'+cEx+'=""),"",'+cW+'+'+cEx+')';
+      if(f){ row+='<c r="'+ref+'"><f>'+f+'</f>'+(v===''?'':'<v>'+v+'</v>')+'</c>'; return; }
       if(v==='') return;
-      row+='<c r="'+colName(2+j)+rr+'"><v>'+v+'</v></c>';
+      row+='<c r="'+ref+'"><v>'+v+'</v></c>';
     });
     xml+='<row r="'+rr+'">'+row+'</row>';
   });
@@ -7653,6 +7664,13 @@ appEl.addEventListener('click',e=>{
   if(a==='stus'){ go({v:'stus',c:view.c||db.active}); return; }
   if(a==='sheet'){ if(!payGate()) return; go({v:'sheet',c:view.c||db.active}); return; }
   if(a==='rules'){ go({v:'rules',c:view.c||db.active}); return; }
+  if(a==='howcalc'){
+    const cc=getClass(); if(!cc) return;
+    const st=(cc.students||[])[0];
+    if(!st){ toast('ضيف طالب الأول عشان تشوف الحساب'); return; }
+    go({v:'calc',c:cc.id,s:(view.s&&(cc.students||[]).some(x=>x.id===view.s))?view.s:st.id});
+    return;
+  }
   if(a==='voicenames'){ vnStart(); render(); return; }
   if(a==='vndel'){ vnDraft.splice(+el.dataset.i,1); render(); return; }
   if(a==='vnadd'){
@@ -8964,7 +8982,8 @@ function rgSheetXml(rows,opts){
       const ref=colName(ci)+rn;
       const s=(typeof cell==='object')?cell.s:2;
       const v=(typeof cell==='object')?cell.v:cell;
-      if(typeof v==='number'&&isFinite(v)) cells+='<c r="'+ref+'" s="'+s+'"><v>'+v+'</v></c>';
+      if(typeof cell==='object'&&cell.f){ cells+='<c r="'+ref+'" s="'+s+'"><f>'+xmlEsc(cell.f)+'</f>'+((typeof v==='number'&&isFinite(v))?'<v>'+v+'</v>':'')+'</c>'; }
+      else if(typeof v==='number'&&isFinite(v)) cells+='<c r="'+ref+'" s="'+s+'"><v>'+v+'</v></c>';
       else if(v!==''&&v!==null&&v!==undefined) cells+='<c r="'+ref+'" s="'+s+'" t="inlineStr"><is><t>'+xmlEsc(v)+'</t></is></c>';
     });
     const h=row.h?(' ht="'+row.h+'" customHeight="1"'):'';
@@ -9021,18 +9040,29 @@ function rgXlsxGrade(c){
         row.push(n===null?null:Math.round(n)/100);
       });
       const t=rowTotal(c,w,s.id);
-      row.push(t.any?Math.round(t.sum):null);
+      const rr=6+i, wa=colName(2+(w-1)*5), wb=colName(2+(w-1)*5+3);
+      row.push({f:'IF(COUNT('+wa+rr+':'+wb+rr+')=0,"",SUM('+wa+rr+':'+wb+rr+'))',v:(t.any?Math.round(t.sum):''),s:2});
     }
     if(s){
       const tw=termWorkAvgC(c,s.id), e=(c.exams&&c.exams[s.id])||{};
-      tw.cols.forEach(x=>row.push(rgNumC(x.avgC)));
-      row.push(tw.missC===4?null:rgNumC(tw.totalC));
+      const rr2=6+i, catRefs=[];
+      for(let k=0;k<4;k++){
+        const cells=[];
+        for(let w=1;w<=WEEKS;w++) cells.push(colName(2+(w-1)*5+k)+rr2);
+        const ref=colName(base+k)+rr2; catRefs.push(ref);
+        row.push({f:'IF(COUNT('+cells.join(',')+')=0,"",ROUND(AVERAGE('+cells.join(',')+'),0))',v:rgNumC(tw.cols[k].avgC),s:2});
+      }
+      const awRef=colName(base+4)+rr2;
+      row.push({f:'IF(COUNT('+catRefs.join(',')+')=0,"",SUM('+catRefs.join(',')+'))',v:(tw.missC===4?'':rgNumC(tw.totalC)),s:2});
       row.push(isGhCell(e.e1)?'غ':rgNumC(examC(e.e1)));
       row.push(isGhCell(e.e2)?'غ':rgNumC(examC(e.e2)));
-      row.push(rgNumC(examAvgC(c,s.id)));
+      const e1=colName(base+5)+rr2, e2=colName(base+6)+rr2, eAvg=colName(base+7)+rr2;
+      const ghExpr='(COUNT('+e1+':'+e2+')+COUNTIF('+e1+',"غ")+COUNTIF('+e2+',"غ"))';
+      const exF=(RULES().exams==='sum')?('IF('+ghExpr+'=0,"",SUM('+e1+':'+e2+'))'):('IF('+ghExpr+'=0,"",ROUND(SUM('+e1+':'+e2+')/'+ghExpr+',0))');
+      row.push({f:exF,v:rgNumC(examAvgC(c,s.id)),s:2});
       const ftc=finalTotalC(c,s.id).totalC;
-      row.push(rgNumC(ftc));
-      row.push(rgNumC(ftc));
+      row.push({f:'IF(OR('+awRef+'="",'+eAvg+'=""),"",'+awRef+'+'+eAvg+')',v:rgNumC(ftc),s:2});
+      row.push({f:colName(base+8)+rr2,v:rgNumC(ftc),s:2});
     }else{ for(let k=0;k<11;k++) row.push(null); }
     rows.push(row);
   }
