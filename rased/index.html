@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v368';
+const BUILD='v369';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1886,11 +1886,11 @@ function sessionStart(rdb,db){
 
 /* ============ الشات الداخلي (Auth حقيقي) ============ */
 const FB_ADMIN='klSnkS6lHieMh8r3hGUO62onw6M2';
-const FB_ADMIN2='n2MAhw7eHKRNkh9zpfJcF1fTaVP2';
+const FB_ADMIN2='h69ayss6G7OjXImPMMP3R5JcSOD3';
 function fbIsAdm(u){ return !!(u&&(u.uid===FB_ADMIN||u.uid===FB_ADMIN2)); }
 const CHAT_ROOT=(typeof location!=='undefined'&&/[?&]testchat=1/.test(location.search))?'chatTest':'chat';   /* غرفة تجريب منفصلة للاختبار */
-const FB_ADMIN_EMAIL='rased-admin2@rased-presence.firebaseapp.com';
-const FB_ADMIN_EMAIL_OLD='rased-admin@rased-presence.firebaseapp.com';
+const FB_ADMIN_EMAIL='prettyrody23@gmail.com';
+const FB_ADMIN_EMAIL_OLD='rased-admin2@rased-presence.firebaseapp.com';
 let fbKit=null, chatUser=null, chatAdm=false, chatOpen=false, chatMsgs=[], chatPwOpen=false, chatBusy=false, chatBlocked={}, annState=null, wordsList=[], chatErr='', chatDraft='', chatMe=null, chatNameEdit=false, chatEditId='', chatQ='';
 let chatSeen={}, chatNames={}, chatSeenOpen='', chatDevToday=0;
 function fbKitGet(){
