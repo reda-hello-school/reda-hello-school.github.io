@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v406';
+const BUILD='v407';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -933,7 +933,6 @@ try{
   const raw=localStorage.getItem(KEY);
   if(raw){ const d=JSON.parse(raw); db=Object.assign(DEF(),d); }
 }catch(e){ canStore=false; }
-try{ snapGuard(); }catch(e){}
 let saveT=null;
 const SNAP_KEY='rased.snap';
 function dataScore(d){
@@ -8729,6 +8728,7 @@ migrateAtt6();
 view=db.seenAbout?{v:'home'}:{v:'about'};   /* الشاشة الافتتاحية أول مرة بس، وبعد كده يفتح على الفصول */
 saveView(); history.replaceState({view},'');
 try{ paySigCheck(); }catch(e){}
+try{ snapGuard(); }catch(e){}
 render();
 if(window.__restored){ window.__restored=false; setTimeout(function(){ try{ toast('رجّعت بياناتك تلقائيًا بعد التحديث — كل حاجة زي ما هي'); }catch(e){} },600); }
 try{ openPing(); }catch(e){}
