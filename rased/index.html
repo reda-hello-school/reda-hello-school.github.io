@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v372';
+const BUILD='v373';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4543,7 +4543,7 @@ function scrLic(){
 const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
-const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:''};
+const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:''};
 function admTok(){ try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; } }
 function admTokSet(t){ try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){} }
 async function admWho(){
@@ -4663,6 +4663,23 @@ async function admReportBuild(){
   ADM.repBusy=false;
   try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
 }
+async function admSentLoad(){
+  if(ADM.sentBusy) return;
+  ADM.sentBusy=true; try{ if(view.v==='admrep') render(); }catch(e){}
+  const r=await admApi('/admin/msgs/sent');
+  ADM.sent=(r.data&&!r.na&&!r.auth)?(r.data.messages||[]):null;
+  ADM.sentBusy=false;
+  try{ if(view.v==='admrep') render(); }catch(e){}
+}
+function sentItem(g){
+  const id=String(g.id||g.messageId||'');
+  const text=String(g.text||g.body||'');
+  const at=g.at||g.ts||g.sentAt||'';
+  const devices=Number(g.devices!=null?g.devices:(g.sent!=null?g.sent:(g.total!=null?g.total:(g.count||0))))||0;
+  const read=Number(g.read!=null?g.read:(g.reads!=null?g.reads:(g.readCount!=null?g.readCount:0)))||0;
+  const replied=Number(g.replied!=null?g.replied:(g.replies!=null?g.replies:(g.replyCount!=null?g.replyCount:0)))||0;
+  return {id:id,text:text,at:at,devices:devices,read:read,replied:replied};
+}
 function scrAdmRep(){
   const o=ADM.opens||{}; const sales=ADM.sales||null;
   const rep=ADM.rep;
@@ -4676,23 +4693,24 @@ function scrAdmRep(){
         return '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px"><span dir="ltr" style="unicode-bidi:isolate">'+esc(String(day))+'</span><b>'+admCount(n)+'</b></div>';
       }).join('')):'')+
     '</div></div>';
+  const sent=ADM.sent;
   const msgRep='<div class="card tight"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 6px"><b style="font-size:15px">تقارير الرسايل</b>'+
-    '<button class="btn ghost sm" data-a="admrepbuild">'+(ADM.repBusy?'بيتحسب…':'احسب التقرير')+'</button></div>'+
-    (rep===null?'<div class="tiny" style="color:var(--ink2);line-height:1.9">اضغط «احسب التقرير»: كل رسالة اتبعتت لكام جهاز، وكام واحدة ردّت.</div>':
-      (rep.busy?'<div class="tiny" style="color:var(--ink2)">بيتحسب… اتفحص '+admCount(rep.scanned)+' جهاز'+(rep.failed?' · فشل '+admCount(rep.failed):'')+'</div>':
-      (rep.groups.length?rep.groups.map(function(g,gi){
-        const open=(String(ADM.repOpen)===String(gi));
+    '<button class="btn ghost sm" data-a="admsentload">'+(ADM.sentBusy?'بيجيب…':'تحديث')+'</button></div>'+
+    (sent===null?'<div class="tiny" style="color:var(--ink2);line-height:1.9">اضغط «تحديث» عشان تجيب الرسايل اللي اتبعتت وأرقام القراءة والردود.</div>':
+      (sent.length?sent.map(function(g,gi){
+        const x=sentItem(g);
+        const open=(String(ADM.sentOpen)===String(gi));
         return '<div style="border-top:1px solid var(--line);padding:8px 0">'+
-          '<div class="tiny" style="color:var(--ink2)">'+esc(admWhen(g.at))+'</div>'+
-          '<div style="font-size:13px;line-height:1.8;margin-top:2px">'+esc(g.text.slice(0,90))+(g.text.length>90?'…':'')+'</div>'+
-          '<div class="tiny" style="margin-top:4px">أجهزة: <b>'+admCount(g.devices.length)+'</b> · ردّوا: <b style="color:var(--ok)">'+admCount(g.replied)+'</b> · مقروء: <b style="color:var(--warn)">مش متاح</b></div>'+
-          '<button class="btn ghost sm" data-a="admrepopen" data-i="'+gi+'" style="margin-top:6px">'+(open?'اقفل التفاصيل':'تفاصيل الأجهزة')+'</button>'+
-          (open?'<div style="margin-top:6px">'+g.devices.map(function(x){
-            return '<div class="tiny" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><span dir="ltr" style="unicode-bidi:isolate">'+esc(x.d)+'</span><b style="color:'+(x.replied?'var(--ok)':'var(--ink2)')+'">'+(x.replied?'ردّ':'لسه')+'</b></div>';
+          '<div class="tiny" style="color:var(--ink2)">'+esc(admWhen(x.at))+'</div>'+
+          '<div style="font-size:13px;line-height:1.8;margin-top:2px">'+esc(x.text.slice(0,90))+(x.text.length>90?'…':'')+'</div>'+
+          '<div class="tiny" style="margin-top:4px">أجهزة: <b>'+admCount(x.devices)+'</b> · قرأوا: <b style="color:var(--teal)">'+admCount(x.read)+'</b> · ردّوا: <b style="color:var(--ok)">'+admCount(x.replied)+'</b></div>'+
+          (x.id?'<button class="btn ghost sm" data-a="admsentopen" data-i="'+gi+'" style="margin-top:6px">'+(open?'اقفل التفاصيل':'تفاصيل الأجهزة')+'</button>':'')+
+          (open&&ADM.sentDetail?'<div style="margin-top:6px">'+(ADM.sentDetail||[]).map(function(d){
+            return '<div class="tiny" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><span dir="ltr" style="unicode-bidi:isolate">'+esc(String(d.deviceId||d.d||''))+'</span><b style="color:'+(d.replied?'var(--ok)':(d.read?'var(--teal)':'var(--ink2)'))+'">'+(d.replied?'ردّ':(d.read?'قرأ':'لسه'))+'</b></div>';
           }).join('')+'</div>':'')+
         '</div>';
-      }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل متسجلة.</div>')))+
-    '<div class="tiny" style="color:var(--warn);margin-top:8px;line-height:1.8">المقروء مش بيتقاس: التطبيق مش بيسجّل قراءة الرسايل الخاصة، والـWorker مالوش مسار لده — الأرقام دي متبعتة وردود بس، مش تقدير.</div></div>';
+      }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل متسجلة من بعد تشغيل تسجيل القراءة.</div>'))+
+    '<div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.8">القراءة بتتحسب من أول ما اتشغّل تسجيل القراءة؛ الرسايل الأقدم من كده مش هتظهر فيها.</div></div>';
   const codeRep='<div class="card tight"><b style="font-size:15px">الأكواد والمبيعات</b><div style="margin-top:6px">'+
     [['أكواد صادرة',sales&&sales.issued],['مبيعة',sales&&sales.sold],['مفعّلة دلوقتي',sales&&sales.active],['لسه ما اتفعّلتش',sales&&sales.unused],['موقوفة',sales&&sales.disabled],['الإجمالي (جنيه)',sales&&sales.revenue]].map(function(r){
       return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span>'+esc(r[0])+'</span><b>'+(sales?admCount(r[1]):'—')+'</b></div>';
@@ -4871,6 +4889,21 @@ async function admThreadLoad(){
 }
 async function admMsgLoad(){
   const r=await admApi('/msg');
+  try{
+    if(view.v==='msg'){
+      const adm=(ADM.msg||[]).filter(function(m){ return m.from==='admin'; });
+      if(adm.length){
+        const last=adm[adm.length-1];
+        const id=String(last&&last.id||'');
+        let prev=''; try{ prev=localStorage.getItem('rased.msgRead')||''; }catch(e){}
+        if(id && id!==prev){
+          admApi('/msg/read',{messageId:id}).then(function(rr){
+            if(rr&&rr.data&&rr.data.ok){ try{ localStorage.setItem('rased.msgRead',id); }catch(e){} }
+          }).catch(function(){});
+        }
+      }
+    }
+  }catch(e){}
   if(r.na){ ADM.msgNa=true; ADM.msg=[]; }
   else{ ADM.msgNa=false; ADM.msg=((r.data&&r.data.messages)||[]).map(admNorm); }
   try{
@@ -5840,6 +5873,20 @@ appEl.addEventListener('click',e=>{
   if(a==='admpanelopen'){ try{ admPanelShow(); }catch(e){ toast('مش متاح دلوقتي'); } return; }
   if(a==='admarchive'){ go({v:'chat'}); return; }
   if(a==='admrepbuild'){ admReportBuild(); return; }
+  if(a==='admsentload'){ admSentLoad(); return; }
+  if(a==='admsentopen'){
+    const i=String(el.dataset.i||''); const list=ADM.sent||[]; const g=list[Number(i)]||null;
+    if(!g) return;
+    if(String(ADM.sentOpen)===i){ ADM.sentOpen=''; ADM.sentDetail=null; render(); return; }
+    ADM.sentOpen=i; ADM.sentDetail=null; render();
+    const id=sentItem(g).id;
+    admApi('/admin/msgs/sent?messageId='+encodeURIComponent(id)).then(function(r){
+      const d=(r.data&&(r.data.devices||r.data.detail||r.data.rows))||null;
+      ADM.sentDetail=d;
+      try{ render(); }catch(e){}
+    }).catch(function(){});
+    return;
+  }
   if(a==='admrepopen2'){ go({v:'admrep'}); admLoad(); return; }
   if(a==='admrepopen'){ const i=String(el.dataset.i||''); ADM.repOpen=(ADM.repOpen===i?'':i); render(); return; }
   if(a==='admrefresh'){ admLoad(); toast('بيتحدّث…'); return; }
