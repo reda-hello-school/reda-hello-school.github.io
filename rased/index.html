@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v370';
+const BUILD='v371';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1631,6 +1631,7 @@ function validView(v){
   if(v.v==='about') return {v:'about'};
   if(v.v==='chat') return {v:'chat'};
   if(v.v==='adm') return {v:'adm'};
+  if(v.v==='admrep') return {v:'admrep'};
   if(v.v==='admmsg') return {v:'admmsg',dev:v.dev||''};
   if(v.v==='msg') return {v:'msg'};
   if(!c) return {v:'home'};
@@ -1745,6 +1746,7 @@ function viewHTML(){
     case 'avgs': return scrAvgs();
     case 'lic': return scrLic();
     case 'adm': return scrAdm();
+    case 'admrep': return scrAdmRep();
     case 'admmsg': return scrAdmMsg();
     case 'msg': return scrMsg();
     case 'exams': return scrExams();
@@ -4661,6 +4663,46 @@ async function admReportBuild(){
   ADM.repBusy=false;
   try{ if(view.v==='adm') render(); }catch(e){}
 }
+function scrAdmRep(){
+  const o=ADM.opens||{}; const sales=ADM.sales||null;
+  const rep=ADM.rep;
+  const usage='<div class="card tight"><b style="font-size:15px">استخدام التطبيق</b>'+
+    '<div style="margin-top:6px">'+
+      [['أجهزة فتحت التطبيق',o.devices],['مرات الفتح كلها',o.totalOpens],['متوسط الفتح للجهاز',o.avgOpens]].map(function(r){
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span>'+esc(r[0])+'</span><b>'+admCount(r[1])+'</b></div>';
+      }).join('')+
+      (Array.isArray(o.last7)&&o.last7.length?('<div class="tiny" style="margin-top:8px;color:var(--ink2)">آخر ٧ أيام:</div>'+o.last7.map(function(d){
+        const day=(d&&(d.day||d.d||d.date))||''; const n=(d&&(d.count!=null?d.count:d.n!=null?d.n:d.opens))||0;
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px"><span dir="ltr" style="unicode-bidi:isolate">'+esc(String(day))+'</span><b>'+admCount(n)+'</b></div>';
+      }).join('')):'')+
+    '</div></div>';
+  const msgRep='<div class="card tight"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 6px"><b style="font-size:15px">تقارير الرسايل</b>'+
+    '<button class="btn ghost sm" data-a="admrepbuild">'+(ADM.repBusy?'بيتحسب…':'احسب التقرير')+'</button></div>'+
+    (rep===null?'<div class="tiny" style="color:var(--ink2);line-height:1.9">اضغط «احسب التقرير»: كل رسالة اتبعتت لكام جهاز، وكام واحدة ردّت.</div>':
+      (rep.busy?'<div class="tiny" style="color:var(--ink2)">بيتحسب… اتفحص '+admCount(rep.scanned)+' جهاز'+(rep.failed?' · فشل '+admCount(rep.failed):'')+'</div>':
+      (rep.groups.length?rep.groups.map(function(g,gi){
+        const open=(String(ADM.repOpen)===String(gi));
+        return '<div style="border-top:1px solid var(--line);padding:8px 0">'+
+          '<div class="tiny" style="color:var(--ink2)">'+esc(admWhen(g.at))+'</div>'+
+          '<div style="font-size:13px;line-height:1.8;margin-top:2px">'+esc(g.text.slice(0,90))+(g.text.length>90?'…':'')+'</div>'+
+          '<div class="tiny" style="margin-top:4px">أجهزة: <b>'+admCount(g.devices.length)+'</b> · ردّوا: <b style="color:var(--ok)">'+admCount(g.replied)+'</b> · مقروء: <b style="color:var(--warn)">مش متاح</b></div>'+
+          '<button class="btn ghost sm" data-a="admrepopen" data-i="'+gi+'" style="margin-top:6px">'+(open?'اقفل التفاصيل':'تفاصيل الأجهزة')+'</button>'+
+          (open?'<div style="margin-top:6px">'+g.devices.map(function(x){
+            return '<div class="tiny" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><span dir="ltr" style="unicode-bidi:isolate">'+esc(x.d)+'</span><b style="color:'+(x.replied?'var(--ok)':'var(--ink2)')+'">'+(x.replied?'ردّ':'لسه')+'</b></div>';
+          }).join('')+'</div>':'')+
+        '</div>';
+      }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل متسجلة.</div>')))+
+    '<div class="tiny" style="color:var(--warn);margin-top:8px;line-height:1.8">المقروء مش بيتقاس: التطبيق مش بيسجّل قراءة الرسايل الخاصة، والـWorker مالوش مسار لده — الأرقام دي متبعتة وردود بس، مش تقدير.</div></div>';
+  const codeRep='<div class="card tight"><b style="font-size:15px">الأكواد والمبيعات</b><div style="margin-top:6px">'+
+    [['أكواد صادرة',sales&&sales.issued],['مبيعة',sales&&sales.sold],['مفعّلة دلوقتي',sales&&sales.active],['لسه ما اتفعّلتش',sales&&sales.unused],['موقوفة',sales&&sales.disabled],['الإجمالي (جنيه)',sales&&sales.revenue]].map(function(r){
+      return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span>'+esc(r[0])+'</span><b>'+(sales?admCount(r[1]):'—')+'</b></div>';
+    }).join('')+'</div>'+
+    '<button class="btn ghost sm wide" data-a="admrefresh" style="margin-top:8px">تحديث الأرقام</button></div>';
+  return topBar('تقارير','',{})+`<div class="wrap">
+    ${ADM.auth?admLoginCard():''}
+    ${!ADM.auth?usage+msgRep+codeRep:'<div class="tiny" style="color:var(--ink2)">اكتب باسورد الإدارة عشان التقارير تظهر.</div>'}
+  </div>`;
+}
 function scrAdm(){
   const threads=ADM.threads, codes=ADM.codes, sales=ADM.sales;
   const unread=(threads||[]).reduce(function(n,t){ return n+(Number(t.unread)||0); },0);
@@ -4672,6 +4714,7 @@ function scrAdm(){
       <b style="font-size:15px">الإدارة — كل الصلاحيات في مكان واحد</b>
       <div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">المراسلات والردود · الأكواد والأجهزة · المبيعات · استخدام التطبيق · الإعلان وأقل إصدار · أرشيف الشات القديم.</div>
       <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+        <button class="btn c-violet sm" data-a="admrepopen2">التقارير</button>
         <button class="btn ghost sm" data-a="admgo" data-t="admMsgCard">المراسلات</button>
         <button class="btn ghost sm" data-a="admgo" data-t="admCodesCard">الأكواد</button>
         <button class="btn ghost sm" data-a="admgo" data-t="admUseCard">الاستخدام</button>
@@ -5797,6 +5840,7 @@ appEl.addEventListener('click',e=>{
   if(a==='admpanelopen'){ try{ admPanelShow(); }catch(e){ toast('مش متاح دلوقتي'); } return; }
   if(a==='admarchive'){ go({v:'chat'}); return; }
   if(a==='admrepbuild'){ admReportBuild(); return; }
+  if(a==='admrepopen2'){ go({v:'admrep'}); admLoad(); return; }
   if(a==='admrepopen'){ const i=String(el.dataset.i||''); ADM.repOpen=(ADM.repOpen===i?'':i); render(); return; }
   if(a==='admrefresh'){ admLoad(); toast('بيتحدّث…'); return; }
   if(a==='admlogin'){
