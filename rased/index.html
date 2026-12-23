@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v371';
+const BUILD='v372';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4628,7 +4628,7 @@ function admLoginCard(){
 async function admReportBuild(){
   if(ADM.repBusy) return;
   ADM.repBusy=true; ADM.rep={busy:true,groups:[],scanned:0,failed:0};
-  try{ if(view.v==='adm') render(); }catch(e){}
+  try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
   const th=ADM.threads||[];
   const devs=th.map(function(t){ return String(t.deviceId||''); }).filter(function(d){ return d && !/^dmxzTEST/i.test(d); });
   const per={};
@@ -4656,12 +4656,12 @@ async function admReportBuild(){
       });
     });
     ADM.rep.scanned=scanned; ADM.rep.failed=failed;
-    try{ if(view.v==='adm') render(); }catch(e){}
+    try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
   }
   const groups=Object.keys(per).map(function(k){ return per[k]; }).sort(function(a,b){ return String(b.at).localeCompare(String(a.at)); });
   ADM.rep={busy:false,groups:groups,scanned:scanned,failed:failed};
   ADM.repBusy=false;
-  try{ if(view.v==='adm') render(); }catch(e){}
+  try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
 }
 function scrAdmRep(){
   const o=ADM.opens||{}; const sales=ADM.sales||null;
@@ -4862,7 +4862,7 @@ async function admLoad(){
       const o=await admApi('/admin/opens'); ADM.opens=(o.data&&!o.na&&!o.auth)?o.data:null;
     }
   }
-  try{ if(view.v==='adm') render(); }catch(e){}
+  try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
 }
 async function admThreadLoad(){
   const r=await admApi('/admin/msg?deviceId='+encodeURIComponent(ADM.dev));
