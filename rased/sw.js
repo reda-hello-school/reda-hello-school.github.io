@@ -1,4 +1,4 @@
-const C='rased-v404';
+const C='rased-v405';
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp'];
 self.addEventListener('install',e=>{
@@ -35,9 +35,21 @@ self.addEventListener('fetch',e=>{
   }
   e.respondWith(caches.match(req).then(r=>r||fetch(req).then(res=>{ const copy=res.clone(); caches.open(C).then(c=>c.put(req,copy)).catch(()=>{}); return res; })));
 });
+/* ===== Web Push: الإشعار بيوصل من غير ما التطبيق يكون مفتوح ===== */
+self.addEventListener('push',function(e){
+  let d={};
+  try{ d=e.data?e.data.json():{}; }catch(err){ try{ d={body:e.data?e.data.text():''}; }catch(e2){ d={}; } }
+  const title=d.title||'رصد الدرجات';
+  const body=d.body||'عندك رسالة جديدة';
+  const url=d.url||'./';
+  e.waitUntil(self.registration.showNotification(title,{
+    body:body, icon:'./icon-192.png', badge:'./icon-192.png', tag:d.tag||'rased-push', renotify:true, data:{url:url}
+  }));
+});
 /* ضغطة على الإشعار تفتح التطبيق على الشات */
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
+  const want=(e.notification&&e.notification.data&&e.notification.data.url)||'./';
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
     for(const c of cs){ try{ c.focus(); c.postMessage({type:'OPEN_CHAT'}); return; }catch(_){} }
     return self.clients.openWindow('./');

@@ -1,0 +1,30 @@
+name: rased-push
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm i web-push@3 --no-save
+      - run: node push/send.mjs
+        env:
+          ADMIN_PW: ${{ secrets.RASED_ADMIN_PW }}
+          VAPID_PUBLIC: ${{ secrets.RASED_VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.RASED_VAPID_PRIVATE }}
+      - name: save state
+        run: |
+          if [ -f push/state.json ]; then
+            git config user.name rased-bot
+            git config user.email bot@rased.local
+            git add push/state.json
+            git commit -m "push state" || true
+            git push || true
+          fi

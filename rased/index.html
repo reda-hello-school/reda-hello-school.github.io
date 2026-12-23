@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v404';
+const BUILD='v405';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2260,6 +2260,26 @@ function scrChat(){
   const closedCard='<div class="card tight" style="margin-bottom:10px;background:#eef7f9;border-color:#cfe4ea"><div class="tiny" style="color:var(--ink2);line-height:1.9;text-align:center">الشات العام اتقفل — المراسلات بقت خاصة بينك وبين الإدارة، ومحدش تاني بيشوفها.</div>'+
     '<button class="btn c-teal wide" data-a="msgopen" style="margin-top:8px">افتح رسائل الإدارة</button></div>';
   return topBar('للتحدث معنا','',{})+'<div class="chatwrap">'+closedCard+admBar+admCards+admHint+notifBar()+nameCard+searchBox+'<div id="chatList"></div>'+quick+bar+'</div>';
+}
+const VAPID_PUB='BM4bIOA4lQxovENUiISalxKBgp_rxcWNWtophqw5EdKYicN2lOWFZXWbsLIDi9Cedc191sD2rPE7_eNSNvtTxFA';
+function urlB64ToU8(s){
+  const pad='='.repeat((4-(s.length%4))%4);
+  const b=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  const a=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
+  return a;
+}
+async function pushSubscribe(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)) return null;
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(VAPID_PUB)});
+    const j=sub.toJSON();
+    const r=await admApi('/msg',{text:'__PUSH__'+JSON.stringify({endpoint:j.endpoint,keys:j.keys})});
+    try{ localStorage.setItem('rased.pushOn',String(Date.now())); }catch(e){}
+    return (r&&!r.err&&!r.net)?sub:null;
+  }catch(e){ return null; }
 }
 function notifState(){
   try{
@@ -6015,7 +6035,7 @@ function scrMsg(){
   return topBar('كلّم الإدارة','',{})+`<div class="wrap">
     <div class="card tight">
       ${ADM.msgNa?'<div class="tiny" style="color:var(--ink2);line-height:1.9">المراسلات مش متاحة دلوقتي. جرّب تاني بعد شوية.</div>':`
-      <div style="max-height:50vh;overflow:auto">${ms===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(ms.length?ms.map(function(m){ return admBubble(m,false); }).join(''):'<div class="tiny" style="color:var(--ink2);line-height:1.9">مفيش رسايل لسه — اكتب رسالتك تحت وهتوصل الإدارة.</div>')}</div>
+      <div style="max-height:50vh;overflow:auto">${ms===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(ms.filter(function(m){ return String((m&&m.text)||'').indexOf('__PUSH__')!==0; }).length?ms.filter(function(m){ return String((m&&m.text)||'').indexOf('__PUSH__')!==0; }).map(function(m){ return admBubble(m,false); }).join(''):'<div class="tiny" style="color:var(--ink2);line-height:1.9">مفيش رسايل لسه — اكتب رسالتك تحت وهتوصل الإدارة.</div>')}</div>
       <textarea id="msgIn" maxlength="500" placeholder="اكتب رسالتك للإدارة" style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn c-teal wide" data-a="msgsend">إرسال</button></div>`}
     </div>
@@ -6039,7 +6059,7 @@ async function admLoad(){
 }
 async function admThreadLoad(){
   const r=await admApi('/admin/msg?deviceId='+encodeURIComponent(ADM.dev));
-  ADM.msgs=(r.data&&r.data.messages)?r.data.messages.map(admNorm):[];
+  ADM.msgs=(r.data&&r.data.messages)?r.data.messages.map(admNorm).filter(function(m){ return String(m.text||'').indexOf('__PUSH__')!==0; }):[];
   try{ if(view.v==='admmsg') render(); }catch(e){}
 }
 async function admMsgLoad(){
@@ -7267,7 +7287,13 @@ appEl.addEventListener('click',e=>{
     return;
   }
   if(a==='notifyon'){
-    try{ Notification.requestPermission().then(function(p){ toast(p==='granted'?'الإشعارات اتفعّلت':'الإشعارات مش مسموحة في المتصفح ده'); render(); }); }catch(e){}
+    try{
+      Notification.requestPermission().then(function(p){
+        if(p!=='granted'){ toast('الإشعارات مش مسموحة في المتصفح ده'); render(); return; }
+        toast('الإشعارات اتفعّلت');
+        pushSubscribe().then(function(sub){ toast(sub?'الإشعارات شغالة على الجهاز ده ✓':'الإشعارات اتفعّلت — التسجيل هيتم لما النت يرجع'); render(); });
+      });
+    }catch(e){}
     return;
   }
   if(a==='notifyno'){ try{ sessionStorage.setItem('rased.notifLater','1'); }catch(e){} render(); return; }
