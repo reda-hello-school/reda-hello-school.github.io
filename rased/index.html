@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v407';
+const BUILD='v408';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3699,6 +3699,7 @@ function scrPrepClass(){
       <button class="btn c-orange sm" data-a="ppavgs" data-s="${s.k}">المتوسطات${payLock()}</button>
       <button class="btn ghost sm" data-a="pprules">ظبط المتوسطات</button>
     </div>
+    <div class="row" style="margin-bottom:14px"><button class="btn c-orange wide" data-a="ppdiff" data-s="${s.k}">تعديل درجات شيت الرصد</button></div>
     <h2 class="sec">المواد</h2>
     <div class="psubbar">${chips}</div>
     <h2 class="sec">الأسابيع</h2>
@@ -3904,7 +3905,8 @@ function scrPrepWeek(){
       ${wstt==='empty'?'<span>مفيش درجة متسجلة في الأسبوع ده</span>':''}</div>`;
   const skipBtn=`<div class="row" style="margin-top:12px"><button class="btn ghost sm wide" data-a="ppwkshade" data-s="${s.k}" data-w="${w}">${wsh?'شيل التظليل: الأسبوع يرجع للاحتساب':'ظلّل الأسبوع (مفيش حساب ومش بيتحسب)'}</button></div>`;
   const search=(st.length>6)?`<div class="qbar"><input id="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" autocomplete="off"><button data-a="qclear" aria-label="مسح">✕</button></div>`:'';
-  return topBar(s.n+' · الأسبوع '+WKNAME[w-1],shortDate(d)+' · '+(c.name||''),{})+search+`<div class="wrap ${tab==='att'?'':'mkpad'}" style="padding-bottom:40px">${tabBtn}${nav}${skipBar}${body}${statusLine}${skipBtn}</div>`;
+  const diffBtn=`<div class="row" style="margin-top:12px"><button class="btn c-orange wide" data-a="ppdiff" data-s="${s.k}" data-w="${w}">تعديل درجات شيت الرصد</button></div>`;
+  return topBar(s.n+' · الأسبوع '+WKNAME[w-1],shortDate(d)+' · '+(c.name||''),{})+search+`<div class="wrap ${tab==='att'?'':'mkpad'}" style="padding-bottom:40px">${tabBtn}${nav}${skipBar}${body}${diffBtn}${statusLine}${skipBtn}</div>`;
 }
 function scrPrepAvgs(){
   const c=pclass(view.c); if(!c) return scrPrep();
@@ -4282,6 +4284,14 @@ function ppFocusApply(){
 }
 function prepAction(a,el){
   const c=pclass(el&&el.dataset?el.dataset.c:null)||pclass(view.c);
+  if(a==='ppdiff'){
+    const s=psubOf((el&&el.dataset&&el.dataset.s)||(c&&c.lastSub)||'ar');
+    const w=parseInt(el&&el.dataset?el.dataset.w:'',10)||0;
+    MSG_CTX='عندي فرق في الرصد — فصل '+((c&&c.name)||'')+' · '+s.n+(w?(' · الأسبوع '+WKNAME[w-1]):'');
+    ADM.msg=null; ADM.msgNa=false; go({v:'msg'}); admMsgLoad();
+    [200,600,1200,2000].forEach(function(ms){ setTimeout(function(){ const t=document.getElementById('msgIn'); if(t&&document.activeElement!==t) t.focus(); },ms); });
+    return true;
+  }
   if(a==='ppopen'){ const id=el.dataset.c; db.prepActive=id; save(); go({v:'prepcls',c:id}); return true; }
   if(a==='ppnew'){ go({v:'prepnew'}); return true; }
   if(a==='ppcreate'){
@@ -6069,13 +6079,15 @@ function msgUnreadLoad(){
     }).catch(function(){});
   }catch(e){}
 }
+let MSG_CTX='';
 function scrMsg(){
   const ms=ADM.msg;
   return topBar('كلّم الإدارة','',{})+`<div class="wrap">
     <div class="card tight">
       ${ADM.msgNa?'<div class="tiny" style="color:var(--ink2);line-height:1.9">المراسلات مش متاحة دلوقتي. جرّب تاني بعد شوية.</div>':`
       <div style="max-height:50vh;overflow:auto">${ms===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(ms.filter(function(m){ return String((m&&m.text)||'').indexOf('__PUSH__')!==0; }).length?ms.filter(function(m){ return String((m&&m.text)||'').indexOf('__PUSH__')!==0; }).map(function(m){ return admBubble(m,false); }).join(''):'<div class="tiny" style="color:var(--ink2);line-height:1.9">مفيش رسايل لسه — اكتب رسالتك تحت وهتوصل الإدارة.</div>')}</div>
-      <textarea id="msgIn" maxlength="500" placeholder="اكتب رسالتك للإدارة" style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;margin-top:8px"></textarea>
+      ${MSG_CTX?`<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:8px;background:#eef7f9;border:1px solid #cfe4ea;border-radius:10px;padding:8px 10px">${esc(MSG_CTX)}</div>`:''}
+      <textarea id="msgIn" maxlength="500" placeholder="${MSG_CTX?'ابعتلنا التعديل لو في حاجة مش مظبوطة':'اكتب رسالتك للإدارة'}" style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn c-teal wide" data-a="msgsend">إرسال</button></div>`}
     </div>
   </div>`;
@@ -7185,15 +7197,16 @@ appEl.addEventListener('click',e=>{
     });
     return;
   }
-  if(a==='msgopen'){ ADM.msg=null; ADM.msgNa=false; go({v:'msg'}); admMsgLoad(); return; }
+  if(a==='msgopen'){ MSG_CTX=''; ADM.msg=null; ADM.msgNa=false; go({v:'msg'}); admMsgLoad(); return; }
   if(a==='msgsend'){
     const ta=document.getElementById('msgIn'); const txt=((ta&&ta.value)||'').trim().slice(0,500);
-    if(!txt){ toast('اكتب رسالتك الأول'); return; }
+    if(!txt){ toast(MSG_CTX?'اكتب التعديل اللي عايز توصله':'اكتب رسالتك الأول'); return; }
     if(ADM.busy) return; ADM.busy=true;
-    admApi('/msg',{text:txt}).then(function(r){
+    const full=MSG_CTX?(MSG_CTX+': '+txt):txt;
+    admApi('/msg',{text:full}).then(function(r){
       ADM.busy=false;
       if(r.na||r.net||r.err){ toast(admErr(r)); return; }
-      if(ta) ta.value=''; toast('وصلت للإدارة'); admMsgLoad();
+      if(ta) ta.value=''; MSG_CTX=''; toast('وصلت للإدارة'); admMsgLoad();
     });
     return;
   }
