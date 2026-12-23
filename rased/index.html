@@ -866,7 +866,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v391';
+const BUILD='v392';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3409,7 +3409,7 @@ function pGather(c,k,sid){
   if(y===null&&a===null&&b===null) return null;
   return (y||0)+(a||0)+(b||0);
 }
-function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null; const l=pExamN(c,k,sid,'fin'); return divRound((g+(l||0))*max,100); }
+function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null; return divRound(g*max,70); }   /* النهائية = التجميع (٧٠) ÷ ٧٠ × نهاية المادة — مفيش درجة امتحان ترم */
 function pRecWeeks(c,k){ let n=0; for(let w=1;w<=WEEKS;w++){ const m=psub(c,k).marks[w]||{}; for(const sid in m){ if(Object.keys(m[sid]||{}).length){ n++; break; } } } return n; }
 function pAttAbs(c,k,w,sid){ const r=patt(c,k,w)[sid]||[]; let n=0; for(let d=0;d<6;d++) if(r[d]===1||r[d]===2) n++; return n; }
 function pAttTot(c,k,sid){ let n=0; for(let w=1;w<=WEEKS;w++) n+=pAttAbs(c,k,w,sid); return n; }
@@ -3479,7 +3479,7 @@ function scrPrepClass(){
     <h2 class="sec">المواد</h2>
     ${cards}
     <div class="card tight" style="margin-top:12px">
-      <div class="tiny" style="color:var(--ink2);line-height:1.9">كل مادة ليها شيت مستقل. الدرجات الأسبوعية: تقييم ${ar(PMAX[0])} + واجب ${ar(PMAX[1])} + مواظبة ${ar(PMAX[2])} = ${ar(PMAX_SUM)}. أعمال السنة ${ar(P_GATHER)} + امتحان آخر الترم ${ar(P_LAST)} = ${ar(P_FULL)}، وبعدها الدرجة النهائية من نهاية المادة العظمى.</div>
+      <div class="tiny" style="color:var(--ink2);line-height:1.9">كل مادة ليها شيت مستقل. الدرجات الأسبوعية: تقييم ${ar(PMAX[0])} + واجب ${ar(PMAX[1])} + مواظبة ${ar(PMAX[2])} = ${ar(PMAX_SUM)}. أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}، والدرجة النهائية = التجميع ÷ ${ar(P_GATHER)} × نهاية المادة (مفيش درجة امتحان ترم).</div>
     </div>
   </div>`;
 }
@@ -3561,12 +3561,11 @@ function scrPrepAvgs(){
       <td><input class="ppx" inputmode="decimal" data-s="${s.k}" data-sid="${esc(x.id)}" data-key="e1" value="${esc(pExamRaw(c,s.k,x.id,'e1'))}"></td>
       <td><input class="ppx" inputmode="decimal" data-s="${s.k}" data-sid="${esc(x.id)}" data-key="e2" value="${esc(pExamRaw(c,s.k,x.id,'e2'))}"></td>
       <td class="tot">${pGather(c,s.k,x.id)===null?'':ar(pf(pGather(c,s.k,x.id)))}</td>
-      <td><input class="ppx" inputmode="decimal" data-s="${s.k}" data-sid="${esc(x.id)}" data-key="fin" value="${esc(pExamRaw(c,s.k,x.id,'fin'))}"></td>
       <td class="tot">${pFinal(c,s.k,x.id,s.max)===null?'':ar(pf(pFinal(c,s.k,x.id,s.max)))}</td></tr>`;
   }).join('');
   return topBar('متوسطات '+s.n,'من '+ar(s.max)+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
-    <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>أعمال السنة<i>${ar(PMAX_SUM)}</i></th><th>اختبار ١<i>${ar(P_EX1)}</i></th><th>اختبار ٢<i>${ar(P_EX2)}</i></th><th>تجميع<i>${ar(P_GATHER)}</i></th><th>آخر الترم<i>${ar(P_LAST)}</i></th><th>النهائية<i>${ar(s.max)}</i></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">أعمال السنة = متوسط التقييم + متوسط الواجب + متوسط المواظبة على الأسابيع المرصودة. التجميع = أعمال السنة ${ar(P_GATHER)} + الاختبارين. النهائية = (تجميع + آخر الترم) ÷ ${ar(P_FULL)} × ${ar(s.max)}.</div>
+    <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>أعمال السنة<i>${ar(PMAX_SUM)}</i></th><th>اختبار ١<i>${ar(P_EX1)}</i></th><th>اختبار ٢<i>${ar(P_EX2)}</i></th><th>تجميع<i>${ar(P_GATHER)}</i></th><th>النهائية<i>${ar(s.max)}</i></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">أعمال السنة = متوسط التقييم + متوسط الواجب + متوسط المواظبة على الأسابيع المرصودة (${ar(PMAX_SUM)}). التجميع = أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}. النهائية = التجميع ÷ ${ar(P_GATHER)} × ${ar(s.max)} — مفيش درجة امتحان ترم.</div>
     <button class="btn c-blue wide" data-a="ppsheet" data-s="${s.k}" style="margin-top:10px">معاينة وطباعة السجل</button>
   </div>`;
 }
@@ -3748,7 +3747,7 @@ function prepGatherPage(c,s,from,to,pgNo){
   const r1=`<th class="rgm" rowspan="2">م</th><th class="rgn" rowspan="2">الأسماء</th>
     <th class="rgwk rgsum" colspan="4">متوسطات أعمال السنة</th>
     <th class="rgwk rgsum" colspan="2">الاختبارات الشهرية</th>
-    <th class="rgwk rgsum" colspan="2">المجموع</th>
+    <th class="rgwk rgsum">المجموع</th>
     <th class="rgwk rgsum rg3" rowspan="2">الدرجة<br>النهائية</th>`;
   const r2=`<th class="rgmk">تقييم أسبوعى<span class="rgmx2">${ar(PMAX[0])}</span></th>
     <th class="rgmk">كراس الواجب<span class="rgmx2">${ar(PMAX[1])}</span></th>
@@ -3757,7 +3756,6 @@ function prepGatherPage(c,s,from,to,pgNo){
     <th class="rgmk">الأول<span class="rgmx2">${ar(P_EX1)}</span></th>
     <th class="rgmk">الثاني<span class="rgmx2">${ar(P_EX2)}</span></th>
     <th class="rgmk">التجميع<span class="rgmx2">${ar(P_GATHER)}</span></th>
-    <th class="rgmk">آخر الترم<span class="rgmx2">${ar(P_LAST)}</span></th>
     <th class="rgmk">من ${ar(s.max)}</th>`;
   const r3='';
   let body='';
@@ -3773,15 +3771,13 @@ function prepGatherPage(c,s,from,to,pgNo){
       cells+=`<td>${e1===null?'':ar(pf(e1))}</td><td>${e2===null?'':ar(pf(e2))}</td>`;
       const g=pGather(c,s.k,x.id);
       cells+=`<td class="rgtot">${g===null?'':ar(pf(g))}</td>`;
-      const l=pExamN(c,s.k,x.id,'fin');
-      cells+=`<td>${l===null?'':ar(pf(l))}</td>`;
       const f=pFinal(c,s.k,x.id,s.max);
       cells+=`<td class="rgtot">${f===null?'':ar(pf(f))}</td>`;
-    }else{ cells+='<td></td>'.repeat(9); }
+    }else{ cells+='<td></td>'.repeat(8); }
     body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${x?esc(x.name):''}</td>${cells}</tr>`;
   }
-  const inner=prepHead(c,s,'سجل التجميع','مادة: '+esc(s.n)+' — أعمال السنة '+ar(P_GATHER)+' — '+esc(db.year||''))+
-    `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:9},function(){return '<col>';}).join('')}</colgroup>
+  const inner=prepHead(c,s,'سجل التجميع','مادة: '+esc(s.n)+' — أعمال السنة '+ar(P_GATHER)+' ومنها الدرجة النهائية — '+esc(db.year||''))+
+    `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:8},function(){return '<col>';}).join('')}</colgroup>
       <thead><tr>${r1}</tr><tr>${r2}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+`<div class="rg-pg">صفحة ${ar(pgNo||1)} من ${ar(PREP_TOT||1)}</div>`;
   return prepPage(inner,'gr',i1-i0);
@@ -3855,11 +3851,11 @@ function prepXlsx(c,k){
     const rows3=[];
     rows3.push([{v:'سجل التجميع — '+s.n+' — '+(c.name||''),s:4}]);
     rows3.push([]);
-    rows3.push(['م','الأسماء','تقييم أسبوعى','كراس الواجب','المواظبة والسلوك','أعمال السنة','اختبار أول','اختبار ثاني','التجميع','آخر الترم','الدرجة النهائية من '+s.max].map(function(x){ return {v:x,s:1}; }));
+    rows3.push(['م','الأسماء','تقييم أسبوعى','كراس الواجب','المواظبة والسلوك','أعمال السنة','اختبار أول','اختبار ثاني','التجميع','الدرجة النهائية من '+s.max].map(function(x){ return {v:x,s:1}; }));
     st.forEach(function(x,i){
-      const yc=pYearCols(c,k,x.id), y=pYearWork(c,k,x.id), e1=pExamN(c,k,x.id,'e1'), e2=pExamN(c,k,x.id,'e2'), g=pGather(c,k,x.id), l=pExamN(c,k,x.id,'fin'), f=pFinal(c,k,x.id,s.max);
+      const yc=pYearCols(c,k,x.id), y=pYearWork(c,k,x.id), e1=pExamN(c,k,x.id,'e1'), e2=pExamN(c,k,x.id,'e2'), g=pGather(c,k,x.id), f=pFinal(c,k,x.id,s.max);
       const n=function(v){ return {v:(v===null||v===undefined)?'':Math.round(v/100),s:2}; };
-      rows3.push([{v:i+1,s:2},{v:x.name,s:3},n(yc[0]),n(yc[1]),n(yc[2]),n(y),n(e1),n(e2),n(g),n(l),n(f)]);
+      rows3.push([{v:i+1,s:2},{v:x.name,s:3},n(yc[0]),n(yc[1]),n(yc[2]),n(y),n(e1),n(e2),n(g),n(f)]);
     });
     const bytes=xlsxBook([
       {name:'رصد الدرجات',xml:rgSheetXml(rows1,{freeze:[2,4],cols:'<col min="1" max="1" width="5"/><col min="2" max="2" width="24"/>'})},
