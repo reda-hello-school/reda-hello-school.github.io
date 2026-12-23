@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v380';
+const BUILD='v381';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4544,7 +4544,19 @@ const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
 const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:''};
-function admDevOn(){ try{ return localStorage.getItem('rased.admDev')==='1'; }catch(e){ return false; } }
+let ADMDEVS=[];
+function admDevsLoad(){
+  try{
+    fetch(FB_DB+'/config/admins.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      ADMDEVS=(j&&typeof j==='object')?Object.keys(j):[];
+      try{ if(view.v==='adm') render(); }catch(e){}
+    }).catch(function(){});
+  }catch(e){}
+}
+function admDevOn(){
+  try{ if(localStorage.getItem('rased.admDev')==='1') return true; }catch(e){}
+  try{ const d=(typeof liveDev==='function')?liveDev():(localStorage.getItem('rcDev')||''); return !!(d && ADMDEVS.indexOf(d)>=0); }catch(e){ return false; }
+}
 function admDevSet(on){
   try{ if(on){ localStorage.setItem('rased.admDev','1'); } else { localStorage.removeItem('rased.admDev'); localStorage.removeItem('rased.admtokP'); localStorage.removeItem('rased.admTokAt'); } }catch(e){}
 }
@@ -4745,7 +4757,10 @@ function scrAdm(){
     <div class="card tight" style="background:#fff8ec;border-color:#f0dcb8">
       <b style="font-size:14px">جهاز الإدارة</b>
       <div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">${admDevOn()?'الجهاز ده متسجل كجهاز إدارة — بيدخل قسم الإدارة من غير ما تكتب الباسورد كل مرة.':'لو عايز الجهاز ده يفضل داخل بوضع الإدارة من غير باسورد كل مرة، فعّله.'}</div>
-      <button class="btn ${admDevOn()?'danger':'c-teal'} wide" data-a="admdevtoggle" style="margin-top:8px">${admDevOn()?'شيل جهاز الإدارة من الجهاز ده':'خلي الجهاز ده جهاز إدارة'}</button>
+      <button class="btn ${(function(){ try{ return localStorage.getItem('rased.admDev')==='1'; }catch(e){ return false; } })()?'danger':'c-teal'} wide" data-a="admdevtoggle" style="margin-top:8px">${(function(){ try{ return localStorage.getItem('rased.admDev')==='1'; }catch(e){ return false; } })()?'شيل جهاز الإدارة من الجهاز ده':'خلي الجهاز ده جهاز إدارة'}</button>
+      ${ADMDEVS.length?('<div class="tiny" style="margin-top:8px;color:var(--ink2)">أجهزة الإدارة المسجّلة عند الإدارة ('+admCount(ADMDEVS.length)+'):</div>'+ADMDEVS.map(function(d){
+        return '<div class="tiny" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><span dir="ltr" style="unicode-bidi:isolate">'+esc(String(d).slice(0,6))+'…</span><b style="color:var(--teal)">مسجّل</b></div>';
+      }).join('')):''}
     </div>
     <div class="card tight" style="background:#f4f1fb;border-color:#ddd3f0">
       <b style="font-size:15px">الإدارة — كل الصلاحيات في مكان واحد</b>
@@ -7473,6 +7488,7 @@ try{ paySigCheck(); }catch(e){}
 render();
 try{ openPing(); }catch(e){}
 try{ msgUnreadLoad(); }catch(e){}
+try{ admDevsLoad(); }catch(e){}
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
 let _chkBusy=false,_chkAt=0;
