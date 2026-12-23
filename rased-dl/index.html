@@ -67,8 +67,9 @@ ul.list.paid li:before{background:var(--gold)}
 .tog:after{content:"";position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .tog.on{background:#1f7a4d}
 .tog.on:after{right:auto;left:2px}
-.fileline{display:flex;align-items:center;gap:8px;font-size:11px;background:#eef6f8;border:1px solid #d7e6ea;border-radius:9px;padding:8px}
-.fileline .icf{width:22px;height:22px;border-radius:6px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:800}
+.fileline{display:flex;align-items:center;gap:8px;font-size:11px;background:#eef6f8;border:1px solid #d7e6ea;border-radius:9px;padding:8px;overflow:hidden}
+.fileline span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fileline .icf{flex:0 0 22px;width:22px;height:22px;border-radius:6px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:800}
 /* perms */
 .perm{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed #e6edf0}
 .perm:last-child{border-bottom:0}
