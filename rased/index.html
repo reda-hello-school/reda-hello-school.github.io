@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v405';
+const BUILD='v406';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -933,11 +933,51 @@ try{
   const raw=localStorage.getItem(KEY);
   if(raw){ const d=JSON.parse(raw); db=Object.assign(DEF(),d); }
 }catch(e){ canStore=false; }
+try{ snapGuard(); }catch(e){}
 let saveT=null;
+const SNAP_KEY='rased.snap';
+function dataScore(d){
+  if(!d||typeof d!=='object') return 0;
+  let n=0;
+  (d.classes||[]).forEach(function(c){
+    let s=(c&&c.students?c.students.length:0);
+    const m=(c&&c.marks)||{};
+    Object.keys(m).forEach(function(w){ s+=Object.keys(m[w]||{}).length*2; });
+    n+=1000+s;
+  });
+  const pc=(d.prep&&d.prep.classes)||[];
+  pc.forEach(function(c){
+    let s=(c.students||[]).length;
+    const subs=(c.subs||{});
+    Object.keys(subs).forEach(function(k){
+      const m=(subs[k]&&subs[k].marks)||{};
+      Object.keys(m).forEach(function(w){ s+=Object.keys(m[w]||{}).length*2; });
+    });
+    n+=1000+s;
+  });
+  return n;
+}
+function snapWrite(){
+  try{ if(!canStore) return; const b=(typeof BUILD==='string'?BUILD:'?'); localStorage.setItem(SNAP_KEY,JSON.stringify({b:b,t:Date.now(),d:db})); }catch(e){}
+}
+function snapGuard(){
+  try{
+    const raw=localStorage.getItem(SNAP_KEY);
+    if(!raw){ snapWrite(); return; }
+    const s=JSON.parse(raw);
+    if(!s||!s.d){ snapWrite(); return; }
+    if(dataScore(db)<dataScore(s.d)){                 /* البيانات قلت بعد تحديث → نرجّع نسخة الأمان */
+      db=Object.assign(DEF(),s.d);
+      try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){}
+      window.__restored=true;
+    }
+    snapWrite();
+  }catch(e){}
+}
 function save(){
   if(!canStore) return;
   clearTimeout(saveT);
-  saveT=setTimeout(()=>{ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ canStore=false; } },150);
+  saveT=setTimeout(()=>{ try{ localStorage.setItem(KEY,JSON.stringify(db)); snapWrite(); }catch(e){ canStore=false; } },150);
 }
 
 /* ============ التفعيل: ٥ مزايا بكود (٥٠ جنيه مرة واحدة) ============ */
@@ -4200,11 +4240,11 @@ function prepXlsx(c,k){
 }
 function prepBackup(c){
   try{
-    const data={app:'rased-prep',v:1,at:new Date().toISOString(),school:db.school||'',teacher:db.teacher||'',year:db.year||'',class:c};
+    const data={app:'rased-full',v:1,at:new Date().toISOString(),school:db.school||'',teacher:db.teacher||'',year:db.year||'',db:db};
     const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
-    a.href=url; a.download='نسخة-إعدادي-'+String(c.name||'').replace(/[\\/:*?"<>|]/g,'-')+'.json';
+    a.href=url; a.download='نسخة-رصد-كاملة-'+new Date().toISOString().slice(0,10)+'.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); },4000);
     toast('النسخة الاحتياطية اتنزّلت');
@@ -7591,6 +7631,20 @@ appEl.addEventListener('change',e=>{
       let d=null;
       try{ d=JSON.parse(rd.result); }catch(err){ d=null; }
       e.target.value='';
+      if(d&&d.app==='rased-full'&&d.db&&typeof d.db==='object'){
+        const nc=((d.db.classes||[]).length)+(((d.db.prep&&d.db.prep.classes)||[]).length);
+        if(!confirm('ترجيع النسخة الكاملة؟ هيتمسح اللي على الجهاز ويتحط اللي في الملف ('+nc+' فصل من المرحلتين).')) return;
+        db=Object.assign(DEF(),d.db); save();
+        try{ snapWrite(); }catch(e){}
+        go({v:'stage'}); toast('اترجعت النسخة الكاملة'); return;
+      }
+      if(d&&d.app==='rased-prep'&&d.class&&typeof d.class==='object'){
+        if(!confirm('ترجيع فصل إعدادي من النسخة؟ هيتضاف جنب الفصول اللي عندك.')) return;
+        const arr=pclasses(); const i=arr.findIndex(function(x){ return x.id===d.class.id; });
+        if(i>=0) arr[i]=d.class; else arr.push(d.class);
+        save(); try{ snapWrite(); }catch(e){}
+        go({v:'prep'}); toast('فصل الإعدادي اترجع'); return;
+      }
       if(!d||typeof d!=='object'||!Array.isArray(d.classes)||!d.classes.length){ toast('الملف ده مش نسخة من التطبيق — اختر الملف اللي اسمه بيبدأ بـ«Rased-backup»'); return; }
       bkAsk(d);
     };
@@ -8676,6 +8730,7 @@ view=db.seenAbout?{v:'home'}:{v:'about'};   /* الشاشة الافتتاحية
 saveView(); history.replaceState({view},'');
 try{ paySigCheck(); }catch(e){}
 render();
+if(window.__restored){ window.__restored=false; setTimeout(function(){ try{ toast('رجّعت بياناتك تلقائيًا بعد التحديث — كل حاجة زي ما هي'); }catch(e){} },600); }
 try{ openPing(); }catch(e){}
 try{ msgUnreadLoad(); }catch(e){}
 try{ admDevsLoad(); }catch(e){}
