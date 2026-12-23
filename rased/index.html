@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v400';
+const BUILD='v401';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2256,11 +2256,36 @@ function scrChat(){
     '<button class="btn c-teal wide" data-a="msgopen" style="margin-top:8px">افتح رسائل الإدارة</button></div>';
   return topBar('للتحدث معنا','',{})+'<div class="chatwrap">'+closedCard+admBar+admCards+admHint+notifBar()+nameCard+searchBox+'<div id="chatList"></div>'+quick+bar+'</div>';
 }
+function notifState(){
+  try{
+    if(!('Notification' in window)) return 'unsupported';
+    return Notification.permission||'default';
+  }catch(e){ return 'unsupported'; }
+}
+function notifCard(){
+  const st=notifState();
+  if(st==='granted') return '';
+  try{ if(st==='default'&&sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
+  if(st==='unsupported'){
+    return `<div class="card tight" style="margin-bottom:10px;background:#f6f8f9;border-color:#dfe7ea">
+      <div class="tiny" style="color:var(--ink2);line-height:1.9">المتصفح ده مش بيدعم الإشعارات — نزّل التطبيق من صفحة التحميل عشان يوصلك إشعار لما الإدارة ترد عليك.</div></div>`;
+  }
+  if(st==='denied'){
+    return `<div class="card tight" style="margin-bottom:10px;background:#fff8ec;border-color:#f0dcb8">
+      <div style="font-size:13.5px;font-weight:800;color:#8a5a12">الإشعارات مقفولة على الجهاز ده</div>
+      <div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:4px">المتصفح رافض الإشعارات. افتح إعدادات الموقع من علامة 🔒 جنب العنوان ← «الإشعارات» ← «السماح»، وبعدها ارجع افتح التطبيق.</div></div>`;
+  }
+  return `<div class="card tight" style="margin-bottom:10px">
+    <div style="font-size:13.5px;font-weight:800">فعّل الإشعارات على الجهاز ده</div>
+    <div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:4px">لما الإدارة ترد عليك أو تيجي رسالة جديدة، يوصلك إشعار على الموبايل.</div>
+    <div class="row" style="margin-top:8px"><button class="btn c-teal sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div>
+  </div>`;
+}
 function notifBar(){
   try{
     if(!('Notification' in window)) return '';
     if(Notification.permission!=='default') return '';
-    if(localStorage.getItem('rased.notifNo')==='1') return '';
+    try{ if(sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
     return '<div class="card tight" style="margin-bottom:10px"><div class="tiny" style="color:var(--ink2);line-height:1.8">تحب يوصلك إشعار على الموبايل لما حد يبعت رسالة والتطبيق مش مفتوح قدامك؟</div>'+
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div></div>';
   }catch(e){ return ''; }
@@ -2541,7 +2566,7 @@ function scrHome(){
     body=cs.map(clsCard).join('');
   }
   return topBar('رصد درجات ابتدائي','سجل رصد درجات المرحلة الابتدائية · '+ar(db.year),{noback:true,act:liveChip()})+
-  `<div class="wrap" style="padding-bottom:108px">${body}
+  `<div class="wrap" style="padding-bottom:108px">${notifCard()}${body}
     <button class="btn c-teal wide" data-a="newclass" style="margin-top:4px">+ إضافة فصل</button>
     <div class="row" style="margin-top:10px">
       <button class="btn c-violet sm" data-a="globals" style="flex:1">بيانات المدرسة والمعلم</button>
@@ -3518,7 +3543,7 @@ function scrPrep(){
   }
   const admBtn=(typeof ADM!=='undefined'&&(ADM.ok||admDevOn()||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })()))?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':'';
   return topBar('رصد درجات إعدادي','المرحلة الإعدادية · '+ar(db.year),{noback:true,act:liveChip()})+
-  `<div class="wrap" style="padding-bottom:40px">${body}
+  `<div class="wrap" style="padding-bottom:40px">${notifCard()}${body}
     <button class="btn c-violet wide" data-a="ppnew" style="margin-top:4px">+ إضافة فصل إعدادي</button>
     <div class="row" style="margin-top:10px"><button class="btn c-violet sm" data-a="globals" style="flex:1">بيانات المدرسة والمعلم</button></div>
     <button class="btn c-blue wide" data-a="svcopen" style="margin-top:10px">خدمات إضافية</button>
@@ -5877,6 +5902,18 @@ let MSG_UNREAD=0;
 function msgSeenGet(){ try{ return Number(localStorage.getItem('rased.msgSeen')||0)||0; }catch(e){ return 0; } }
 function msgSeenSet(t){ try{ localStorage.setItem('rased.msgSeen',String(Number(t)||Date.now())); }catch(e){} }
 function msgAdminMax(ms){ let mx=0; (ms||[]).forEach(function(m){ const x=admNorm(m); if(x.from==='admin'&&x.at>mx) mx=x.at; }); return mx; }
+function notifyAdminReply(ms,seen){
+  try{
+    if(notifState()!=='granted') return;
+    const last=(ms||[]).filter(function(m){ const x=admNorm(m); return x.from==='admin'&&x.at>seen; }).pop();
+    if(!last) return;
+    const body=String(last.text||'').slice(0,140);
+    if(!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.ready.then(function(reg){
+      reg.showNotification('رد جديد من الإدارة',{body:body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'rased-msg',renotify:true});
+    }).catch(function(){});
+  }catch(e){}
+}
 function msgUnreadLoad(){
   if(!navigator.onLine) return;
   try{
@@ -5884,6 +5921,7 @@ function msgUnreadLoad(){
       const ms=(r&&r.data&&r.data.messages)||null; if(!ms) return;
       const seen=msgSeenGet();
       let n=0; ms.forEach(function(m){ const x=admNorm(m); if(x.from==='admin'&&x.at>seen) n++; });
+      if(n>MSG_UNREAD&&document.hidden) notifyAdminReply(ms,seen);
       if(n!==MSG_UNREAD){ MSG_UNREAD=n; try{ if(view.v==='home') render(); }catch(e){} }
     }).catch(function(){});
   }catch(e){}
@@ -7148,7 +7186,7 @@ appEl.addEventListener('click',e=>{
     try{ Notification.requestPermission().then(function(p){ toast(p==='granted'?'الإشعارات اتفعّلت':'الإشعارات مش مسموحة في المتصفح ده'); render(); }); }catch(e){}
     return;
   }
-  if(a==='notifyno'){ try{ localStorage.setItem('rased.notifNo','1'); }catch(e){} render(); return; }
+  if(a==='notifyno'){ try{ sessionStorage.setItem('rased.notifLater','1'); }catch(e){} render(); return; }
   if(a==='lockedvid'){ lockedVidShow(); return; }
   if(a==='shareapp'){ shareApp(); return; }
   if(a==='anndismiss'){ try{ localStorage.setItem('rased.ann.seen',String((annState&&annState.ts)||'')); }catch(e){} render(); return; }
