@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v412';
+const BUILD='v413';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3895,9 +3895,10 @@ function scrPrepCard(){
     const f=pFinal(c,sb.k,sid,sb.max);
     const at=pAttStat(c,sb.k,sid), ok=!at||at.ok;
     const core=P_CORE.indexOf(sb.k)>=0;
-    return `<tr${core?'':''}><td class="nm">${esc(sb.n)}${core?'':' <span class="shx">مش في ٢٨٠</span>'}</td><td>${ar(sb.max)}</td>
-      <td class="tot">${f===null?'—':ar(pf(f))}</td>
-      <td class="${ok?'':'warn'}">${at?ar(at.pct)+'٪':'—'}</td></tr>`;
+    return `<tr><td style="text-align:right;padding:8px 4px;border-bottom:1px solid #f0f4f6;font-weight:${core?'700':'500'}">${esc(sb.n)}${core?'':' <span class="shx">مش في ٢٨٠</span>'}</td>
+      <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;color:var(--ink2)">${ar(sb.max)}</td>
+      <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;font-weight:800">${f===null?'—':ar(pf(f))}</td>
+      <td style="text-align:center;padding:8px 2px;border-bottom:1px solid #f0f4f6;font-weight:700;color:${ok?'var(--ink)':'#a33'}">${at?ar(at.pct)+'٪':'—'}</td></tr>`;
   }).join('');
   let tot=0, any=false;
   P_CORE.forEach(function(k){
@@ -3919,7 +3920,14 @@ function scrPrepCard(){
       </div>
       <div class="tiny" style="margin-top:4px;color:var(--ink2);line-height:1.9">المجموع من المواد الأساسية (${P_CORE.map(function(k){ return PREP_SUBS.filter(function(x){return x.k===k;})[0].n; }).join(' · ')}). باقي المواد بتظهر في الكارت ومش داخلة في المجموع.</div>
     </div>
-    <div class="card tight" style="margin-top:12px;overflow:auto"><table class="pptab"><thead><tr><th>المادة</th><th>من</th><th>النهائية</th><th>الحضور</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card tight" style="margin-top:12px"><table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed">
+      <colgroup><col><col style="width:44px"><col style="width:64px"><col style="width:56px"></colgroup>
+      <thead><tr>
+        <th style="text-align:right;padding:8px 4px;color:var(--ink2);font-size:12px;border-bottom:1px solid #e7eef1">المادة</th>
+        <th style="padding:8px 2px;color:var(--ink2);font-size:12px;border-bottom:1px solid #e7eef1">من</th>
+        <th style="padding:8px 2px;color:var(--ink2);font-size:12px;border-bottom:1px solid #e7eef1">النهائية</th>
+        <th style="padding:8px 2px;color:var(--ink2);font-size:12px;border-bottom:1px solid #e7eef1">الحضور</th>
+      </tr></thead><tbody>${rows}</tbody></table></div>
     <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">النهائية بتظهر بعد تسجيل الاختبارين، وبتتوقف على شرط الحضور ${ar(P_ATT_MIN)}٪.</div>
   </div>`;
 }
