@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v413';
+const BUILD='v414';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -8170,6 +8170,20 @@ function mkBarShow(t){
       if(!t2||!document.body.contains(t2)) return;
       if(btn.dataset.mk==='mic'){ voiceStart(); return; }
       const v2=btn.dataset.mk==='gh'?GH:'';
+      if(btn.dataset.mk==='clr'){
+        const prev=String(t2.value||'');
+        if(!prev){ toast('الخانة فاضية أصلاً'); return; }
+        if(t2.dataset.x) setExamCell(t2,'');
+        else if(t2.dataset.pk!=null) setPrepCell(t2,'');
+        else setWeekCell(t2,'');
+        toast('اتمسحت الخانة',{label:'تراجع',run:function(){
+          if(t2.dataset.x) setExamCell(t2,prev);
+          else if(t2.dataset.pk!=null) setPrepCell(t2,prev);
+          else setWeekCell(t2,prev);
+          toast('رجع زي ما كان');
+        }});
+        return;
+      }
       if(t2.dataset.x) setExamCell(t2,v2);
       else if(t2.dataset.pk!=null) setPrepCell(t2,v2);
       else setWeekCell(t2,v2);
