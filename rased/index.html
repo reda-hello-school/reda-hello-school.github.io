@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v376';
+const BUILD='v377';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2456,7 +2456,7 @@ function scrHome(){
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
     <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
     <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
-    ${ADM.ok?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
+    ${(ADM.ok||(function(){ try{ return !!sessionStorage.getItem('rased.admtok'); }catch(e){ return false; } })())?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -4328,11 +4328,11 @@ function scrSettings(){
       <button class="btn c-teal wide" data-a="msgopen">كلّم الإدارة</button>
       <div class="hint" style="margin:8px 0 0;opacity:.8">ابعت رسالة للإدارة، والرد هيوصلك هنا.</div>
     </div>`:''}
-    ${ADM_SHOW&&ADM.ok?`<h2 class="sec">الإدارة</h2>
+    <h2 class="sec">الإدارة</h2>
     <div class="card tight">
-      <button class="btn c-violet wide" data-a="admopen">قسم الإدارة (الأكواد والمراسلات)</button>
-      <div class="hint" style="margin:8px 0 0;opacity:.8">ده الأساسي: توليد الأكواد، فك الأجهزة، المبيعات، ومراسلات المستخدمين. بيظهر على الجهاز ده بس.</div>
-    </div>`:''}
+      <button class="btn c-violet wide" data-a="admopen">${ADM.ok?'قسم الإدارة (الأكواد والمراسلات والتقارير)':'دخول الإدارة'}</button>
+      <div class="hint" style="margin:8px 0 0;opacity:.8">${ADM.ok?'توليد الأكواد، فك الأجهزة، المبيعات، التقارير، ومراسلات المستخدمين.':'بيتطلب باسورد الإدارة. من هنا تقدر تفتح قسم الإدارة على أي جهاز.'}</div>
+    </div>
     <h2 class="sec">عن التطبيق</h2>
     <div class="card tight">
       <button class="btn c-blue wide" data-a="about">مزايا التطبيق ومواصفاته</button>
