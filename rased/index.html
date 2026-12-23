@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v379';
+const BUILD='v380';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4543,7 +4543,7 @@ function scrLic(){
 const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
-const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:''};
+const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:''};
 function admDevOn(){ try{ return localStorage.getItem('rased.admDev')==='1'; }catch(e){ return false; } }
 function admDevSet(on){
   try{ if(on){ localStorage.setItem('rased.admDev','1'); } else { localStorage.removeItem('rased.admDev'); localStorage.removeItem('rased.admtokP'); localStorage.removeItem('rased.admTokAt'); } }catch(e){}
@@ -4624,7 +4624,11 @@ function admBubble(m,admin){
   const mine=admin?isAdm:!isAdm;
   return '<div style="margin:6px 0;text-align:'+(mine?'left':'right')+'">'+
     '<span style="display:inline-block;max-width:82%;padding:8px 11px;border-radius:12px;background:'+(mine?'#eef6f8':'#0f5c5f')+';color:'+(mine?'var(--ink)':'#fff')+';font-size:13.5px;line-height:1.85;white-space:pre-wrap;text-align:start">'+esc(m.text||'')+'</span>'+
-    '<div class="tiny" style="color:var(--ink2);margin-top:2px">'+esc(admWhen(m.at||m.ts))+'</div></div>';
+    '<div class="tiny" style="color:var(--ink2);margin-top:2px">'+esc(admWhen(m.at||m.ts))+'</div>'+
+    ((admin&&isAdm&&m.id)?('<div class="row" style="margin-top:4px;gap:6px">'+
+      '<button class="btn ghost sm" data-a="admmsgedit" data-id="'+esc(m.id)+'">تعديل</button>'+
+      '<button class="btn ghost sm" data-a="admmsgdel" data-id="'+esc(m.id)+'" style="color:#b5504a">'+(String(ADM.delId)===String(m.id)?'تأكيد المسح':'مسح')+'</button></div>'):'')+
+    '</div>';
 }
 function admLoginCard(){
   return `<div class="card tight">
@@ -5953,15 +5957,42 @@ appEl.addEventListener('click',e=>{
     });
     return;
   }
+  if(a==='admmsgedit'){
+    const id=String(el.dataset.id||''); const m=(ADM.msgs||[]).find(function(x){ return String(x.id)===id; });
+    if(!m) return;
+    ADM.editId=id; ADM.delId='';
+    const ta=document.getElementById('admIn');
+    if(ta){ ta.value=m.text||''; ta.focus(); }
+    const b=document.querySelector('[data-a="admreply"]'); if(b) b.textContent='حفظ التعديل';
+    toast('عدّل النص وبعدين «حفظ التعديل»');
+    return;
+  }
+  if(a==='admmsgdel'){
+    const id=String(el.dataset.id||'');
+    if(String(ADM.delId)!==id){ ADM.delId=id; render(); toast('اضغط «تأكيد المسح» عشان تمسح الرسالة'); return; }
+    ADM.busy=true;
+    admApi('/admin/msg/delete',{deviceId:ADM.dev,messageId:id}).then(function(r){
+      ADM.busy=false; ADM.delId='';
+      if(r.auth){ ADM.auth=true; render(); return; }
+      if(r.na||r.net||r.err){ toast(admErr(r)); return; }
+      toast('الرسالة اتمسحت'); admThreadLoad();
+    });
+    return;
+  }
   if(a==='admreply'){
     const ta=document.getElementById('admIn'); const txt=((ta&&ta.value)||'').trim().slice(0,500);
     if(!txt){ toast('اكتب الرد الأول'); return; }
     if(ADM.busy) return; ADM.busy=true;
-    admApi('/admin/reply',{deviceId:ADM.dev,text:txt}).then(function(r){
+    const editId=String(ADM.editId||'');
+    const call=editId?admApi('/admin/msg/edit',{deviceId:ADM.dev,messageId:editId,text:txt}):admApi('/admin/reply',{deviceId:ADM.dev,text:txt});
+    call.then(function(r){
       ADM.busy=false;
       if(r.auth){ ADM.auth=true; render(); return; }
       if(r.na||r.net||r.err){ toast(admErr(r)); return; }
-      if(ta) ta.value=''; admThreadLoad();
+      ADM.editId='';
+      if(ta) ta.value='';
+      toast(editId?'التعديل اتحفظ':'الرد اتبعت');
+      admThreadLoad();
     });
     return;
   }
