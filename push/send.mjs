@@ -6,10 +6,10 @@ import fs from 'node:fs';
 const BASE='https://rased-license.rased-app.workers.dev';
 const PW=process.env.ADMIN_PW||'';
 const VPUB=process.env.RASED_VAPID_PUBLIC||process.env.VAPID_PUBLIC||'';
-let VPRIV=process.env.VAPID_PRIVATE||'';
-if(VPRIV && VPRIV.indexOf('BEGIN')<0){            /* المفتاح متخزن base64 للـ DER → نرجّعه PEM */
+let VPRIV=(process.env.VAPID_PRIVATE||'').trim();
+if(VPRIV.length>100 && VPRIV.indexOf('BEGIN')<0){   /* DER بصيغة base64 → PEM */
   try{
-    const b64=Buffer.from(VPRIV.trim(),'base64').toString('base64').match(/.{1,64}/g).join('\n');
+    const b64=Buffer.from(VPRIV,'base64').toString('base64').match(/.{1,64}/g).join('\n');
     VPRIV='-----BEGIN EC PRIVATE KEY-----\n'+b64+'\n-----END EC PRIVATE KEY-----\n';
   }catch(e){}
 }
