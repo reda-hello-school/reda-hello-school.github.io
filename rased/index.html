@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v403';
+const BUILD='v404';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2655,10 +2655,13 @@ function dmPending(){
     .filter(function(m){ return m.t && !m.rep && !done[m.id]; })
     .sort(function(a,b){ return a.ts-b.ts; });
 }
+function dmLaterDone(id){
+  try{ const cur=JSON.parse(localStorage.getItem('rased.dmLater')||'{}'); return cur[String(id)]===fbDay(); }catch(e){ return false; }
+}
 function dmCheck(){
   if(chatAdm) return;
   if(document.getElementById('dmCard')) return;
-  const p=dmPending(); if(!p.length) return;
+  const p=dmPending().filter(function(m){ return !dmLaterDone(m.id); }); if(!p.length) return;
   dmForm(p[p.length-1]);
 }
 function dmForm(m){
@@ -2681,7 +2684,11 @@ function dmForm(m){
     const st=ev.target.closest?ev.target.closest('[data-r]'):null;
     if(st){ dmPick=+st.dataset.r||0; [].forEach.call(el.querySelectorAll('[data-r]'),function(b){ b.classList.toggle('btn',+b.dataset.r===dmPick); b.classList.toggle('ghost',+b.dataset.r!==dmPick); }); return; }
     const t=ev.target.closest?ev.target.closest('[data-a]'):null; if(!t) return;
-    if(t.dataset.a==='dmlater'){ el.remove(); return; }
+    if(t.dataset.a==='dmlater'){
+      try{ const k='rased.dmLater'; const cur=JSON.parse(localStorage.getItem(k)||'{}');
+        cur[String(m.id)]=fbDay(); localStorage.setItem(k,JSON.stringify(cur)); }catch(e){}
+      el.remove(); return;
+    }
     if(t.dataset.a==='dmsend'){
       if(!dmPick){ toast('اختار تقييم من 1 لـ 5 الأول'); return; }
       const note=((document.getElementById('dmNote')||{}).value||'').trim().slice(0,400);
@@ -3437,6 +3444,12 @@ function pstuds(c){ if(!Array.isArray(c.students)) c.students=[]; return c.stude
 function psubOf(k){ for(let i=0;i<PREP_SUBS.length;i++) if(PREP_SUBS[i].k===k) return PREP_SUBS[i]; return PREP_SUBS[0]; }
 function pgname(c){ return P_GRADES[c.grade]||'المرحلة الإعدادية'; }
 function pf(c){ if(c===null||c===undefined) return ''; const v=Math.round(c)/100; const r=Math.round(v); return (Math.abs(v-r)<1e-9)?String(r):v.toFixed(1); }
+function pf2(c){ if(c===null||c===undefined) return ''; const v=Math.round(c)/100; const r=Math.round(v); return (Math.abs(v-r)<1e-9)?String(r):v.toFixed(2); }
+function pfSum(list){                                  /* مجموع الخانات المطبوعة (بعد التقريب) */
+  let t=0, any=false;
+  list.forEach(function(c){ if(c===null||c===undefined) return; t+=Math.round(c)/100; any=true; });
+  return any?Math.round(t*100)/100:null;
+}
 
 /* خانة: رقم (سنتي) | GH | null */
 function pcell(v){ const s=String(v==null?'':v).trim(); if(!s) return null; if(isGhCell(s)) return GH; return toC(s); }
@@ -3490,9 +3503,11 @@ function pGather(c,k,sid){
 }
 function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null;
   if(pExamN(c,k,sid,'e1')===null||pExamN(c,k,sid,'e2')===null) return null;   /* النهائية مش بتتحسب غير بعد ما الاختبارين يتسجلوا */ return Math.round(divRound(g*max,70)/100)*100; }   /* النهائية برقم صحيح (نص لفوق) */   /* النهائية = التجميع (٧٠) ÷ ٧٠ × نهاية المادة — مفيش درجة امتحان ترم */
-function pWeekAny(c,k,w){                     /* فيه أي درجة متسجلة في الأسبوع */
+function pWeekAny(c,k,w){                     /* فيه أي درجة أو غياب متسجل في الأسبوع */
   const m=psub(c,k).marks[w]||{};
   for(const sid in m){ const a=m[sid]||[]; for(let i=0;i<3;i++){ if(pcell(a[i])!==null) return true; } }
+  const at=patt(c,k,w);
+  for(const sid in at){ const r=at[sid]||[]; for(let d=0;d<6;d++){ if(r[d]) return true; } }
   return false;
 }
 function pWeekMiss(c,k,w){                    /* خانات فاضية في الأسبوع (بعد استبعاد المظلل) */
@@ -3508,7 +3523,17 @@ function pWeekDone(c,k,w){ return !pShadeWeek(c,k,w)&&pWeekAny(c,k,w)&&pWeekMiss
 function pWeekStatus(c,k,w){ if(pShadeWeek(c,k,w)) return 'shade'; return pWeekAny(c,k,w)?'rec':'empty'; }
 function pRecWeeks(c,k){ let n=0; for(let w=1;w<=WEEKS;w++){ if(pShadeWeek(c,k,w)) continue; if(pWeekAny(c,k,w)) n++; } return n; }
 function pDoneWeeks(c,k){ let n=0; for(let w=1;w<=WEEKS;w++) if(pWeekDone(c,k,w)) n++; return n; }
-function pMissCells(c,k){ let n=0; for(let w=1;w<=WEEKS;w++){ if(pShadeWeek(c,k,w)) continue; n+=pWeekMiss(c,k,w); } return n; }
+function pLastWeek(c,k){                              /* آخر أسبوع مفتوح: النهاردة أو آخر أسبوع فيه رصد */
+  let last=0;
+  for(let w=1;w<=WEEKS;w++){ if(pWeekAny(c,k,w)) last=w; }
+  const cw=curWeek();
+  return Math.max(last, cw||0);
+}
+function pMissCells(c,k){
+  const upto=Math.min(pLastWeek(c,k),WEEKS); let n=0;
+  for(let w=1;w<=upto;w++){ if(pShadeWeek(c,k,w)) continue; n+=pWeekMiss(c,k,w); }
+  return n;
+}
 const P_ATT_MIN=70;                       /* شرط رصد أعمال السنة: حضور ٧٠٪ من أيام الدراسة الفعلية */
 const P_PASS_PCT=70;                      /* النجاح في المواد غير المجموعية: ٧٠٪ من نهاية المادة */
 function pAttStat(c,k,sid){
@@ -4008,9 +4033,9 @@ function prepAvgPage(c,s,from,to,pgNo){
     P_BLOCKS.forEach(function(b){
       if(!x){ cells+='<td></td><td></td><td></td><td></td>'; return; }
       const vals=[0,1,2].map(function(k){ return pBlockCol(c,s.k,x.id,k,b[0],b[1]); });
-      vals.forEach(function(v){ cells+=`<td>${v===null?'':ar(pf(v))}</td>`; });
-      const any=vals.some(function(v){ return v!==null; });
-      cells+=`<td class="rgtot">${any?ar(pf((vals[0]||0)+(vals[1]||0)+(vals[2]||0))):''}</td>`;
+      vals.forEach(function(v){ cells+=`<td>${v===null?'':ar(pf2(v))}</td>`; });
+      const tot=pfSum(vals);
+      cells+=`<td class="rgtot">${tot===null?'':ar(String(tot))}</td>`;
     });
     body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${x?esc(x.name):''}</td>${cells}</tr>`;
   }
@@ -4045,9 +4070,10 @@ function prepGatherPage(c,s,from,to,pgNo){
     let cells='';
     const at=x?pAttStat(c,s.k,x.id):null, ok=!at||at.ok, nonTotal=P_CORE.indexOf(s.k)<0;
     if(x){
-      pYearCols(c,s.k,x.id).forEach(function(v){ cells+=`<td>${(v===null||!ok)?'':ar(pf(v))}</td>`; });
-      const y=pYearWork(c,s.k,x.id);
-      cells+=`<td class="rgtot">${(y===null||!ok)?'':ar(pf(y))}</td>`;
+      const yc=pYearCols(c,s.k,x.id);
+      yc.forEach(function(v){ cells+=`<td>${(v===null||!ok)?'':ar(pf2(v))}</td>`; });
+      const yTot=pfSum(yc);
+      cells+=`<td class="rgtot">${(yTot===null||!ok)?'':ar(String(yTot))}</td>`;
       const e1=pExamN(c,s.k,x.id,'e1'), e2=pExamN(c,s.k,x.id,'e2');
       cells+=`<td>${(e1===null||!ok)?'':ar(pf(e1))}</td><td>${(e2===null||!ok)?'':ar(pf(e2))}</td>`;
       const g=pGather(c,s.k,x.id);
@@ -4069,11 +4095,8 @@ const PREP_PER=40;                       /* الإعدادي: ٤٠ طالب في
 function prepChunks(c){
   const n=((c&&c.students)||[]).length;
   if(!n) return [[0,0]];
-  if(n<=PREP_PER) return [[0,n]];
-  const pages=Math.ceil(n/PREP_PER);
-  const size=Math.ceil(n/pages);
   const out=[];
-  for(let i=0;i<n;i+=size) out.push([i,Math.min(n,i+size)]);
+  for(let i=0;i<n;i+=PREP_PER) out.push([i,Math.min(n,i+PREP_PER)]);   /* كل صفحة تتما وتالي الباقي */
   return out;
 }
 function prepSheets(c,k){
