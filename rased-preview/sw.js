@@ -1,0 +1,57 @@
+const C='rased-v423';
+/* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp'];
+self.addEventListener('install',e=>{
+  e.waitUntil(
+    caches.open(C).then(c=>Promise.all(ASSETS.map(u=>
+      fetch(u,{cache:'reload'}).then(r=>{ if(r&&(r.ok||r.type==='opaque')) return c.put(u,r); }).catch(()=>{})
+    ))).then(()=>self.skipWaiting())
+  );
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(
+    caches.keys()
+      .then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
+      .then(()=>self.clients.claim())
+      /* بلّغ أي صفحة مفتوحة إن في نسخة جديدة، عشان تعيد تحميل نفسها */
+      .then(()=>self.clients.matchAll({type:'window'}))
+      .then(cs=>cs.forEach(c=>{ try{ c.postMessage({type:'RELOAD'}); }catch(_){} }))
+  );
+});
+self.addEventListener('message',e=>{ if(e.data&&e.data.type==='SKIP_WAITING') self.skipWaiting(); });
+self.addEventListener('fetch',e=>{
+  const req=e.request;
+  if(req.method!=='GET') return;
+  /* طلبات السيرفرات التانية (عدّاد الأجهزة وغيره) بتعدّي من غير كاش — عشان الأرقام تبقى حديثة والعدّ ما يتلغي */
+  try{ if(new URL(req.url).origin!==self.location.origin) return; }catch(_){ return; }
+  const isDoc=req.mode==='navigate'||(req.headers.get('accept')||'').includes('text/html');
+  if(isDoc){
+    /* الشبكة الأول ومن غير كاش HTTP خالص — الصفحة بتيجي جديدة كل مرة */
+    e.respondWith(
+      fetch(req,{cache:'no-store'}).then(res=>{ const copy=res.clone(); caches.open(C).then(c=>c.put('./index.html',copy)).catch(()=>{}); return res; })
+        .catch(()=>caches.match('./index.html').then(r=>r||caches.match('./')).then(r=>r||caches.match(req)))
+    );
+    return;
+  }
+  e.respondWith(caches.match(req).then(r=>r||fetch(req).then(res=>{ const copy=res.clone(); caches.open(C).then(c=>c.put(req,copy)).catch(()=>{}); return res; })));
+});
+/* ===== Web Push: الإشعار بيوصل من غير ما التطبيق يكون مفتوح ===== */
+self.addEventListener('push',function(e){
+  let d={};
+  try{ d=e.data?e.data.json():{}; }catch(err){ try{ d={body:e.data?e.data.text():''}; }catch(e2){ d={}; } }
+  const title=d.title||'رصد الدرجات';
+  const body=d.body||'عندك رسالة جديدة';
+  const url=d.url||'./';
+  e.waitUntil(self.registration.showNotification(title,{
+    body:body, icon:'./icon-192.png', badge:'./icon-192.png', tag:d.tag||'rased-push', renotify:true, data:{url:url}
+  }));
+});
+/* ضغطة على الإشعار تفتح التطبيق على الشات */
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const want=(e.notification&&e.notification.data&&e.notification.data.url)||'./';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    for(const c of cs){ try{ c.focus(); c.postMessage({type:'OPEN_CHAT'}); return; }catch(_){} }
+    return self.clients.openWindow('./');
+  }));
+});

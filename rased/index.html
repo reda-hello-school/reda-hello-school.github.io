@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v421';
+const BUILD='v423';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2009,6 +2009,24 @@ function sessionStart(rdb,db){
 const FB_ADMIN='klSnkS6lHieMh8r3hGUO62onw6M2';
 const FB_ADMIN2='h69ayss6G7OjXImPMMP3R5JcSOD3';
 function fbIsAdm(u){ return !!(u&&(u.uid===FB_ADMIN||u.uid===FB_ADMIN2)); }
+const FB_ADM_EMAILS=['prettyrody23@gmail.com','rased-admin@rased-presence.firebaseapp.com','rased-admin2@rased-presence.firebaseapp.com'];
+function fbAdmUser(){
+  try{
+    const u=(fbKit&&fbKit.auth&&fbKit.auth.currentUser)||null;
+    if(!u) return null;
+    if(fbIsAdm(u)) return u;
+    const em=String(u.email||'').toLowerCase();
+    return (em&&FB_ADM_EMAILS.indexOf(em)>=0)?u:null;
+  }catch(e){ return null; }
+}
+function fbAdmSignIn(pw){
+  return fbKitGet().then(function(A){
+    const cur=fbAdmUser(); if(cur) return cur;
+    return A.au.signInWithEmailAndPassword(A.auth,FB_ADMIN_EMAIL,String(pw||''))
+      .catch(function(){ return A.au.signInWithEmailAndPassword(A.auth,FB_ADMIN_EMAIL_OLD,String(pw||'')); })
+      .then(function(c){ try{ chatUser=c.user; }catch(e){} return c.user; });
+  });
+}
 const CHAT_ROOT=(typeof location!=='undefined'&&/[?&]testchat=1/.test(location.search))?'chatTest':'chat';   /* غرفة تجريب منفصلة للاختبار */
 const FB_ADMIN_EMAIL='prettyrody23@gmail.com';
 const FB_ADMIN_EMAIL_OLD='rased-admin2@rased-presence.firebaseapp.com';
@@ -3156,28 +3174,38 @@ function admPanelShow(){
   if(document.getElementById('admPanel')) return;
   const a=annState||{};
   const el=document.createElement('div'); el.className='sheetmodal'; el.id='admPanel';
+  const BOX='background:#eef7f9;border:1px solid #d8e8ec;border-radius:12px;padding:10px 12px;color:var(--ink2);line-height:2';
+  const SECH='display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14.5px;font-weight:800';
+  const SEC='margin:0 0 16px';
   el.innerHTML='<div class="sm-card" style="width:100%;max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch">'+
-    '<b>لوحة الإدارة</b>'+
-    '<div id="admStatsBox" class="tiny" style="background:#eef7f9;border-radius:12px;padding:10px 12px;margin:6px 0 12px;color:var(--ink2);line-height:2">بيقرأ الأرقام…</div>'+
-    '<div style="margin:0 0 14px"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 6px"><b style="font-size:15px">التقارير</b><button class="btn ghost sm" data-a="reprefresh">تحديث</button></div>'+
-    '<div id="repBox" class="tiny" style="background:#eef7f9;border-radius:12px;padding:10px 12px;color:var(--ink2);line-height:2">بيقرأ الأرقام…</div></div>'+
-    '<p class="tiny" style="color:var(--ink2);line-height:1.8">الإعلان بيظهر لكل المعلمات في الصفحة الرئيسية لحد ما يدوسوا «تم».</p>'+
-    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">'+
-      ['امتحانات الترم تبدأ','تحديث جديد في التطبيق','شكرًا لمشاركتكم'].map(function(t,i){ return '<button class="btn ghost sm" data-a="anntpl" data-i="'+i+'">'+esc(t)+'</button>'; }).join('')+
-    '</div>'+
-    '<textarea id="annTxt" maxlength="300" style="width:100%;min-height:74px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">'+esc((a.text||''))+'</textarea>'+
-    '<div class="row" style="margin-top:8px"><button class="btn c-green sm" data-a="annpub">نشر الإعلان</button>'+
-    (a.on?'<button class="btn ghost sm" data-a="annoff">إيقاف الإعلان</button>':'')+'</div>'+
-    '<p class="tiny" style="color:var(--ink2);line-height:1.8;margin-top:14px">أقل إصدار مسموح — أي جهاز أقل من الرقم ده هيتقفل عليه التطبيق لحد ما يحدّث. (النسخة الحالية '+esc(ar(BUILD.replace('v','')))+')</p>'+
-    '<input id="minvIn" type="number" inputmode="numeric" value="'+esc(String(_updMin||0))+'" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px">'+
-    '<div class="row" style="margin-top:8px"><button class="btn c-blue sm" data-a="minvsave">حفظ أقل إصدار</button></div>'+
-    '<p class="tiny" style="color:var(--ink2);line-height:1.8;margin-top:14px">كلمات ممنوعة في الشات — كلمة في كل سطر. الرسالة اللي فيها أي كلمة منهم مش بتتبعت خالص.</p>'+
-    '<textarea id="wordsTxt" style="width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">'+esc((wordsList||[]).join('\n'))+'</textarea>'+
-    '<div class="row" style="margin-top:8px"><button class="btn c-violet sm" data-a="wordssave">حفظ الكلمات</button></div>'+
-    '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px"><b style="display:block;font-size:15px;margin-bottom:8px">اطلب الخدمة من الإدارة</b><div id="svcBox"></div></div>'+
-    '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px"><b style="display:block;font-size:15px;margin-bottom:8px">رسائل خاصة للتقييم</b><div id="dmBox"></div></div>'+
-    '<div class="row" style="margin-top:14px"><button class="btn c-teal sm" data-a="chatexport">تنزيل الشات CSV</button><button class="btn danger sm" data-a="chatclear">مسح الكل</button></div>'+
-    '<div class="row" style="margin-top:6px"><button class="btn ghost wide" data-a="admclose">إغلاق</button></div></div>';
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><b style="flex:1;font-size:16px">لوحة الإدارة</b><button class="btn ghost sm" data-a="admclose">إغلاق</button></div>'+
+    (!fbAdmUser()?'<div id="fbAdmGate" class="tiny" style="background:#fff8ec;border:1px solid #f0dcb8;border-radius:12px;padding:10px 12px;margin:0 0 16px;color:#8a5a12;line-height:1.9">التقارير وطلبات الخدمة ورسائل التقييم محتاجة دخول بحساب الإدارة (نفس باسورد اللوحة). اكتبها مرة واحدة:'+
+      '<input id="fbAdmPw" type="password" autocomplete="off" style="width:100%;margin-top:8px;border:1px solid #e6d3ae;border-radius:10px;padding:10px;font:inherit;font-size:14px">'+
+      '<button class="btn c-teal sm wide" data-a="fbadmlogin" style="margin-top:8px">دخول وعرض البيانات</button></div>':'')+
+    '<div style="'+SEC+'"><div style="'+SECH+'"><span style="flex:1">أرقام النهاردة</span><button class="btn ghost sm" data-a="reprefresh">تحديث</button></div>'+
+      '<div id="admStatsBox" class="tiny" style="'+BOX+'">بيقرأ الأرقام…</div>'+
+      '<div id="repBox" class="tiny" style="'+BOX+';margin-top:8px">بيقرأ الأرقام…</div></div>'+
+    '<div style="'+SEC+'"><div style="'+SECH+'">الإعلان للمعلمات</div>'+
+      '<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-bottom:8px">بيظهر لكل المعلمات في الصفحة الرئيسية لحد ما يدوسوا «تم».</div>'+
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">'+
+        ['امتحانات الترم تبدأ','تحديث جديد في التطبيق','شكرًا لمشاركتكم'].map(function(t,i){ return '<button class="btn ghost sm" data-a="anntpl" data-i="'+i+'">'+esc(t)+'</button>'; }).join('')+
+      '</div>'+
+      '<textarea id="annTxt" maxlength="300" style="width:100%;min-height:74px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">'+esc((a.text||''))+'</textarea>'+
+      '<div class="row" style="margin-top:8px;gap:8px"><button class="btn c-teal sm" data-a="annpub" style="flex:1">نشر الإعلان</button>'+
+      (a.on?'<button class="btn ghost sm" data-a="annoff" style="flex:1">إيقاف الإعلان</button>':'')+'</div></div>'+
+    '<div style="'+SEC+'"><div style="'+SECH+'">أقل إصدار مسموح</div>'+
+      '<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-bottom:8px">أي جهاز أقل من الرقم ده هيتقفل عليه التطبيق لحد ما يحدّث. (النسخة الحالية '+esc(ar(BUILD.replace('v','')))+')</div>'+
+      '<input id="minvIn" type="number" inputmode="numeric" value="'+esc(String(_updMin||0))+'" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px">'+
+      '<button class="btn c-teal sm wide" data-a="minvsave" style="margin-top:8px">حفظ أقل إصدار</button></div>'+
+    '<div style="'+SEC+'"><div style="'+SECH+'">كلمات ممنوعة في الشات</div>'+
+      '<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-bottom:8px">كلمة في كل سطر. الرسالة اللي فيها أي كلمة منهم مش بتتبعت خالص.</div>'+
+      '<textarea id="wordsTxt" style="width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">'+esc((wordsList||[]).join('\n'))+'</textarea>'+
+      '<button class="btn c-teal sm wide" data-a="wordssave" style="margin-top:8px">حفظ الكلمات</button></div>'+
+    '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">اطلب الخدمة من الإدارة</div><div id="svcBox"></div></div>'+
+    '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">رسائل خاصة للتقييم</div><div id="dmBox"></div></div>'+
+    '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">بيانات الشات</div>'+
+      '<div class="row" style="gap:8px"><button class="btn ghost sm" data-a="chatexport" style="flex:1">تنزيل الشات CSV</button><button class="btn ghost sm" data-a="chatclear" style="flex:1;color:#b5504a;border-color:#eccfcf">مسح الكل</button></div></div>'+
+    '</div>';
   el.addEventListener('click',function(ev){
     if(ev.target===el){ el.remove(); return; }
     const t=ev.target.closest?ev.target.closest('[data-a]'):null; if(!t) return;
@@ -7485,6 +7513,20 @@ appEl.addEventListener('click',e=>{
   if(a==='admopen'){ ADM.codes=null; ADM.sales=null; ADM.threads=null; ADM.opens=null; go({v:'adm'}); admLoad(); return; }
   if(a==='admgo'){ const id=el.dataset.t||''; const n=document.getElementById(id); if(n&&n.scrollIntoView) n.scrollIntoView({behavior:'smooth',block:'start'}); return; }
   if(a==='admpanelopen'){ try{ admPanelShow(); }catch(e){ toast('مش متاح دلوقتي'); } return; }
+  if(a==='fbadmlogin'){
+    const pw=((document.getElementById('fbAdmPw')||{}).value||'').trim();
+    if(!pw){ toast('اكتب باسورد الإدارة'); return; }
+    fbAdmSignIn(pw).then(function(u){
+      if(!fbAdmUser()){ toast('الحساب ده مش حساب الإدارة'); return; }
+      const g=document.getElementById('fbAdmGate'); if(g) g.remove();
+      toast('اتفتحت صلاحية التقارير');
+      try{ admStatsFill(); }catch(e){}
+      try{ rep2Fill(); }catch(e){}
+      try{ svcAdmFill(0); }catch(e){}
+      try{ dmAdmFill(); }catch(e){}
+    }).catch(function(){ toast('الباسورد غلط'); });
+    return;
+  }
   if(a==='admarchive'){ go({v:'chat'}); return; }
   if(a==='admrepbuild'){ admReportBuild(); return; }
   if(a==='admsentload'){ admSentLoad(); return; }
