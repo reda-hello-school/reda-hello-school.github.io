@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v362';
+const BUILD='v363';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2449,6 +2449,7 @@ function scrHome(){
     ${annCard()}
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
     <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
+    <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -4680,6 +4681,21 @@ function scrAdmMsg(){
     </div>
   </div>`;
 }
+let MSG_UNREAD=0;
+function msgSeenGet(){ try{ return Number(localStorage.getItem('rased.msgSeen')||0)||0; }catch(e){ return 0; } }
+function msgSeenSet(t){ try{ localStorage.setItem('rased.msgSeen',String(Number(t)||Date.now())); }catch(e){} }
+function msgAdminMax(ms){ let mx=0; (ms||[]).forEach(function(m){ const x=admNorm(m); if(x.from==='admin'&&x.at>mx) mx=x.at; }); return mx; }
+function msgUnreadLoad(){
+  if(!navigator.onLine) return;
+  try{
+    admApi('/msg').then(function(r){
+      const ms=(r&&r.data&&r.data.messages)||null; if(!ms) return;
+      const seen=msgSeenGet();
+      let n=0; ms.forEach(function(m){ const x=admNorm(m); if(x.from==='admin'&&x.at>seen) n++; });
+      if(n!==MSG_UNREAD){ MSG_UNREAD=n; try{ if(view.v==='home') render(); }catch(e){} }
+    }).catch(function(){});
+  }catch(e){}
+}
 function scrMsg(){
   const ms=ADM.msg;
   return topBar('كلّم الإدارة','',{})+`<div class="wrap">
@@ -4715,6 +4731,10 @@ async function admMsgLoad(){
   const r=await admApi('/msg');
   if(r.na){ ADM.msgNa=true; ADM.msg=[]; }
   else{ ADM.msgNa=false; ADM.msg=((r.data&&r.data.messages)||[]).map(admNorm); }
+  try{
+    const mx=msgAdminMax(ADM.msg||[]);
+    if(view.v==='msg'&&mx){ msgSeenSet(mx); MSG_UNREAD=0; }
+  }catch(e){}
   try{ if(view.v==='msg') render(); }catch(e){}
 }
 
@@ -7203,6 +7223,7 @@ saveView(); history.replaceState({view},'');
 try{ paySigCheck(); }catch(e){}
 render();
 try{ openPing(); }catch(e){}
+try{ msgUnreadLoad(); }catch(e){}
 syncDpad();
 /* ===== تحديث ذاتي: أي نسخة جديدة توصل لوحدها من غير ما تعمل حاجة ===== */
 let _chkBusy=false,_chkAt=0;
