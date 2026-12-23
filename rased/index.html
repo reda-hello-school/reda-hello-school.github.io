@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v401';
+const BUILD='v402';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1689,6 +1689,9 @@ function validView(v){
   if(v.v==='prepweek'){ const pc=pclass(v.c); if(!pc) return {v:'prep'};
     return {v:'prepweek',c:pc.id,s:v.s||'ar',w:Math.min(Math.max(1,parseInt(v.w,10)||1),WEEKS),tab:v.tab==='att'?'att':'mk'}; }
   if(v.v==='prepavgs') return pclass(v.c)?{v:'prepavgs',c:v.c,s:v.s||'ar'}:{v:'prep'};
+  if(v.v==='prepsum') return pclass(v.c)?{v:'prepsum',c:v.c}:{v:'prep'};
+  if(v.v==='preprules') return pclass(v.c)?{v:'preprules',c:v.c}:{v:'prep'};
+  if(v.v==='prepedit') return pclass(v.c)?{v:'prepedit',c:v.c}:{v:'prep'};
   if(v.v==='prepsheet') return pclass(v.c)?{v:'prepsheet',c:v.c,s:v.s||'ar'}:{v:'prep'};
   if(!c) return {v:'home'};
   if(v.v==='week'){
@@ -1726,6 +1729,7 @@ function parentOf(v){
   if(v.v==='prepnew') return {v:'prep'};
   if(v.v==='prepcls'||v.v==='prepstus') return {v:'prep'};
   if(v.v==='prepweek'||v.v==='prepavgs'||v.v==='prepsheet') return {v:'prepcls',c:v.c};
+  if(v.v==='prepsum'||v.v==='preprules'||v.v==='prepedit') return {v:'prepcls',c:v.c};
   if(v.v==='calc') return {v:'sheet',c:v.c};
   if(v.v==='week') return {v:'cls',c:v.c};
   if(v.v==='rules') return {v:'cls',c:v.c};
@@ -1797,6 +1801,7 @@ function viewHTML(){
     case 'prepnew': return scrPrepNew();
     case 'prepcls': return scrPrepClass();
     case 'prepsum': return scrPrepSum();
+    case 'prepedit': return scrPrepEdit();
     case 'preprules': return scrPrepRules();
     case 'prepstus': return scrPrepStus();
     case 'prepweek': return scrPrepWeek();
@@ -3591,7 +3596,7 @@ function scrPrepClass(){
       <button class="wksh${sh?' on':''}" data-a="ppwkshade" data-s="${s.k}" data-w="${w}" aria-label="${sh?'شيل تظليل الأسبوع':'تظليل الأسبوع'}">${sh?'مظلل — شيل':'ظلّل الأسبوع'}</button>
     </div>`);
   }
-  return topBar(c.name||'فصل إعدادي',pgname(c)+' · '+ar(n)+' طالب',{})+`<div class="wrap" style="padding-bottom:40px">
+  return topBar(c.name||'فصل إعدادي',pgname(c)+' · '+ar(n)+' طالب',{act:'<button class="act" data-a="ppedit" aria-label="إعدادات الفصل">⚙</button>'})+`<div class="wrap" style="padding-bottom:40px">
     <div class="card tight">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-size:13px;font-weight:700;color:var(--ink2)">تقدّم الرصد · ${esc(s.n)}</div>
@@ -3647,6 +3652,22 @@ function scrPrepClass(){
     </div>
   </div>`;
 }
+function scrPrepEdit(){
+  const c=pclass(view.c); if(!c) return scrPrep();
+  const gs=Object.keys(P_GRADES).map(function(g){ return `<option value="${g}" ${c.grade===g?'selected':''}>${P_GRADES[g]}</option>`; }).join('');
+  return topBar('إعدادات الفصل',esc(c.name||''),{})+`<div class="wrap" style="padding-bottom:40px">
+    <div class="card">
+      <div class="field"><label>اسم الفصل</label><input id="ppEName" value="${esc(c.name||'')}" autocomplete="off"></div>
+      <div class="field"><label>الصف</label><select id="ppEGrade">${gs}</select></div>
+      <button class="btn c-teal wide" data-a="ppsaveedit" style="margin-top:8px">حفظ التعديل</button>
+    </div>
+    <div class="card tight" style="margin-top:12px">
+      <div style="font-size:13.5px;font-weight:800;color:#a33">حذف الفصل</div>
+      <div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:4px">هيتشال الفصل وكل درجاته وغيابه من الجهاز. مفيش رجوع بعد التأكيد.</div>
+      <button class="btn danger wide" data-a="ppdel" style="margin-top:8px">حذف الفصل</button>
+    </div>
+  </div>`;
+}
 function scrPrepSum(){
   const c=pclass(view.c); if(!c) return scrPrep();
   const st=pstuds(c);
@@ -3662,10 +3683,11 @@ function scrPrepSum(){
       <td>${ar(pDoneWeeks(c,x.k))}</td><td>${pShadeCount(c,x.k)?ar(pShadeCount(c,x.k)):'—'}</td>
       <td class="tot">${avg===null?'':ar(pf(avg))}</td>
       <td>${cnt?ar(cnt):'—'}</td>
-      <td>${core?(cnt?ar(cnt):'—'):(cnt?ar(pass):'—')}</td></tr>`;
+      <td>${core?'—':(cnt?ar(pass):'—')}</td>
+      <td>${avg===null?'—':ar(Math.round(avg*100/x.max)/100)+'٪'}</td></tr>`;
   }).join('');
   return topBar('الملخص','كل المواد · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
-    <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>المادة</th><th>النهاية</th><th>أسابيع فيها بيانات</th><th>أسابيع كاملة</th><th>مظلل</th><th>متوسط النهائية</th><th>طلبة عندهم نهائية</th><th>${'ناجح'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>المادة</th><th>النهاية</th><th>أسابيع فيها بيانات</th><th>أسابيع كاملة</th><th>مظلل</th><th>متوسط النهائية</th><th>طلبة عندهم نهائية</th><th>ناجح (غير المجموعية)</th><th>النسبة من النهاية</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="tiny" style="margin:10px 4px;color:var(--ink2);line-height:1.9">«ناجح» بتتحسب للمواد غير المجموعية بس (نجاح ${ar(P_PASS_PCT)}٪ من نهاية المادة). المواد المجموعية درجتها النهائية هي اللي بتتحسب في المجموع العام.</div>
     <div class="row" style="margin-top:10px"><button class="btn c-orange wide sm" data-a="pprules">ظبط المتوسطات والحدود</button></div>
   </div>`;
@@ -3697,6 +3719,8 @@ function scrPrepStus(){
     return `<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #eef3f5">
       <span style="width:26px;color:var(--ink2);font-size:12px;font-weight:700;text-align:center">${ar(i+1)}</span>
       <span style="flex:1;font-size:14px">${esc(s.name)}</span>
+      <button class="btn ghost sm" data-a="ppup" data-i="${i}" ${i===0?'disabled':''} aria-label="فوق">▲</button>
+      <button class="btn ghost sm" data-a="ppdown" data-i="${i}" ${i===pstuds(c).length-1?'disabled':''} aria-label="تحت">▼</button>
       <button class="btn ghost sm" data-a="ppstdel" data-i="${i}">حذف</button></div>`;
   }).join('')||'<div class="muted" style="padding:10px 2px">مفيش طلاب بعد.</div>';
   return topBar('طلاب '+ (c.name||''),ar(pstuds(c).length)+' طالب',{})+`<div class="wrap" style="padding-bottom:40px">
@@ -3705,6 +3729,7 @@ function scrPrepStus(){
       <button class="btn c-teal wide" data-a="ppadd" style="margin-top:6px">إضافة</button>
       <div class="field" style="margin-top:12px"><label>أو الصق قايمة أسماء (كل اسم في سطر)</label><textarea id="ppMany" rows="4" style="width:100%;border-radius:10px;border:1px solid #dfe7ea;padding:8px;font:inherit"></textarea></div>
       <button class="btn c-blue wide" data-a="ppmany" style="margin-top:6px">إضافة القايمة</button>
+      <button class="btn ghost wide" data-a="ppsort" style="margin-top:8px">ترتيب أبجدي</button>
     </div>
     <div class="card tight" style="margin-top:12px">${rows}</div>
   </div>`;
@@ -4252,6 +4277,29 @@ function prepAction(a,el){
       save(); render(); toast('رجع زي ما كان');
     }});
     return true;
+  }
+  if(a==='ppedit'){ go({v:'prepedit',c:c.id}); return true; }
+  if(a==='ppsaveedit'){
+    const nm=((document.getElementById('ppEName')||{}).value||'').trim();
+    const gr=((document.getElementById('ppEGrade')||{}).value||c.grade||'1');
+    if(!nm){ toast('اكتب اسم الفصل'); return true; }
+    c.name=nm; c.grade=gr; save(); go({v:'prepcls',c:c.id}); toast('اتحفظ التعديل'); return true;
+  }
+  if(a==='ppdel'){
+    if(!confirm('حذف الفصل «'+(c.name||'')+'» وكل درجاته وغيابه؟ مفيش رجوع.')) return true;
+    const arr=pclasses(); const i=arr.findIndex(function(x){ return x.id===c.id; });
+    if(i>=0) arr.splice(i,1);
+    if(db.prepActive===c.id) db.prepActive=(arr[0]&&arr[0].id)||null;
+    save(); go({v:'prep'}); toast('الفصل اتحذف'); return true;
+  }
+  if(a==='ppup'||a==='ppdown'){
+    const i=+el.dataset.i, arr=pstuds(c), j=a==='ppup'?i-1:i+1;
+    if(i<0||j<0||j>=arr.length) return true;
+    const t=arr[i]; arr[i]=arr[j]; arr[j]=t; save(); render(); return true;
+  }
+  if(a==='ppsort'){
+    pstuds(c).sort(function(x,y){ return String(x.name||'').localeCompare(String(y.name||''),'ar'); });
+    save(); render(); toast('اترتبوا أبجديًا'); return true;
   }
   if(a==='ppsum'){ if(!payGate()) return true; go({v:'prepsum',c:c.id}); return true; }
   if(a==='pprules'){ go({v:'preprules',c:c.id}); return true; }
