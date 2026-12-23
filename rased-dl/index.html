@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d4a5c">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="رصد الدرجات — تطبيق رصد درجات وغياب المرحلة الابتدائية أسبوعًا بأسبوع، مع سجل رسمي جاهز للطباعة. تحميل مباشر للنسخة الأندرويد.">
+<title>تحميل رصد الدرجات</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --teal:#0d4a5c; --teal2:#14657c; --teal-soft:#e8f1f3;
+  --gold:#b8892b; --gold-soft:#fbf3e2;
+  --ink:#12232b; --ink2:#42555f; --line:#d9e2e6; --paper:#fffdf8; --bg:#eef2f4;
+  --ok:#1f7a4d; --ok-soft:#e7f4ec;
+  --r:18px; --shadow:0 1px 2px rgba(16,40,50,.06),0 8px 24px rgba(16,40,50,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Noto Kufi Arabic","Cairo","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65;-webkit-text-size-adjust:100%;
+}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 40px}
+/* hero */
+.hero{background:linear-gradient(180deg,#0d4a5c,#10566b);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 16px 30px;text-align:center}
+.hero .ic{width:96px;height:96px;border-radius:24px;background:#fff;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.22);margin:0 auto 14px;display:block}
+.hero h1{margin:0;font-size:26px;font-weight:800;letter-spacing:0}
+.hero .sub{margin:8px auto 0;max-width:520px;font-size:15px;line-height:1.8;color:#d6e6ea}
+.hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:14px 22px;font-weight:800;font-size:16px;text-decoration:none;border:0}
+.btn-main{background:#fff;color:var(--teal);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.btn-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.34)}
+.btn .sz{font-weight:600;font-size:12px;opacity:.75}
+.hero .meta{margin-top:12px;font-size:12.5px;color:#bcd6dd}
+/* cards */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-top:16px}
+h2.sec{font-size:19px;margin:30px 4px 2px;font-weight:800}
+h2.sec .hint{display:block;font-size:13px;font-weight:500;color:var(--ink2);margin-top:4px}
+/* split lists */
+.split{display:grid;grid-template-columns:1fr;gap:14px}
+.pill{display:inline-block;font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 12px;margin-bottom:10px}
+.pill.free{background:var(--ok-soft);color:var(--ok)}
+.pill.paid{background:var(--gold-soft);color:#8a5a12}
+ul.list{margin:0;padding:0;list-style:none}
+ul.list li{position:relative;padding:7px 26px 7px 0;font-size:15px;line-height:1.7;border-bottom:1px dashed #e6edf0}
+ul.list li:last-child{border-bottom:0}
+ul.list li:before{content:"";position:absolute;right:6px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--teal2)}
+ul.list.paid li:before{background:var(--gold)}
+/* steps */
+.steps{display:grid;grid-template-columns:1fr;gap:16px}
+.step{display:flex;gap:14px;align-items:flex-start}
+.step .n{flex:0 0 34px;height:34px;border-radius:11px;background:var(--teal);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+.step .tx b{display:block;font-size:16px;margin-bottom:2px}
+.step .tx span{font-size:14px;color:var(--ink2);line-height:1.75}
+.shot{margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#f6f9fa}
+.phone{padding:10px 10px 0}
+.phone .bar{height:26px;border-radius:8px 8px 0 0;background:var(--teal);display:flex;align-items:center;padding:0 10px;color:#fff;font-size:10px;font-weight:700}
+.phone .body{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:10px;min-height:104px}
+.mockbtn{background:var(--teal);color:#fff;border-radius:9px;text-align:center;font-size:11.5px;font-weight:800;padding:8px}
+.mockrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--ink);padding:7px 0;border-bottom:1px solid #eef2f4}
+.mockrow:last-child{border-bottom:0}
+.tog{width:34px;height:19px;border-radius:999px;background:#cfd8dc;position:relative;flex:0 0 auto}
+.tog:after{content:"";position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog.on{background:#1f7a4d}
+.tog.on:after{right:auto;left:2px}
+.fileline{display:flex;align-items:center;gap:8px;font-size:11px;background:#eef6f8;border:1px solid #d7e6ea;border-radius:9px;padding:8px}
+.fileline .icf{width:22px;height:22px;border-radius:6px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:800}
+/* perms */
+.perm{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed #e6edf0}
+.perm:last-child{border-bottom:0}
+.perm .pi{flex:0 0 38px;height:38px;border-radius:11px;background:var(--teal-soft);display:grid;place-items:center}
+.perm b{font-size:15px}
+.perm span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.7}
+/* hash */
+.hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:12.5px;background:#f2f6f7;border:1px solid var(--line);border-radius:12px;padding:12px;word-break:break-all;line-height:1.7;color:#1b3a45}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px dashed #e6edf0}
+.kv:last-child{border-bottom:0}
+.kv b{font-weight:800}
+.copybtn{margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:var(--teal);color:#fff;border:0;border-radius:11px;padding:9px 16px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+/* support */
+.sup{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sup .wa{background:#1f7a4d;color:#fff;text-decoration:none;border-radius:14px;padding:13px 20px;font-weight:800;font-size:15.5px;display:inline-flex;gap:8px;align-items:center}
+.sup .note{font-size:13.5px;color:var(--ink2);flex:1;min-width:180px}
+footer{margin-top:26px;text-align:center;font-size:13px;color:var(--ink2);line-height:2}
+footer a{color:var(--teal2);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(20,101,124,.3)}
+.tiny{font-size:12.5px;color:var(--ink2);line-height:1.8}
+@media (min-width:720px){
+  .hero{padding-top:52px;padding-bottom:48px;border-radius:0 0 28px 28px}
+  .hero h1{font-size:34px}
+  .hero .sub{font-size:16.5px}
+  .wrap{max-width:900px;padding:0 24px 60px}
+  .split{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .card{padding:22px}
+  h2.sec{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="ic" src="icon-192.png" alt="أيقونة تطبيق رصد الدرجات" width="96" height="96">
+  <h1>رصد الدرجات</h1>
+  <p class="sub">رصد درجات وغياب المرحلة الابتدائية أسبوعًا بأسبوع، مع سجل رسمي جاهز للطباعة — ويشتغل من غير إنترنت بعد أول فتحة.</p>
+  <div class="cta">
+    <a class="btn btn-main" href="https://github.com/reda-hello-school/rased-apk/releases/download/v1.2/Rased-1.2.apk" rel="noopener">
+      تحميل التطبيق للأندرويد <span class="sz">(2.8 ميجا)</span>
+    </a>
+    <a class="btn btn-ghost" href="https://reda-hello-school.github.io/rased/" rel="noopener">افتحه من المتصفح</a>
+  </div>
+  <div class="meta">الإصدار 1.2 · أندرويد 5 وأحدث · مجاني في الرصد والغياب</div>
+</header>
+
+<main class="wrap">
+
+  <h2 class="sec">إيه اللي في التطبيق؟
+    <span class="hint">التطبيق كله مجاني في الرصد والغياب والطلاب والفصول. اللي بيتفتح بكود هو الحاجات اللي بتوفّر وقت التجهيز والطباعة.</span>
+  </h2>
+  <div class="split">
+    <div class="card">
+      <span class="pill free">مفتوح للكل</span>
+      <ul class="list">
+        <li>رصد الدرجات والغياب أسبوعًا بأسبوع (الأسابيع من الأول للتامن)</li>
+        <li>فصول وطلاب بلا حد، وتعديل الأسماء في أي وقت</li>
+        <li>بيانات المدرسة والمعلم تظهر في السجل</li>
+        <li>أي أسبوع فيه بيانات مسجّلة بيفضل مفتوح لصاحبه</li>
+        <li>الرصد بالصوت لأرقام الدرجات وأسماء الطلاب</li>
+        <li>يفتح ويشتغل من غير إنترنت بعد أول فتحة</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill paid">بيتفتح بكود</span>
+      <ul class="list paid">
+        <li>تصدير إكسل بمعادلات</li>
+        <li>طباعة السجل الرسمي وكشف الوزارة (A4)</li>
+        <li>حساب المتوسطات تلقائيًا</li>
+        <li>الدرجة النهائية لكل الطلاب</li>
+        <li>النسخة الاحتياطية والاسترجاع</li>
+        <li>باقي الترم: الأسابيع من التاسع لآخر الترم</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec">خطوات التثبيت
+    <span class="hint">دقيقتين، ومن غير حساب ولا تسجيل.</span>
+  </h2>
+  <div class="card">
+    <div class="steps">
+
+      <div class="step">
+        <div class="n">1</div>
+        <div class="tx">
+          <b>نزّل ملف التطبيق</b>
+          <span>دوس على زرار «تحميل التطبيق للأندرويد» فوق. الملف اسمه Rased-1.2.apk وحجمه 2.8 ميجا تقريبًا.</span>
+          <div class="shot">
+            <div class="phone">
+              <div class="bar">رصد الدرجات</div>
+              <div class="body">
+                <div class="mockbtn">تحميل التطبيق للأندرويد</div>
+                <div style="height:8px"></div>
+                <div class="fileline"><span class="icf">APK</span><span>Rased-1.2.apk — جاري التحميل…</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="n">2</div>
+        <div class="tx">
+          <b>اسمح بالتثبيت من مصدر غير معروف</b>
+          <span>لما تفتح الملف، أندرويد هيقولك إن التثبيت مقفول. دوس «الإعدادات» واسمح للكروم أو مدير الملفات إنه يثبّت تطبيقات، وبعدها ارجع ودوس «تثبيت».</span>
+          <div class="shot">
+            <div class="phone">
+              <div class="bar">الإعدادات · الأمان</div>
+              <div class="body">
+                <div class="mockrow"><span>تثبيت تطبيقات غير معروفة</span><span class="tog on"></span></div>
+                <div class="mockrow"><span>الكروم</span><span class="tog on"></span></div>
+                <div class="mockrow"><span>مدير الملفات</span><span class="tog"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="n">3</div>
+        <div class="tx">
+          <b>دوس «تثبيت» واستنى ثانية</b>
+          <span>هيظهرلك تحذير إن التطبيق مش من المتجر — ده طبيعي لأي تطبيق بيتحمّل من موقعه. دوس «تثبيت» وبعدها «فتح».</span>
+          <div class="shot">
+            <div class="phone">
+              <div class="bar">تثبيت التطبيق؟</div>
+              <div class="body">
+                <div class="mockrow"><span>رصد الدرجات</span><span style="color:#8a5a12;font-weight:700">1.2</span></div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <div class="mockbtn" style="flex:1">إلغاء</div>
+                  <div class="mockbtn" style="flex:1;background:#1f7a4d">تثبيت</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="n">4</div>
+        <div class="tx">
+          <b>افتح التطبيق وابدأ بفصل</b>
+          <span>أول حاجة: «+ إضافة فصل»، وبعدها أسماء الطلاب. التحديثات بعد كده بتوصل لوحدها لما تفتح التطبيق بالنت.</span>
+          <div class="shot">
+            <div class="phone">
+              <div class="bar">رصد الدرجات</div>
+              <div class="body">
+                <div class="mockrow"><span>الصف الأول أ</span><span style="color:#42555f">12 طالب</span></div>
+                <div style="height:8px"></div>
+                <div class="mockbtn">+ إضافة فصل</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <h2 class="sec">الصلاحيات
+    <span class="hint">صلاحية واحدة بس.</span>
+  </h2>
+  <div class="card">
+    <div class="perm">
+      <div class="pi">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d4a5c" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5a14 14 0 0 1 16 0M7 12.3a10 10 0 0 1 10 0M10 16a5 5 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1.1" fill="#0d4a5c" stroke="none"/></svg>
+      </div>
+      <div>
+        <b>الإنترنت</b>
+        <span>عشان تحديثات التطبيق، وتأكيد كود التفعيل، ومراسلة الدعم. بيانات التلاميذ والدرجات محفوظة على الموبايل نفسه، ومفيش وصول للكاميرا ولا الملفات ولا جهات الاتصال ولا الموقع.</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec">بصمة الملف
+    <span class="hint">تأكد إن الملف اللي نزّلته هو نفسه اللي هنا.</span>
+  </h2>
+  <div class="card">
+    <div class="kv"><span>اسم الملف</span><b>Rased-1.2.apk</b></div>
+    <div class="kv"><span>الحجم</span><b>2,936,874 بايت (2.8 ميجا)</b></div>
+    <div class="kv"><span>الإصدار</span><b>1.2</b></div>
+    <div style="margin-top:10px" class="tiny">بصمة SHA-256:</div>
+    <div class="hash" id="hash">d1390332dba45ab22da653bd1e3d69b933a6f6659955af7b459eec98520ff2e0</div>
+    <button class="copybtn" id="copy">انسخ البصمة</button>
+    <div class="tiny" style="margin-top:10px">تقدر تراجع البصمة على الموبايل من أي تطبيق ملفات بيعرض SHA-256، أو من الكمبيوتر بأمر <span style="font-family:ui-monospace,monospace;direction:ltr;display:inline-block">sha256sum</span>.</div>
+  </div>
+
+  <h2 class="sec">لو حصلت مشكلة</h2>
+  <div class="card">
+    <div class="sup">
+      <a class="wa" href="https://wa.me/201031006464?text=%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%B1%D8%B5%D8%AF%20%D8%A7%D9%84%D8%AF%D8%B1%D8%AC%D8%A7%D8%AA" rel="noopener" target="_blank">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.5-5.8c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8 1-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.2-.4.2-.4.6-1.2.1-.2 0-.4 0-.5l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.7 3.1.6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3Z"/></svg>
+        كلّم الدعم على واتساب
+      </a>
+      <div class="note">قولنا إيه اللي حصل بالظبط، ولو تقدر ابعت صورة من الشاشة. بنرد على نفس الرقم.</div>
+    </div>
+  </div>
+
+  <footer>
+    <div><a href="https://rased-privacy.netlify.app/" rel="noopener" target="_blank">سياسة الخصوصية</a></div>
+    <div class="tiny" style="margin-top:8px">رصد الدرجات · تطبيق رصد درجات المرحلة الابتدائية</div>
+  </footer>
+
+</main>
+
+<script>
+document.getElementById('copy').addEventListener('click',function(){
+  var t=document.getElementById('hash').textContent.trim(), b=this;
+  function done(ok){ b.textContent=ok?'اتنسخت ✓':'مقدرتش أنسخ'; setTimeout(function(){ b.textContent='انسخ البصمة'; },1800); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){done(true);},function(){fallback();});
+  } else fallback();
+  function fallback(){
+    try{
+      var a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly','');
+      a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
+      var ok=document.execCommand('copy'); a.remove(); done(ok);
+    }catch(e){ done(false); }
+  }
+});
+</script>
+</body>
+</html>
