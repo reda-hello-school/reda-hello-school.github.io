@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v424';
+const BUILD='v425';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2310,8 +2310,10 @@ function scrChat(){
   if(needName) bar='';
   else if(locked) bar='<div class="chatbar" style="justify-content:center"><div class="tiny" style="color:var(--ink2);text-align:center;line-height:1.9">الشات مقفول مؤقتًا. نرجع ليكم قريب.</div></div>';
   else if(blocked) bar='<div class="chatbar" style="justify-content:center"><div class="tiny" style="color:#a33;text-align:center;line-height:1.9">مش مسموح لك تكتب في الشات.</div></div>';
-  else bar='<div class="card tight" style="background:#eef7f9;border-color:#cfe4ea"><div class="tiny" style="color:var(--ink2);line-height:1.9;text-align:center">الشات العام اتقفل — المراسلات بقت خاصة بينك وبين الإدارة، ومحدش تاني بيشوفها.</div>'+
+  else if(!chatOpen) bar='<div class="card tight" style="background:#eef7f9;border-color:#cfe4ea"><div class="tiny" style="color:var(--ink2);line-height:1.9;text-align:center">الشات العام مقفول دلوقتي — كلّم الإدارة في «رسائل الإدارة».</div>'+
     '<button class="btn c-teal wide" data-a="msgopen" style="margin-top:8px">افتح رسائل الإدارة</button></div>';
+  else bar='<div class="tiny" style="margin:0 2px 6px;background:#fff8ec;border:1px solid #f0dcb8;border-radius:10px;padding:7px 10px;color:#8a5a12;line-height:1.8">متكتبوش أسماء طلاب ولا درجات هنا — الأسماء والدرجات تتبعت في «رسائل الإدارة» لوحدها.</div>'+
+    '<div class="chatbar"><textarea id="chatIn" maxlength="500" placeholder="اكتب رسالتك"></textarea><button data-a="chatsend">إرسال</button></div>';
   let admCards='';
   if(chatAdm){
     const un=chatUnanswered();
@@ -2319,7 +2321,7 @@ function scrChat(){
     if(un.length) admCards+='<div class="tiny" style="background:#fdeaea;border:1px solid #f3d3d3;border-radius:12px;padding:8px 10px;margin-bottom:8px;color:#a33">فيه '+ar(un.length)+' رسالة مستنية رد من أكتر من نص ساعة</div>';
   }
   const searchBox=chatAdm?('<div style="margin:0 2px 8px"><input id="chatQ" placeholder="ابحث في الرسايل" value="'+esc(chatQ)+'" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;font-size:13.5px"></div>'):'';
-  const closedCard='<div class="card tight" style="margin-bottom:10px;background:#eef7f9;border-color:#cfe4ea"><div class="tiny" style="color:var(--ink2);line-height:1.9;text-align:center">الشات العام اتقفل — المراسلات بقت خاصة بينك وبين الإدارة، ومحدش تاني بيشوفها.</div>'+
+  const closedCard=chatOpen?'':'<div class="card tight" style="margin-bottom:10px;background:#eef7f9;border-color:#cfe4ea"><div class="tiny" style="color:var(--ink2);line-height:1.9;text-align:center">الشات العام مقفول دلوقتي — كلّم الإدارة في «رسائل الإدارة».</div>'+
     '<button class="btn c-teal wide" data-a="msgopen" style="margin-top:8px">افتح رسائل الإدارة</button></div>';
   return topBar('للتحدث معنا','',{})+'<div class="chatwrap">'+closedCard+admBar+admCards+admHint+notifBar()+nameCard+searchBox+'<div id="chatList"></div>'+quick+bar+'</div>';
 }
@@ -2622,6 +2624,7 @@ function scrStage(){
     </div>
     <button class="btn c-teal wide" data-a="stageprimary" style="margin-top:12px;padding:18px 12px;font-size:16px">رصد درجات ابتدائي</button>
     <button class="btn c-violet wide" data-a="stageprep" style="margin-top:10px;padding:18px 12px;font-size:16px">رصد درجات إعدادي</button>
+    ${notifCard()}
     <button class="btn ghost wide" data-a="globals" style="margin-top:14px">بيانات المدرسة والمعلم</button>
     <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
   </div>`;
@@ -3160,6 +3163,66 @@ function svcAdmReply(i){
   });
   document.body.appendChild(el);
 }
+let DMDEV=[], DMDEV_SEL={};
+function devTimeTxt(t){
+  try{ if(!t) return '—';
+    return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+  }catch(e){ return '—'; }
+}
+function renderDevList(){
+  const box=document.getElementById('devMsgBox'); if(!box) return;
+  if(!DMDEV.length){ box.innerHTML='<p class="tiny" style="color:var(--ink2)">مفيش أجهزة ظاهرة.</p>'; return; }
+  const allOn=DMDEV.every(function(x){ return DMDEV_SEL[x.dev]; });
+  const selN=Object.keys(DMDEV_SEL).filter(function(k){ return DMDEV_SEL[k]; }).length;
+  box.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">'+
+      '<span style="color:var(--ink2)">الأجهزة ('+ar(DMDEV.length)+') — محدد: '+ar(selN)+'</span>'+
+      '<button class="btn ghost sm" data-a="devmsgall">'+(allOn?'إلغاء الكل':'تحديد الكل')+'</button></div>'+
+    '<div style="max-height:230px;overflow:auto">'+
+    DMDEV.map(function(x){
+      return '<label style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef3f5">'+
+        '<input type="checkbox" data-devsel="1" data-dev="'+esc(x.dev)+'" '+(DMDEV_SEL[x.dev]?'checked':'')+' style="width:18px;height:18px">'+
+        '<span style="flex:1;font-family:monospace;font-size:11.5px;direction:ltr;text-align:left">'+esc(x.dev)+'</span>'+
+        '<span style="color:var(--ink2);white-space:nowrap">'+devTimeTxt(x.t)+' · '+ar(x.days)+' يوم</span></label>';
+    }).join('')+'</div>';
+}
+function devMsgFill(){
+  const box=document.getElementById('devMsgBox'); if(!box) return;
+  box.innerHTML='<p class="tiny">بيقرأ الأجهزة…</p>';
+  fbKitGet().then(function(A){
+    const days=[]; for(let i=0;i<7;i++){ days.push(new Date(Date.now()+2*3600*1000-i*86400000).toISOString().slice(0,10).replace(/-/g,'')); }
+    return Promise.all([A.rdb.get(A.rdb.ref(A.db,'presence'))].concat(days.map(function(d){ return A.rdb.get(A.rdb.ref(A.db,'days/'+d)); })));
+  }).then(function(res){
+    const pr=res[0].val()||{}; const cnt={};
+    res.slice(1).forEach(function(sn){ const v=sn.val()||{}; Object.keys(v).forEach(function(k){ cnt[k]=(cnt[k]||0)+1; }); });
+    DMDEV=Object.keys(pr).map(function(dev){ const v=pr[dev]||{}; return {dev:dev,t:Number(v.t)||0,days:cnt[dev]||0}; })
+      .filter(function(x){ return x.t||x.days; }).sort(function(a,b){ return b.t-a.t; });
+    DMDEV_SEL={};
+    renderDevList();
+  }).catch(function(){ box.innerHTML='<p class="tiny">مقدرتش أقرأ الأجهزة — دخل بحساب الإدارة الأول.</p>'; });
+}
+function devMsgSend(){
+  const txt=((document.getElementById('devMsgTxt')||{}).value||'').trim();
+  const sel=Object.keys(DMDEV_SEL).filter(function(k){ return DMDEV_SEL[k]; });
+  const out=document.getElementById('devMsgOut');
+  if(!txt){ toast('اكتب النص الأول'); return; }
+  if(!sel.length){ toast('اختار جهاز واحد على الأقل'); return; }
+  if(!confirm('هيتبعت نفس النص لـ '+sel.length+' جهاز. تمام؟')) return;
+  if(out) out.innerHTML='بيبعت…';
+  let ok=0; const fails=[];
+  (function next(i){
+    if(i>=sel.length){
+      if(out) out.innerHTML='<b style="color:'+(fails.length?'#a33':'var(--ok)')+'">نجح '+ar(ok)+' · فشل '+ar(fails.length)+'</b>'+
+        (fails.length?'<br>'+fails.map(function(f){ return esc(f.dev)+' — '+esc(f.why); }).join('<br>'):'');
+      toast('خلص الإرسال');
+      return;
+    }
+    const d=sel[i];
+    admApi('/admin/reply',{deviceId:d,text:txt}).then(function(r){
+      if(r&&!r.na&&!r.net&&!r.err&&!r.auth) ok++; else fails.push({dev:d,why:(r&&(r.err||r.na?'مش متاح':'فشل'))||'فشل'});
+      next(i+1);
+    }).catch(function(){ fails.push({dev:d,why:'خطأ شبكة'}); next(i+1); });
+  })(0);
+}
 function admPanelShow(){
   if(document.getElementById('admPanel')) return;
   const a=annState||{};
@@ -3191,6 +3254,11 @@ function admPanelShow(){
       '<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-bottom:8px">كلمة في كل سطر. الرسالة اللي فيها أي كلمة منهم مش بتتبعت خالص.</div>'+
       '<textarea id="wordsTxt" style="width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px">'+esc((wordsList||[]).join('\n'))+'</textarea>'+
       '<button class="btn c-teal sm wide" data-a="wordssave" style="margin-top:8px">حفظ الكلمات</button></div>'+
+    '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'"><span style="flex:1">مراسلة الأجهزة</span><button class="btn ghost sm" data-a="devmsgload">تحديث القايمة</button></div>'+
+      '<div id="devMsgBox" class="tiny" style="color:var(--ink2);line-height:1.9">دوس «تحديث القايمة» لعرض الأجهزة اللي فتحت التطبيق.</div>'+
+      '<textarea id="devMsgTxt" maxlength="500" placeholder="اكتب النص اللي هيتبعت لكل الأجهزة المحددة" style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;margin-top:8px"></textarea>'+
+      '<div class="row" style="margin-top:8px;gap:8px"><button class="btn c-teal sm" data-a="devmsgsend" style="flex:1">إرسال للمحددين</button><button class="btn ghost sm" data-a="devmsgnone">إلغاء التحديد</button></div>'+
+      '<div id="devMsgOut" class="tiny" style="margin-top:8px;color:var(--ink2);line-height:1.9"></div></div>'+
     '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">اطلب الخدمة من الإدارة</div><div id="svcBox"></div></div>'+
     '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">رسائل خاصة للتقييم</div><div id="dmBox"></div></div>'+
     '<div style="'+SEC+';border-top:1px solid var(--line);padding-top:14px"><div style="'+SECH+'">بيانات الشات</div>'+
@@ -3201,6 +3269,24 @@ function admPanelShow(){
     const t=ev.target.closest?ev.target.closest('[data-a]'):null; if(!t) return;
     const a2=t.dataset.a;
     if(a2==='admclose'){ el.remove(); return; }
+    if(a2==='fbadmlogin'){
+      const pw=((document.getElementById('fbAdmPw')||{}).value||'').trim();
+      if(!pw){ toast('اكتب باسورد الإدارة'); return; }
+      fbAdmSignIn(pw).then(function(u){
+        if(!fbAdmUser()){ toast('الحساب ده مش حساب الإدارة'); return; }
+        const g=document.getElementById('fbAdmGate'); if(g) g.remove();
+        toast('اتفتحت صلاحية التقارير');
+        try{ admStatsFill(); }catch(e){}
+        try{ rep2Fill(); }catch(e){}
+        try{ svcAdmFill(0); }catch(e){}
+        try{ dmAdmFill(); }catch(e){}
+      }).catch(function(){ toast('الباسورد غلط'); });
+      return;
+    }
+    if(a2==='devmsgload'){ devMsgFill(); return; }
+    if(a2==='devmsgnone'){ DMDEV_SEL={}; renderDevList(); return; }
+    if(a2==='devmsgall'){ const on=!DMDEV.every(function(x){ return DMDEV_SEL[x.dev]; }); DMDEV_SEL={}; if(on) DMDEV.forEach(function(x){ DMDEV_SEL[x.dev]=true; }); renderDevList(); return; }
+    if(a2==='devmsgsend'){ devMsgSend(); return; }
     if(a2==='annpub'){
       const txt=(document.getElementById('annTxt')||{}).value||'';
       if(!txt.trim()){ toast('اكتب نص الإعلان الأول'); return; }
