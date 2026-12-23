@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v383';
+const BUILD='v384';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -4543,7 +4543,7 @@ function scrLic(){
 const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
-const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:''};
+const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:'',logins:null};
 function admDevOn(){ return false; }
 function admTok(){ try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; } }
 function admTokSet(t){ try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){} }
@@ -4578,7 +4578,7 @@ async function admApi(path,body){
 }
 async function admLogin(pw){
   try{
-    const r=await fetch(PAY_BASE+'/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:String(pw||'')})});
+    const r=await fetch(PAY_BASE+'/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:String(pw||''),deviceId:(function(){ try{ return payDevId(); }catch(e){ return ''; } })()})});
     const j=await r.json().catch(function(){ return null; });
     if(!r.ok||!j||!j.ok) return {ok:false};
     if(j.token) admTokSet(String(j.token));
@@ -4668,6 +4668,11 @@ async function admReportBuild(){
   ADM.repBusy=false;
   try{ if(view.v==='adm'||view.v==='admrep') render(); }catch(e){}
 }
+async function admLoginsLoad(){
+  const r=await admApi('/admin/logins');
+  ADM.logins=(r.data&&!r.na&&!r.auth)?(r.data.attempts||[]):null;
+  try{ if(view.v==='admrep') render(); }catch(e){}
+}
 async function admSentLoad(){
   if(ADM.sentBusy) return;
   ADM.sentBusy=true; try{ if(view.v==='admrep') render(); }catch(e){}
@@ -4716,6 +4721,18 @@ function scrAdmRep(){
         '</div>';
       }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل متسجلة من بعد تشغيل تسجيل القراءة.</div>'))+
     '<div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.8">القراءة بتتحسب من أول ما اتشغّل تسجيل القراءة؛ الرسايل الأقدم من كده مش هتظهر فيها.</div></div>';
+  const lg=ADM.logins;
+  const loginRep='<div class="card tight"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 6px"><b style="font-size:15px">دخول الإدارة</b>'+
+    '<button class="btn ghost sm" data-a="admloginsload">تحديث</button></div>'+
+    (lg===null?'<div class="tiny" style="color:var(--ink2);line-height:1.9">اضغط «تحديث» عشان تشوف آخر محاولات الدخول بباسورد الإدارة.</div>':
+      (lg.length?lg.slice(0,20).map(function(a){
+        const ok=!!a.ok; const why=String(a.reason||'');
+        const label=ok?'نجح':(why==='rate_limited'?'محاولات كتير — اتقفل مؤقتًا':(why==='wrong_password'||why==='bad_password'?'كلمة سر غلط':'فشل'));
+        return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px">'+
+          '<span>'+esc(admWhen(a.at))+' · <span dir="ltr" style="unicode-bidi:isolate">'+esc(String(a.deviceId||'جهاز غير معروف'))+'</span></span>'+
+          '<b style="color:'+(ok?'var(--ok)':'#b5504a')+'">'+esc(label)+'</b></div>';
+      }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش محاولات مسجلة.</div>'))+
+    '<div class="tiny" style="color:var(--ink2);margin-top:8px;line-height:1.8">ده سجل من السيرفر نفسه (مش من التطبيق)، وبيتسجل فيه وقت المحاولة والجهاز والنتيجة.</div></div>';
   const codeRep='<div class="card tight"><b style="font-size:15px">الأكواد والمبيعات</b><div style="margin-top:6px">'+
     [['أكواد صادرة',sales&&sales.issued],['مبيعة',sales&&sales.sold],['مفعّلة دلوقتي',sales&&sales.active],['لسه ما اتفعّلتش',sales&&sales.unused],['موقوفة',sales&&sales.disabled],['الإجمالي (جنيه)',sales&&sales.revenue]].map(function(r){
       return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span>'+esc(r[0])+'</span><b>'+(sales?admCount(r[1]):'—')+'</b></div>';
@@ -4723,7 +4740,7 @@ function scrAdmRep(){
     '<button class="btn ghost sm wide" data-a="admrefresh" style="margin-top:8px">تحديث الأرقام</button></div>';
   return topBar('تقارير','',{})+`<div class="wrap">
     ${ADM.auth?admLoginCard():''}
-    ${!ADM.auth?usage+msgRep+codeRep:'<div class="tiny" style="color:var(--ink2)">اكتب باسورد الإدارة عشان التقارير تظهر.</div>'}
+    ${!ADM.auth?usage+msgRep+loginRep+codeRep:'<div class="tiny" style="color:var(--ink2)">اكتب باسورد الإدارة عشان التقارير تظهر.</div>'}
   </div>`;
 }
 function scrAdm(){
@@ -5879,6 +5896,7 @@ appEl.addEventListener('click',e=>{
   if(a==='admarchive'){ go({v:'chat'}); return; }
   if(a==='admrepbuild'){ admReportBuild(); return; }
   if(a==='admsentload'){ admSentLoad(); return; }
+  if(a==='admloginsload'){ admLoginsLoad(); return; }
   if(a==='admsentopen'){
     const i=String(el.dataset.i||''); const list=ADM.sent||[]; const g=list[Number(i)]||null;
     if(!g) return;
@@ -5892,7 +5910,7 @@ appEl.addEventListener('click',e=>{
     }).catch(function(){});
     return;
   }
-  if(a==='admrepopen2'){ go({v:'admrep'}); admLoad(); return; }
+  if(a==='admrepopen2'){ go({v:'admrep'}); admLoad(); admLoginsLoad(); return; }
   if(a==='admrepopen'){ const i=String(el.dataset.i||''); ADM.repOpen=(ADM.repOpen===i?'':i); render(); return; }
   if(a==='admrefresh'){ admLoad(); toast('بيتحدّث…'); return; }
   if(a==='admlogin'){
