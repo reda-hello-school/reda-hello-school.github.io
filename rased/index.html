@@ -847,7 +847,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v367';
+const BUILD='v368';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2454,6 +2454,7 @@ function scrHome(){
     <button class="btn c-violet wide" data-a="lockedvid" style="margin-top:10px">▶ شوف المزايا المقفولة</button>
     <button class="btn c-teal wide" data-a="shareapp" style="margin-top:10px">شارك التطبيق</button>
     <button class="btn c-blue wide" data-a="msgopen" style="margin-top:10px;position:relative">رسائل الإدارة${MSG_UNREAD?'<span class="ubadge">'+ar(MSG_UNREAD)+'</span>':''}</button>
+    ${ADM.ok?'<button class="btn c-violet wide" data-a="admopen" style="margin-top:10px">الإدارة — كل الصلاحيات</button>':''}
     <button class="btn c-orange wide" style="margin-top:10px" data-a="appsdone">تطبيقات تم تنفيذها</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -4540,7 +4541,7 @@ function scrLic(){
 const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
-const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false};
+const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null};
 function admTok(){ try{ return sessionStorage.getItem(ADMTOK)||''; }catch(e){ return ''; } }
 function admTokSet(t){ try{ if(t) sessionStorage.setItem(ADMTOK,t); else sessionStorage.removeItem(ADMTOK); }catch(e){} }
 async function admWho(){
@@ -4629,9 +4630,20 @@ function scrAdm(){
   return topBar('الإدارة','',{})+`<div class="wrap">
     ${ADM.auth?admLoginCard():''}
     ${!ADM.auth?`
+    <div class="card tight" style="background:#f4f1fb;border-color:#ddd3f0">
+      <b style="font-size:15px">الإدارة — كل الصلاحيات في مكان واحد</b>
+      <div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">المراسلات والردود · الأكواد والأجهزة · المبيعات · استخدام التطبيق · الإعلان وأقل إصدار · أرشيف الشات القديم.</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-a="admgo" data-t="admMsgCard">المراسلات</button>
+        <button class="btn ghost sm" data-a="admgo" data-t="admCodesCard">الأكواد</button>
+        <button class="btn ghost sm" data-a="admgo" data-t="admUseCard">الاستخدام</button>
+        <button class="btn ghost sm" data-a="admpanelopen">الإعلان والإصدار</button>
+        <button class="btn ghost sm" data-a="admarchive">أرشيف الشات</button>
+      </div>
+    </div>
     ${ADM.na?`<div class="card tight"><b>مش متاح دلوقتي</b><div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.8">خدمات الإدارة مش راجعة من السيرفر. جرّب «تحديث» بعد شوية.</div></div>`:''}
     ${ADM.noTok?`<div class="card tight"><b>الـWorker لسه محتاج تعديل</b><div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">الدخول نجح بكلمة السر، بس الـWorker لسه مش بيرجّع توكن للتطبيق — فمسارات /admin بترفض الطلب. محتاج التعديل اللي طلبته (توكن + هيدر x-rsd-session).</div></div>`:''}
-    <div class="card tight">
+    <div class="card tight" id="admMsgCard">
       <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px">
         <b style="font-size:15px">المراسلات ${unread?'<span style="background:#b5504a;color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(unread)+'</span>':''}</b>
         <button class="btn ghost sm" data-a="admrefresh">تحديث</button>
@@ -4644,7 +4656,7 @@ function scrAdm(){
           '<div class="tiny" style="color:var(--ink2);margin-top:2px;opacity:.8">'+esc(admWhen(t.lastAt))+'</div></button>';
       }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل لسه.</div>')}
     </div>
-    <div class="card tight">
+    <div class="card tight" id="admCodesCard">
       <b style="font-size:15px">الأكواد</b>
       <div class="row" style="margin-top:8px">
         <input id="admName" maxlength="24" placeholder="اسم المشتري" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:9px 11px;font:inherit;font-size:13.5px">
@@ -4667,6 +4679,24 @@ function scrAdm(){
           '</div></div>';
       }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش أكواد لسه.</div>')}
       </div>
+    </div>
+    <div class="card tight" id="admUseCard">
+      <b style="font-size:15px">استخدام التطبيق</b>
+      ${ADM.opens===null?'<div class="tiny" style="color:var(--ink2);margin-top:6px">جارٍ التحميل…</div>':(()=>{
+        const o=ADM.opens||{};
+        const rows=[['أجهزة فتحت التطبيق',o.devices],['مرات الفتح كلها',o.totalOpens],['متوسط الفتح للجهاز',o.avgOpens]];
+        let h=rows.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span>'+esc(r[0])+'</span><b>'+admCount(r[1])+'</b></div>'; }).join('');
+        const l7=o.last7;
+        if(Array.isArray(l7)&&l7.length){
+          h+='<div class="tiny" style="margin-top:8px;color:var(--ink2)">آخر ٧ أيام:</div>';
+          h+=l7.map(function(d){
+            const day=(d&&(d.day||d.d||d.date))||''; const n=(d&&(d.count!=null?d.count:d.n!=null?d.n:d.opens))||0;
+            return '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px"><span dir="ltr" style="unicode-bidi:isolate">'+esc(String(day))+'</span><b>'+admCount(n)+'</b></div>';
+          }).join('');
+        }
+        return h;
+      })()}
+      <button class="btn ghost sm wide" data-a="admrefresh" style="margin-top:8px">تحديث الأرقام</button>
     </div>
     <div class="card tight">
       <b style="font-size:15px">المبيعات</b>
@@ -4726,6 +4756,7 @@ async function admLoad(){
       ADM.codes=(c.data&&c.data.codes)||[];
       const s=await admApi('/admin/sales'); ADM.sales=(s.data&&!s.na&&!s.auth)?s.data:null;
       const t=await admApi('/admin/msgs'); ADM.threads=(t.data&&!t.na&&!t.auth)?((t.data.threads||[]).filter(function(x){ return !/^dmxzTEST/i.test(String((x&&x.deviceId)||'')); })):[];
+      const o=await admApi('/admin/opens'); ADM.opens=(o.data&&!o.na&&!o.auth)?o.data:null;
     }
   }
   try{ if(view.v==='adm') render(); }catch(e){}
@@ -5701,7 +5732,10 @@ appEl.addEventListener('click',e=>{
   if(a==='licopen'){ payShow(); return; }
   if(a==='liccopy'){ copyFlash(el, payDevId()); return; }
   if(a==='payopen'){ payShow(); return; }
-  if(a==='admopen'){ ADM.codes=null; ADM.sales=null; ADM.threads=null; go({v:'adm'}); admLoad(); return; }
+  if(a==='admopen'){ ADM.codes=null; ADM.sales=null; ADM.threads=null; ADM.opens=null; go({v:'adm'}); admLoad(); return; }
+  if(a==='admgo'){ const id=el.dataset.t||''; const n=document.getElementById(id); if(n&&n.scrollIntoView) n.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+  if(a==='admpanelopen'){ try{ admPanelShow(); }catch(e){ toast('مش متاح دلوقتي'); } return; }
+  if(a==='admarchive'){ go({v:'chat'}); return; }
   if(a==='admrefresh'){ admLoad(); toast('بيتحدّث…'); return; }
   if(a==='admlogin'){
     const pw=((document.getElementById('admPw')||{}).value||'');
