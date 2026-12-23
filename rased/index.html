@@ -866,7 +866,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v394';
+const BUILD='v395';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -3409,8 +3409,26 @@ function pGather(c,k,sid){
   if(y===null&&a===null&&b===null) return null;
   return (y||0)+(a||0)+(b||0);
 }
-function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null; return divRound(g*max,70); }   /* النهائية = التجميع (٧٠) ÷ ٧٠ × نهاية المادة — مفيش درجة امتحان ترم */
+function pFinal(c,k,sid,max){ const g=pGather(c,k,sid); if(g===null) return null; return Math.round(divRound(g*max,70)/100)*100; }   /* النهائية برقم صحيح (نص لفوق) */   /* النهائية = التجميع (٧٠) ÷ ٧٠ × نهاية المادة — مفيش درجة امتحان ترم */
 function pRecWeeks(c,k){ let n=0; for(let w=1;w<=WEEKS;w++){ const m=psub(c,k).marks[w]||{}; for(const sid in m){ if(Object.keys(m[sid]||{}).length){ n++; break; } } } return n; }
+const P_ATT_MIN=70;                       /* شرط رصد أعمال السنة: حضور ٧٠٪ من أيام الدراسة الفعلية */
+const P_PASS_PCT=70;                      /* النجاح في المواد غير المجموعية: ٧٠٪ من نهاية المادة */
+function pAttStat(c,k,sid){
+  let days=0, abs=0;
+  for(let w=1;w<=WEEKS;w++){
+    const wk=patt(c,k,w); let any=false;
+    for(const id in wk){ const r=wk[id]||[]; for(let d=0;d<6;d++){ if((r[d]||0)!==0){ any=true; break; } } if(any) break; }
+    if(!any) continue;
+    days+=6;
+    const r=wk[sid]||[];
+    for(let d=0;d<6;d++){ const v=r[d]||0; if(v===1||v===2) abs++; }
+  }
+  if(!days) return null;
+  const present=days-abs;
+  return {days:days,abs:abs,pct:Math.round(present*1000/days)/10,ok:present*100>=days*P_ATT_MIN};
+}
+function pPassMark(max){ return Math.round(max*P_PASS_PCT/10)/10; }
+function pPassed(f,max){ return f!==null&&f!==undefined&&Math.round(f/100)>=pPassMark(max); }
 function pAttAbs(c,k,w,sid){ const r=patt(c,k,w)[sid]||[]; let n=0; for(let d=0;d<6;d++) if(r[d]===1||r[d]===2) n++; return n; }
 function pAttTot(c,k,sid){ let n=0; for(let w=1;w<=WEEKS;w++) n+=pAttAbs(c,k,w,sid); return n; }
 
@@ -3575,15 +3593,17 @@ function scrPrepAvgs(){
       return `<td>${any?ar(pf(t)):''}</td>`;
     }).join('');
     const y=pYearWork(c,s.k,x.id);
-    return `<tr><td class="no">${ar(i+1)}</td><td class="nm">${esc(x.name)}</td>${blocks}<td class="tot">${y===null?'':ar(pf(y))}</td>
+    const at=pAttStat(c,s.k,x.id), ok=!at||at.ok;
+    return `<tr><td class="no">${ar(i+1)}</td><td class="nm">${esc(x.name)}</td>${blocks}<td class="tot">${(y===null||!ok)?'':ar(pf(y))}</td>
       <td><input class="ppx" inputmode="decimal" data-s="${s.k}" data-sid="${esc(x.id)}" data-key="e1" value="${esc(pExamRaw(c,s.k,x.id,'e1'))}"></td>
       <td><input class="ppx" inputmode="decimal" data-s="${s.k}" data-sid="${esc(x.id)}" data-key="e2" value="${esc(pExamRaw(c,s.k,x.id,'e2'))}"></td>
-      <td class="tot">${pGather(c,s.k,x.id)===null?'':ar(pf(pGather(c,s.k,x.id)))}</td>
-      <td class="tot">${pFinal(c,s.k,x.id,s.max)===null?'':ar(pf(pFinal(c,s.k,x.id,s.max)))}</td></tr>`;
+      <td class="tot">${(pGather(c,s.k,x.id)===null||!ok)?'':ar(pf(pGather(c,s.k,x.id)))}</td>
+      <td class="${ok?'':'warn'}">${at?ar(at.pct)+'٪':'—'}</td>
+      <td class="tot">${(!ok)?'غير مستوفٍ':(pFinal(c,s.k,x.id,s.max)===null?'':ar(pf(pFinal(c,s.k,x.id,s.max))))}</td></tr>`;
   }).join('');
   return topBar('متوسطات '+s.n,'من '+ar(s.max)+' · '+pgname(c),{})+`<div class="wrap" style="padding-bottom:40px">
-    <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>أعمال السنة<i>${ar(PMAX_SUM)}</i></th><th>اختبار ١<i>${ar(P_EX1)}</i></th><th>اختبار ٢<i>${ar(P_EX2)}</i></th><th>تجميع<i>${ar(P_GATHER)}</i></th><th>النهائية<i>${ar(s.max)}</i></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">أعمال السنة = متوسط التقييم + متوسط الواجب + متوسط المواظبة على الأسابيع المرصودة (${ar(PMAX_SUM)}). التجميع = أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}. النهائية = التجميع ÷ ${ar(P_GATHER)} × ${ar(s.max)} — مفيش درجة امتحان ترم.</div>
+    <div class="card tight" style="overflow:auto"><table class="pptab wide"><thead><tr><th>م</th><th>اسم الطالب</th>${head}<th>أعمال السنة<i>${ar(PMAX_SUM)}</i></th><th>اختبار ١<i>${ar(P_EX1)}</i></th><th>اختبار ٢<i>${ar(P_EX2)}</i></th><th>تجميع<i>${ar(P_GATHER)}</i></th><th>الحضور<i>٪</i></th><th>النهائية<i>${ar(s.max)}</i></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tiny" style="margin:8px 4px;color:var(--ink2);line-height:1.9">أعمال السنة = متوسط التقييم + متوسط الواجب + متوسط المواظبة على الأسابيع المرصودة (${ar(PMAX_SUM)}). التجميع = أعمال السنة ${ar(PMAX_SUM)} + الاختبارين ${ar(P_EX1+P_EX2)} = ${ar(P_GATHER)}. النهائية = التجميع ÷ ${ar(P_GATHER)} × ${ar(s.max)} برقم صحيح — مفيش درجة امتحان ترم.<br>شرط رصد أعمال السنة: حضور ${ar(P_ATT_MIN)}٪ من أيام الدراسة الفعلية، وإلا بتتكتب «غير مستوفٍ».${P_CORE.indexOf(s.k)<0?'<br>النجاح في المادة غير المجموعية: '+ar(pPassMark(s.max))+' من '+ar(s.max)+' ('+ar(P_PASS_PCT)+'٪).':''}</div>
     <button class="btn c-blue wide" data-a="ppsheet" data-s="${s.k}" style="margin-top:10px">معاينة وطباعة السجل</button>
   </div>`;
 }
@@ -3766,7 +3786,9 @@ function prepGatherPage(c,s,from,to,pgNo){
     <th class="rgwk rgsum" colspan="4">متوسطات أعمال السنة</th>
     <th class="rgwk rgsum" colspan="2">الاختبارات الشهرية</th>
     <th class="rgwk rgsum">المجموع</th>
-    <th class="rgwk rgsum rg3" rowspan="2">الدرجة<br>النهائية</th>`;
+    <th class="rgwk rgsum rg3" rowspan="2">الحضور</th>
+    <th class="rgwk rgsum rg3" rowspan="2">الدرجة<br>النهائية<br>من ${ar(s.max)}</th>
+    ${P_CORE.indexOf(s.k)<0?`<th class="rgwk rgsum rg3" rowspan="2">النتيجة<br>النجاح من ${ar(pPassMark(s.max))}</th>`:''}`;
   const r2=`<th class="rgmk">تقييم أسبوعى<span class="rgmx2">${ar(PMAX[0])}</span></th>
     <th class="rgmk">كراس الواجب<span class="rgmx2">${ar(PMAX[1])}</span></th>
     <th class="rgmk">المواظبة و السلوك<span class="rgmx2">${ar(PMAX[2])}</span></th>
@@ -3781,21 +3803,24 @@ function prepGatherPage(c,s,from,to,pgNo){
   for(let i=i0;i<i1;i++){
     const x=st[i];
     let cells='';
+    const at=x?pAttStat(c,s.k,x.id):null, ok=!at||at.ok, nonTotal=P_CORE.indexOf(s.k)<0;
     if(x){
-      pYearCols(c,s.k,x.id).forEach(function(v){ cells+=`<td>${v===null?'':ar(pf(v))}</td>`; });
+      pYearCols(c,s.k,x.id).forEach(function(v){ cells+=`<td>${(v===null||!ok)?'':ar(pf(v))}</td>`; });
       const y=pYearWork(c,s.k,x.id);
-      cells+=`<td class="rgtot">${y===null?'':ar(pf(y))}</td>`;
+      cells+=`<td class="rgtot">${(y===null||!ok)?'':ar(pf(y))}</td>`;
       const e1=pExamN(c,s.k,x.id,'e1'), e2=pExamN(c,s.k,x.id,'e2');
-      cells+=`<td>${e1===null?'':ar(pf(e1))}</td><td>${e2===null?'':ar(pf(e2))}</td>`;
+      cells+=`<td>${(e1===null||!ok)?'':ar(pf(e1))}</td><td>${(e2===null||!ok)?'':ar(pf(e2))}</td>`;
       const g=pGather(c,s.k,x.id);
-      cells+=`<td class="rgtot">${g===null?'':ar(pf(g))}</td>`;
+      cells+=`<td class="rgtot">${(g===null||!ok)?'':ar(pf(g))}</td>`;
+      cells+=`<td>${at?ar(Math.round(at.pct))+'٪':''}</td>`;
       const f=pFinal(c,s.k,x.id,s.max);
-      cells+=`<td class="rgtot">${f===null?'':ar(pf(f))}</td>`;
-    }else{ cells+='<td></td>'.repeat(8); }
+      cells+=`<td class="rgtot">${(!ok)?'غير مستوفٍ':(f===null?'':ar(pf(f)))}</td>`;
+      if(nonTotal) cells+=`<td class="rgtot">${!ok?'—':(f===null?'':(pPassed(f,s.max)?'ناجح':'لم يجتز'))}</td>`;
+    }else{ cells+='<td></td>'.repeat(nonTotal?10:9); }
     body+=`<tr><td class="rgm">${ar(i+1)}</td><td class="rgn2">${x?esc(x.name):''}</td>${cells}</tr>`;
   }
-  const inner=prepHead(c,s,'سجل التجميع','مادة: '+esc(s.n)+' — أعمال السنة '+ar(P_GATHER)+' ومنها الدرجة النهائية — '+esc(db.year||''))+
-    `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:8},function(){return '<col>';}).join('')}</colgroup>
+  const inner=prepHead(c,s,'سجل التجميع','مادة: '+esc(s.n)+' — أعمال السنة '+ar(P_GATHER)+' — النهائية من '+ar(s.max)+' برقم صحيح — شرط الحضور '+ar(P_ATT_MIN)+'٪ — '+esc(db.year||''))+
+    `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:P_CORE.indexOf(s.k)<0?10:9},function(){return '<col>';}).join('')}</colgroup>
       <thead><tr>${r1}</tr><tr>${r2}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+`<div class="rg-pg">صفحة ${ar(pgNo||1)} من ${ar(PREP_TOT||1)}</div>`;
   return prepPage(inner,'gr',i1-i0);
