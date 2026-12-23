@@ -1082,7 +1082,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v435';
+const BUILD='v436';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1925,7 +1925,7 @@ function validView(v){
   if(!c) return {v:'home'};
   if(v.v==='week'){
     const w=Math.min(Math.max(1,parseInt(v.w,10)||1),WEEKS);
-    return {v:'week',c:c.id,w:w,tab:v.tab==='mk'?'mk':'att'};
+    return {v:'week',c:c.id,w:w,tab:(v.tab==='mk'||v.tab==='att')?v.tab:wtGet()};
   }
   if(v.v==='sheet') return {v:'sheet',c:c.id};
   if(v.v==='rules') return c?{v:'rules',c:c.id}:{v:'home'};
@@ -2609,7 +2609,7 @@ function notifState(){
 function notifCard(){
   const st=notifState();
   if(st!=='default') return '';          /* مفعّلة أو مرفوضة: مفيش كارت — الرفض له لينك هادي في الإعدادات */
-  try{ if(sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
+  try{ if(localStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
   return `<div class="card tight" style="margin-bottom:10px;background:#eef7f9;border-color:#cfe4ea">
     <div style="font-size:14.5px;font-weight:800;line-height:1.7">فعّل الإشعارات عشان يوصلك كل جديد</div>
     <div class="row" style="margin-top:10px;gap:8px"><button class="btn c-teal sm" data-a="notifyon" style="flex:1">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div>
@@ -2619,7 +2619,7 @@ function notifBar(){
   try{
     if(!('Notification' in window)) return '';
     if(Notification.permission!=='default') return '';
-    try{ if(sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
+    try{ if(localStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
     return '<div class="card tight" style="margin-bottom:10px"><div style="font-size:13.5px;font-weight:800;line-height:1.7">فعّل الإشعارات عشان يوصلك كل جديد</div>'+
       '<div class="row" style="margin-top:8px"><button class="btn c-teal sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div></div>';
   }catch(e){ return ''; }
@@ -2859,7 +2859,7 @@ function scrAbout(){
 }
 function msgCardSent(){ try{ return localStorage.getItem('rased.msgSent')==='1'; }catch(e){ return true; } }
 function chatDock(){
-  try{ if(sessionStorage.getItem('rased.dockHide')==='1') return ''; }catch(e){}
+  try{ if(localStorage.getItem('rased.dockHide')==='1') return ''; }catch(e){}
   const n=(typeof MSG_UNREAD==='number'?MSG_UNREAD:0);
   return '<div class="chatdock">'+
     '<div class="cdt"><b>للتحدث معنا</b><span>تراسل الإدارة في أي وقت</span></div>'+
@@ -2870,7 +2870,7 @@ function chatDock(){
 function msgCardNew(){
   /* الكارت بيفضل ظاهر لحد ما الجهاز يبعت أول رسالة فعلية للإدارة */
   if(msgCardSent()) return '';
-  try{ if(sessionStorage.getItem('rased.msgCardHide')==='1') return ''; }catch(e){}
+  try{ if(localStorage.getItem('rased.msgCardHide')==='1') return ''; }catch(e){}
   return '<div class="card" style="margin-top:12px;background:#e9f5ee;border-color:#c2e2d1">'+
     '<div style="font-size:14px;line-height:1.95;color:#14523c">بقى ممكن تراسل الإدارة من هنا — أي اقتراح أو تعديل على التطبيق اكتبه وهنرد عليك.</div>'+
     '<div class="row" style="margin-top:10px"><button class="btn c-green sm" data-a="msgcardgo">اكتب رسالتك</button>'+
@@ -5335,7 +5335,7 @@ let q='', shadePanel=false;
 /* ============ تبديل الأسابيع ============ */
 function scrWeek(){
   const c=getClass(); if(!c) return scrHome();
-  const w=view.w||1, tab=view.tab||'att';
+  const w=view.w||1, tab=view.tab||wtGet();
   if(wkLock(w)) return scrWeekLocked(w);
   const days=dayNums(w), dn=weekDays(w);
   let body='';
@@ -6196,6 +6196,8 @@ function appIcon(n){
   return '<span class="ic"><svg viewBox="0 0 24 24">'+(P[n]||'')+'</svg></span>';
 }
 var ACCENTS=[{id:'teal',n:'تركواز'},{id:'green',n:'أخضر'},{id:'blue',n:'أزرق'},{id:'violet',n:'بنفسجي'},{id:'maroon',n:'عنابي'},{id:'honey',n:'عسلي'},{id:'plum',n:'وردي'},{id:'graphite',n:'رمادي'}];
+function wtGet(){ try{ var t=localStorage.getItem('rased.wtab'); return (t==='mk'||t==='att')?t:'att'; }catch(e){ return 'att'; } }
+function wtSet(t){ try{ localStorage.setItem('rased.wtab',t==='mk'?'mk':'att'); }catch(e){} }
 function accGet(){ try{ var v=localStorage.getItem('rased.acc')||'teal'; for(var i=0;i<ACCENTS.length;i++){ if(ACCENTS[i].id===v) return v; } return 'teal'; }catch(e){ return 'teal'; } }
 function accApply(id){
   try{
@@ -8253,9 +8255,9 @@ appEl.addEventListener('click',e=>{
   if(a==='stageprep'){ stageSet('prep'); go({v:'prep'}); return; }
   if(a==='stageswitch'){ stageSet(''); go({v:'stage'}); return; }
   if(a==='msgcardgo'){ ADM.msg=null; ADM.msgNa=false; go({v:'msg'}); admMsgLoad(); return; }
-  if(a==='msgcarddone'){ try{ sessionStorage.setItem('rased.msgCardHide','1'); }catch(e){} render(); return; }
+  if(a==='msgcarddone'){ try{ localStorage.setItem('rased.msgCardHide','1'); }catch(e){} render(); return; }
   if(a==='openchat'){ go({v:'chat'}); return; }
-  if(a==='dockhide'){ try{ sessionStorage.setItem('rased.dockHide','1'); }catch(e){} render(); return; }
+  if(a==='dockhide'){ try{ localStorage.setItem('rased.dockHide','1'); }catch(e){} render(); return; }
   if(a==='chatsend'){ chatSendNow(); return; }
   if(a==='nextpend'){ chatJumpPending(); return; }
   if(a==='chatimg'){ const f=document.getElementById('chatImgIn'); if(f){ if(!f.__w){ f.__w=1; f.addEventListener('change',function(){ const fl=f.files&&f.files[0]; if(fl) chatImgPick(fl); f.value=''; }); } f.click(); } return; }
@@ -8304,7 +8306,7 @@ appEl.addEventListener('click',e=>{
     }catch(e){}
     return;
   }
-  if(a==='notifyno'){ try{ sessionStorage.setItem('rased.notifLater','1'); }catch(e){} render(); return; }
+  if(a==='notifyno'){ try{ localStorage.setItem('rased.notifLater','1'); }catch(e){} render(); return; }
   if(a==='lockedvid'){ lockedVidShow(); return; }
   if(a==='shareapp'){ shareApp(); return; }
   if(a==='anndismiss'){ try{ localStorage.setItem('rased.ann.seen',String((annState&&annState.ts)||'')); }catch(e){} render(); return; }
@@ -8327,7 +8329,7 @@ appEl.addEventListener('click',e=>{
   if(a==='nextweek'){
     const w=Math.min(WEEKS,(view.w||1)+1); go({v:'week',c:view.c,w,tab:view.tab||'att'}); return;
   }
-  if(a==='tab'){ view.tab=el.dataset.t; saveView(); render(); return; }
+  if(a==='tab'){ view.tab=el.dataset.t; wtSet(el.dataset.t); saveView(); render(); return; }
   if(a==='att'){
     const sid=el.dataset.s, d=+el.dataset.d, w=view.w;
     const row=attOf(c,w)[sid]||[];
@@ -9568,7 +9570,12 @@ function scrRegPrev(){
 }
 /* ==== زوم المعاينة (١٠٠٪ = ملاءمة العرض، لحد ٥٠٠٪) ==== */
 const RGZ_STEPS=[1,1.25,1.5,1.75,2,2.5,3,3.5,4,5];
-function rgzGet(){ return window.__rgZ||1; }
+function rgzGet(){
+  var z=window.__rgZ;
+  if(!z){ try{ z=parseFloat(localStorage.getItem('rased.rgzoom')||'1'); }catch(e){ z=1; } }
+  if(!(z>0)) z=1;
+  return Math.min(5,Math.max(1,z));
+}
 function rgRecalcPage(){
   const bx=document.getElementById('rgpv'); if(!bx) return;
   const hs=[...bx.querySelectorAll('.rgpvpg')]; if(!hs.length) return;
@@ -9578,6 +9585,7 @@ function rgRecalcPage(){
 }
 function rgzSet(z,keep){
   window.__rgZ=Math.min(5,Math.max(1,z));
+  try{ localStorage.setItem('rased.rgzoom',String(window.__rgZ)); }catch(e){}
   rgFit();
   const lab=document.getElementById('rgzpct');
   if(lab) lab.textContent=ar(Math.round(rgzGet()*100))+'٪';
