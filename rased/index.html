@@ -894,7 +894,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v423';
+const BUILD='v424';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2357,21 +2357,11 @@ function notifState(){
 }
 function notifCard(){
   const st=notifState();
-  if(st==='granted') return '';
-  try{ if(st==='default'&&sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
-  if(st==='unsupported'){
-    return `<div class="card tight" style="margin-bottom:10px;background:#f6f8f9;border-color:#dfe7ea">
-      <div class="tiny" style="color:var(--ink2);line-height:1.9">المتصفح ده مش بيدعم الإشعارات — نزّل التطبيق من صفحة التحميل عشان يوصلك إشعار لما الإدارة ترد عليك.</div></div>`;
-  }
-  if(st==='denied'){
-    return `<div class="card tight" style="margin-bottom:10px;background:#fff8ec;border-color:#f0dcb8">
-      <div style="font-size:13.5px;font-weight:800;color:#8a5a12">الإشعارات مقفولة على الجهاز ده</div>
-      <div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:4px">المتصفح رافض الإشعارات. افتح إعدادات الموقع من علامة 🔒 جنب العنوان ← «الإشعارات» ← «السماح»، وبعدها ارجع افتح التطبيق.</div></div>`;
-  }
-  return `<div class="card tight" style="margin-bottom:10px">
-    <div style="font-size:13.5px;font-weight:800">فعّل الإشعارات على الجهاز ده</div>
-    <div class="tiny" style="color:var(--ink2);line-height:1.9;margin-top:4px">لما الإدارة ترد عليك أو تيجي رسالة جديدة، يوصلك إشعار على الموبايل.</div>
-    <div class="row" style="margin-top:8px"><button class="btn c-teal sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div>
+  if(st!=='default') return '';          /* مفعّلة أو مرفوضة: مفيش كارت — الرفض له لينك هادي في الإعدادات */
+  try{ if(sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
+  return `<div class="card tight" style="margin-bottom:10px;background:#eef7f9;border-color:#cfe4ea">
+    <div style="font-size:14.5px;font-weight:800;line-height:1.7">فعّل الإشعارات عشان يوصلك كل جديد</div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn c-teal sm" data-a="notifyon" style="flex:1">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div>
   </div>`;
 }
 function notifBar(){
@@ -2379,8 +2369,8 @@ function notifBar(){
     if(!('Notification' in window)) return '';
     if(Notification.permission!=='default') return '';
     try{ if(sessionStorage.getItem('rased.notifLater')==='1') return ''; }catch(e){}
-    return '<div class="card tight" style="margin-bottom:10px"><div class="tiny" style="color:var(--ink2);line-height:1.8">تحب يوصلك إشعار على الموبايل لما حد يبعت رسالة والتطبيق مش مفتوح قدامك؟</div>'+
-      '<div class="row" style="margin-top:8px"><button class="btn sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div></div>';
+    return '<div class="card tight" style="margin-bottom:10px"><div style="font-size:13.5px;font-weight:800;line-height:1.7">فعّل الإشعارات عشان يوصلك كل جديد</div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn c-teal sm" data-a="notifyon">فعّل الإشعارات</button><button class="btn ghost sm" data-a="notifyno">مش دلوقتي</button></div></div>';
   }catch(e){ return ''; }
 }
 function chatMount(){
@@ -5820,6 +5810,13 @@ function scrSettings(){
       </div>`:''}
       <div class="tiny" style="margin-top:12px;color:var(--ink2);opacity:.85">${esc(bkStampLine())}</div>
     </div>
+    <h2 class="sec">الإشعارات</h2>
+    <div class="card tight">
+      ${notifState()==='granted'?'<div class="tiny" style="color:var(--ok);font-weight:800;line-height:1.9">الإشعارات مفعّلة على الجهاز ده ✓</div>'
+        :notifState()==='denied'?'<div class="tiny" style="color:var(--ink2);line-height:1.9">الإشعارات مقفولة على الجهاز ده. فعّلها من إعدادات المتصفح: علامة 🔒 جنب العنوان ← «الإشعارات» ← «السماح»، وبعدها افتح التطبيق تاني.</div>'
+        :notifState()==='unsupported'?'<div class="tiny" style="color:var(--ink2);line-height:1.9">المتصفح ده مش بيدعم الإشعارات. نزّل التطبيق من صفحة التحميل.</div>'
+        :'<div class="tiny" style="color:var(--ink2);line-height:1.9;margin-bottom:8px">فعّل الإشعارات عشان يوصلك كل جديد</div><button class="btn c-teal sm wide" data-a="notifyon">فعّل الإشعارات</button>'}
+    </div>
     <h2 class="sec">الترخيص</h2>
     <div class="card tight">
       <button class="btn ${payOK()?'c-green':'c-orange'} wide" data-a="lic">${payOK()?'الترخيص — الخدمات مفتوحة':'الترخيص — الخدمات مقفولة'}</button>
@@ -7770,9 +7767,10 @@ appEl.addEventListener('click',e=>{
   }
   if(a==='notifyon'){
     try{
+      if(!('Notification' in window)){ toast('المتصفح ده مش بيدعم الإشعارات'); return; }
       Notification.requestPermission().then(function(p){
-        if(p!=='granted'){ toast('الإشعارات مش مسموحة في المتصفح ده'); render(); return; }
-        toast('الإشعارات اتفعّلت');
+        if(p!=='granted'){ toast('الإشعارات مش مسموحة — تقدر تفعّلها من الإعدادات'); render(); return; }
+        render();
         pushSubscribe().then(function(sub){ toast(sub?'الإشعارات شغالة على الجهاز ده ✓':'الإشعارات اتفعّلت — التسجيل هيتم لما النت يرجع'); render(); });
       });
     }catch(e){}
