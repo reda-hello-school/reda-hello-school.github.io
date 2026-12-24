@@ -1111,7 +1111,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v451';
+const BUILD='v453';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -1292,13 +1292,14 @@ function payLoad(){
 }
 function paySave(){ try{ localStorage.setItem(PAY_STORE,JSON.stringify(payState||{})); }catch(e){} }
 function payClear(){ payState={}; paySave(); }
-/* الترخيص صالح بس لو فيه كود، ومربوط بالجهاز ده، وآخر فحص ناجح مش أقدم من ٧ أيام */
+/* الترخيص المحفوظ على الجهاز ميتسمحش من التطبيق نفسه أبدًا.
+   الجهاز المتفعّل بيفضل مفتوح أوفلاين وبعد أي تحديث؛ القفل بقرار السيرفر بس (404/403/410).
+   اختلاف معرّف الجهاز أو فشل التحقق من التوقيع ميقفلش — بنتحقق في الخلفية ونسيبه مفتوح. */
 function payBadge(){
   const st=payLoad();
   if(!st.ok) return 'none';
   if(!st.code || !String(st.code).trim()){ payClear(); return 'none'; }
-  if(!st.deviceId || String(st.deviceId)!==String(payDevId())){ payClear(); return 'none'; }
-  if(!st.sig || !st.exp){ payClear(); return 'none'; }          /* مفيش توقيع: مش ترخيص */
+  if(!st.exp) return 'none';
   return 'ok';
 }
 function payStale(){ return false; }
@@ -1307,14 +1308,13 @@ async function paySigCheck(){
   if(payBadge()!=='ok'){ PAY_V={state:'none'}; return false; }
   const st=payLoad();
   const ok=await paySigOK(st.code,st.deviceId,st.exp,st.sig);
-  if(!ok){ PAY_V={state:'bad'}; payRevoke('ترخيص الجهاز مش سليم — الخدمات الخمسة اتقفلت'); return false; }
+  if(!ok){ PAY_V={state:'soft'}; return false; }               /* مش بنقفل محليًا — السيرفر بس */
   PAY_V={state:'ok'}; try{ render(); }catch(e){}
   return true;
 }
 function payOK(){
   if(payBadge()!=='ok') return false;
-  if(PAY_V.state!=='ok') return false;                        /* لازم توقيع متحقق منه في الجلسة دي */
-  return Number(payLoad().exp)*1000>Date.now();
+  return Number(payLoad().exp)*1000>Date.now();               /* التاريخ هو الحاكم أوفلاين */
 }
 function payRevoke(msg){
   payState={}; paySave();
@@ -1352,7 +1352,7 @@ function payLockNote(srvMsg){
 function paySecretFix(st){
   if(!st||!st.code) return;
   if(st.sec){
-    payNote('بيانات الترخيص على الجهاز مش مطابقة للسيرفر، فالمزايا الخمسة مقفولة مؤقتًا. كلّم الدعم على واتساب عشان نراجع الترخيص.',true);
+    payNote('بيانات الترخيص على الجهاز محتاجة مراجعة مع السيرفر. المزايا شغالة عادي — لو حصل أي قفل كلّم الدعم على واتساب.',true);
     return;
   }
   if(paySecTry) return; paySecTry=true;
@@ -1393,7 +1393,7 @@ function payVerify(force){
         if(!cur.ok||cur.code!==st.code) return;
         const exp=Number(res.body.exp)||0, sig=String(res.body.sig||'');
         return paySigOK(cur.code,cur.deviceId,exp,sig).then(function(ok){
-          if(!ok){ payRevoke('ترخيص الجهاز مش سليم — الخدمات الخمسة اتقفلت'); return; }
+          if(!ok) return;                                       /* توقيع مش مفهوم: منقفلش، نسيبها مفتوحة */
           cur.exp=exp; cur.sig=sig; cur.lastCheck=Date.now(); cur.checked=true;
           const sec2=String(res.body.deviceSecret||res.body.device_secret||''); if(sec2) cur.sec=sec2;
           paySave();
@@ -1413,7 +1413,7 @@ function payVerify(force){
         if(cur.ok&&cur.code===st.code) payRevoke();
       }
     })
-    .catch(function(){});
+    .catch(function(){});   /* شبكة أو تايم أوت: منمسحش ومنقفلش — نسيبه مفتوح */
 }
 function payErrText(err,msg){
   const e=String(err||'');
@@ -2970,6 +2970,7 @@ function scrHome(){
       <button class="btn c-green" data-a="admopen" style="position:relative">${appIcon('shield')}<span>لوحة الإدارة</span>${ADM_UNREAD?'<span class="ubadge">'+ar(ADM_UNREAD)+'</span>':''}</button>
       <button class="btn c-orange" data-a="appsdone">${appIcon('check')}<span>تطبيقات تم تنفيذها</span></button>
     </div>`:''}
+    ${payRepairCard()}
     ${annCard()}
     <button class="linkline" data-a="lockedvid">▶ المزايا المقفولة — شوف الفيديو</button>
     <div id="unitsLine" class="tiny" style="margin:14px 4px 0;color:var(--ink2);opacity:.85;display:none"></div>
@@ -3009,6 +3010,31 @@ function annCard(){
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0e4b5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px"><path d="M3 10v4h3l6 4V6L6 10H3z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7"/></svg>'+
     '<div style="flex:1"><div class="tiny" style="color:var(--ink);font-weight:700;line-height:1.9;white-space:pre-wrap">'+esc(String(a.text).slice(0,300))+'</div>'+
     '<button class="btn ghost sm" data-a="anndismiss" style="margin-top:8px">تم، شكرًا</button></div></div></div>';
+}
+
+/* رسالة إصلاح الترخيص: للأجهزة اللي عليها كود محفوظ بس — مش لكل المستخدمين */
+const PAY_REPAIR_TXT='لو فعّلت التطبيق بكود وظهرتلك علامة قفل على الطباعة أو الإكسل أو المتوسطات، دخّل الكود اللي وصلك على واتساب تاني من شاشة التفعيل. الكود بتاعك زي ما هو، وكل حاجة هترجع زي ما كانت. لو الكود اترفض، كلّمنا على واتساب.';
+function payHasCode(){ try{ const st=payLoad(); return !!(st&&st.code&&String(st.code).trim()); }catch(e){ return false; } }
+function payRepairSeen(){ try{ return localStorage.getItem('rased.pay.repair')||''; }catch(e){ return ''; } }
+function payRepairKey(){
+  const locked=(payBadge()!=='ok')||!payOK();
+  if(!locked) return 'ok';
+  const d=new Date(); return 'lock-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function payRepairCard(){
+  if(!payHasCode()) return '';                      /* مش مفعّل بكود: مفيش رسالة */
+  const key=payRepairKey();
+  if(payRepairSeen()===key) return '';
+  const locked=key!=='ok';
+  const bg=locked?'var(--danger-soft)':'var(--teal-soft)';
+  return '<div class="card tight" id="payRepairCard" style="margin-top:10px;background:'+bg+';border-color:var(--line)">'+
+    '<div style="display:flex;gap:8px;align-items:flex-start">'+
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0e4b5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px"><path d="M12 8v5"/><path d="M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>'+
+    '<div style="flex:1"><div class="tiny" style="color:var(--ink);font-weight:700;line-height:1.9">'+esc(PAY_REPAIR_TXT)+'</div>'+
+    '<div class="row" style="margin-top:8px;gap:8px">'+
+    '<button class="btn c-teal sm" data-a="payopen">دخّل الكود</button>'+
+    '<button class="btn ghost sm" data-a="payrepairdismiss">تم</button></div>'+
+    '</div></div></div>';
 }
 
 /* ============ رسائل خاصة: الإدارة ← جهاز واحد ============ */
@@ -4151,6 +4177,7 @@ function scrPrep(){
       <button class="btn c-green" data-a="admopen" style="position:relative">${appIcon('shield')}<span>لوحة الإدارة</span>${ADM_UNREAD?'<span class="ubadge">'+ar(ADM_UNREAD)+'</span>':''}</button>
       <button class="btn c-orange" data-a="appsdone">${appIcon('check')}<span>تطبيقات تم تنفيذها</span></button>
     </div>`:''}
+    ${payRepairCard()}
     ${annCard()}
     <button class="linkline" data-a="lockedvid">▶ المزايا المقفولة — شوف الفيديو</button>
     <div class="tiny" style="margin:10px 4px 0;color:var(--ink2);opacity:.7;text-align:center">إصدار التطبيق: ${esc(ar(BUILD.replace('v','')))} · ${esc(BUILD)}</div>
@@ -8436,6 +8463,7 @@ appEl.addEventListener('click',e=>{
   if(a==='lockedvid'){ lockedVidShow(); return; }
   if(a==='shareapp'){ shareApp(); return; }
   if(a==='anndismiss'){ try{ localStorage.setItem('rased.ann.seen',String((annState&&annState.ts)||'')); }catch(e){} render(); return; }
+  if(a==='payrepairdismiss'){ try{ localStorage.setItem('rased.pay.repair',payRepairKey()); }catch(e){} render(); return; }
   if(a==='chatdel'){ chatDel(el.dataset.id); return; }
   if(a==='chatlock'){ chatLockToggle(); return; }
   if(a==='chatblock'){ chatBlockDev(el.dataset.dev); return; }
