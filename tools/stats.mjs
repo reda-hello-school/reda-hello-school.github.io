@@ -16,7 +16,7 @@ function dayKeys(ts){
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let calls=0;
 async function readKey(k){
-  for(let attempt=0;attempt<3;attempt++){
+  for(let attempt=0;attempt<5;attempt++){
     try{
       calls++;
       if(calls%20===0) await wait(4000);          /* حد الخدمة ٣٠ طلب في ١٠ ثواني */
@@ -27,7 +27,7 @@ async function readKey(k){
       const j=await r.json();
       return typeof j.value==='number'?j.value:0;
     }catch(e){
-      await wait(1200);
+      await wait(1500*(attempt+1));
     }
   }
   return null;                       // مش عارفين — بنسيبها null بدل ما نكتب صفر غلط
@@ -43,7 +43,18 @@ for(let h=0;h<24;h++){
   hours.push({hour:h, count:v});
   if(v) total+=v;
 }
-const yTotal=(await Promise.all(yesterday.keys.map(readKey))).reduce((a,b)=>a+(b||0),0);
+/* قراءة أمس واحدة واحدة (مش Promise.all) عشان ما نضربش حد الطلبات ومانكتبش صفر غلط */
+const yVals=[];
+for(const k of yesterday.keys){ yVals.push(await readKey(k)); }
+const yUnknown=yVals.filter(v=>v===null).length;
+let yTotal=yVals.reduce((a,b)=>a+(b||0),0);
+if(yUnknown>2){
+  /* لو كتير من ساعات أمس فشلت قراءتها، منكتبش رقم أقل من الحقيقة: ناخد الأكبر بين المحسوب والمحفوظ */
+  try{
+    const prev=JSON.parse(fs.readFileSync('rased/stats.json','utf8'));
+    if(prev&&prev.yesterday&&typeof prev.yesterday.total==='number') yTotal=Math.max(yTotal,prev.yesterday.total);
+  }catch(e){}
+}
 const known=hours.filter(x=>x.count!==null);
 const peak=known.length?known.reduce((a,b)=>(b.count>a.count?b:a),known[0]):null;
 
@@ -59,4 +70,4 @@ const out={
 };
 fs.mkdirSync('rased',{recursive:true});
 fs.writeFileSync('rased/stats.json',JSON.stringify(out,null,1)+'\n');
-console.log(JSON.stringify({day:out.day,total_today:out.total_today,peak:out.peak,yesterday:yTotal,unknown_hours:unknown}));
+console.log(JSON.stringify({day:out.day,total_today:out.total_today,peak:out.peak,yesterday:yTotal,yesterday_unknown:yUnknown,unknown_hours:unknown}));
