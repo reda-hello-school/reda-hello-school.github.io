@@ -216,7 +216,7 @@ html[data-theme="dark"] .vidcard{background:#16262f;border-color:#2a4853}
 html[data-theme="dark"] .vidcard .vic{background:#16303a;color:#8fd3e3}
 html[data-theme="dark"] .vidcard .vgo{color:#5f7680}
 .linkline{display:block;width:100%;text-align:center;background:none;border:0;color:var(--acc-ink);font:inherit;font-size:12.5px;font-weight:700;padding:12px 6px;margin-top:4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-@media print{html[data-theme="dark"] body{background:#fff !important;color:#000 !important}}
+@media print{html[data-theme="dark"],html[data-theme="dark"] body{--card:#fff !important;--paper:#fff !important;--ink:#000 !important;background:#fff !important;color:#000 !important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
@@ -567,7 +567,7 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 /* ---------- sheets ---------- */
 #printRoot{display:none}
 .sheet{
-  width:297mm;height:210mm;background:var(--card);color:#000;position:relative;
+  width:297mm;height:210mm;background:#fff;color:#000;position:relative;
   padding:5mm 6mm 4mm;box-sizing:border-box;overflow:hidden;
   font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic","Times New Roman",serif;
   display:flex;flex-direction:column;
@@ -581,7 +581,7 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 .sheet .sh-left{width:48mm;font-size:9pt;text-align:left;padding-top:1mm}
 .sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
 .sheet th,.sheet td{border:.5pt solid #000;text-align:center;font-size:7.6pt;padding:0;overflow:hidden}
-.sheet thead th{background:var(--card);font-weight:700}
+.sheet thead th{background:#fff;font-weight:700}
 .sheet th.wk{padding:.6mm 0;font-size:8pt}
 .sheet th.wk .dt{display:block;float:none;font-weight:400;font-size:6.4pt;line-height:1.1;margin:0;letter-spacing:-.2px}
 .sheet th.wk{padding:.5mm .3mm;line-height:1.15}
@@ -632,9 +632,10 @@ table.gs td.c input.cin{width:100%;height:46px;border:0;background:transparent;t
 /* ---------- السجل الرسمي ---------- */
 html,body{-webkit-user-select:none;user-select:none}
 input,textarea,select,[contenteditable="true"],.sheet,.rgsheet,.rgtab{-webkit-user-select:text;user-select:text}
-.rgsheet{width:297mm;height:210mm;box-sizing:border-box;padding:5.5mm 6mm 6.5mm;background:var(--card);color:#000;overflow:hidden;display:flex;flex-direction:column;
-  font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic","Times New Roman",serif;display:flex;flex-direction:column}
-.rgsheet.rg-port{width:210mm;height:297mm;padding:12mm 14mm}
+.rgsheet{width:297mm;height:210mm;box-sizing:border-box;padding:6mm 7mm 6.5mm;background:#fff;color:#000;overflow:hidden;display:flex;flex-direction:column;
+  font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic","Times New Roman",serif}
+.rg-safe .rgsheet{padding:10mm 11mm 9.5mm}
+.rg-safe .altsheet{padding:11mm 11mm 9.5mm}
 .rgsheet .rg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:5mm;margin-bottom:1.8mm}
 .rgsheet .rg-r{width:62mm;font-size:8.6pt;line-height:1.55;font-weight:700;text-align:right}
 .rgsheet .rg-l{width:46mm;font-size:8.6pt;line-height:1.55;font-weight:700;text-align:left}
@@ -642,7 +643,7 @@ input,textarea,select,[contenteditable="true"],.sheet,.rgsheet,.rgtab{-webkit-us
 .rgsheet .rg-c .rg-s{display:block;font-size:8.2pt;font-weight:400;margin-top:.9mm}
 .rgsheet table.rgtab{width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl}
 .rgsheet .rgtab th,.rgsheet .rgtab td{border:.6pt solid #000;padding:0;text-align:center;vertical-align:middle;
-  font-size:7.6pt;font-weight:600;line-height:1.02;overflow:hidden;background:var(--card);color:#000}
+  font-size:7.6pt;font-weight:600;line-height:1.02;overflow:hidden;background:#fff;color:#000}
 .rgsheet .rgtab thead th{font-weight:700}
 .rgsheet .rgtab th.rgwk{font-size:7.8pt;padding:.5mm .2mm;border-bottom:1pt solid #000}
 .rgsheet .rgtab th.rgwk .rgdt{display:block;font-size:6.9pt;font-weight:600;margin-top:.3mm}
@@ -674,22 +675,22 @@ input,textarea,select,[contenteditable="true"],.sheet,.rgsheet,.rgtab{-webkit-us
 .rgsheet .rg-foot span{border-top:.7pt solid #000;padding-top:1.6mm;min-width:52mm;text-align:center}
 .rgsheet .rg-pg{font-size:7pt;margin-top:1.2mm;text-align:left;font-weight:700}
 .rgsheet table.rgtab{margin-bottom:0}
-.rgsheet .rg-cover,.rgsheet .rg-close{flex:1;display:flex;flex-direction:column}
-.rgsheet .rg-frame{flex:1;border:1.8pt solid #000;padding:12mm 12mm 10mm;position:relative;display:flex;flex-direction:column;align-items:center}
-.rgsheet .rg-frame:after{content:'';position:absolute;inset:2.6mm;border:.7pt solid #000;pointer-events:none}
-.rgsheet .rg-gov{text-align:center;font-size:12pt;line-height:1.9;font-weight:700}
-.rgsheet .rg-ctitle{margin-top:26mm;font-size:40pt;font-weight:700;line-height:1.25}
-.rgsheet .rg-csub{margin-top:2mm;font-size:22pt;font-weight:700}
-.rgsheet .rg-year{margin-top:6mm;font-size:15pt;font-weight:700;border-top:1pt solid #000;border-bottom:1pt solid #000;padding:2.5mm 8mm}
-.rgsheet .rg-info{margin:14mm auto 0;border-collapse:collapse;font-size:12.5pt;min-width:120mm}
-.rgsheet .rg-info td{border:.8pt solid #000;padding:2.2mm 4mm;font-weight:700}
+.rgsheet .rg-cover,.rgsheet .rg-close{flex:1;display:flex;flex-direction:column;min-height:0}
+.rgsheet .rg-frame{flex:1;min-height:0;box-sizing:border-box;border:1.8pt solid #000;padding:7.5mm 10mm 7mm;position:relative;display:flex;flex-direction:column;align-items:center}
+.rgsheet .rg-frame:after{content:'';position:absolute;inset:2.4mm;border:.7pt solid #000;pointer-events:none}
+.rgsheet .rg-gov{text-align:center;font-size:11.5pt;line-height:1.65;font-weight:700}
+.rgsheet .rg-ctitle{margin-top:8mm;font-size:32pt;font-weight:700;line-height:1.2}
+.rgsheet .rg-csub{margin-top:1.5mm;font-size:18pt;font-weight:700}
+.rgsheet .rg-year{margin-top:4mm;font-size:13.5pt;font-weight:700;border-top:1pt solid #000;border-bottom:1pt solid #000;padding:1.8mm 8mm}
+.rgsheet .rg-info{margin:6mm auto 0;border-collapse:collapse;font-size:11.5pt;min-width:124mm}
+.rgsheet .rg-info td{border:.8pt solid #000;padding:1.7mm 4mm;font-weight:700}
 .rgsheet .rg-info td:first-child{width:44mm;text-align:right}
-.rgsheet .rg-sign{margin-top:auto;padding-top:10mm;font-size:12pt;font-weight:700}
-.rgsheet .rg-govc{text-align:left;font-size:11pt;line-height:1.9;font-weight:700}
-.rgsheet .rg-boxt{margin:18mm auto 14mm;border:1.6pt solid #000;border-radius:4mm;padding:6mm 12mm;font-size:19pt;font-weight:700;text-align:center}
-.rgsheet .rg-p{font-size:14pt;line-height:2.1;font-weight:700;text-align:right;margin:0 0 5mm}
+.rgsheet .rg-sign{margin-top:auto;padding-top:5mm;font-size:11.5pt;font-weight:700}
+.rgsheet .rg-govc{text-align:left;font-size:10.5pt;line-height:1.65;font-weight:700}
+.rgsheet .rg-boxt{margin:8mm auto 8mm;border:1.6pt solid #000;border-radius:4mm;padding:4.5mm 10mm;font-size:17pt;font-weight:700;text-align:center}
+.rgsheet .rg-p{font-size:13pt;line-height:1.9;font-weight:700;text-align:right;margin:0 0 4mm}
 .rgsheet .rg-pr{text-align:right;margin-right:6mm}
-.rgsheet .rg-signs{display:flex;justify-content:space-between;margin-top:26mm;font-size:12.5pt;font-weight:700}
+.rgsheet .rg-signs{display:flex;justify-content:space-between;margin-top:auto;padding-top:10mm;font-size:12pt;font-weight:700}
 .rgsheet .rg-signs span{min-width:48mm;text-align:center;border-top:.8pt solid #000;padding-top:2mm}
 /* معاينة السجل */
 .rgpv{background:#dfe7ea;border-radius:12px;padding:8px;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -703,8 +704,27 @@ input,textarea,select,[contenteditable="true"],.sheet,.rgsheet,.rgtab{-webkit-us
 .rgnav .rgzbtn{min-width:52px;font-size:22px;line-height:1}
 .rgnav .rgzbtn[disabled]{opacity:.35}
 .rgpjump{flex:1;height:42px;border-radius:10px;border:1px solid #cfd8dc;background:var(--card);color:#0d3b4f;font:700 14.5px/1 inherit;padding:0 6px;text-align:center;appearance:none}
-.rgpvpg{position:relative;margin:0 auto 10px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden}
-.rgpvpg .rgsheet{position:absolute;top:0;right:0}
+.rgpvpg{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden}
+.rgpvpg .rgsheet,.rgpvpg .sheet{position:absolute;top:0;right:0}
+html[data-theme="dark"] .rgbars{background:var(--paper)}
+html[data-theme="dark"] .rgpv{background:#1b2c35}
+html[data-theme="dark"] .rgzbtn,html[data-theme="dark"] .rgzpct,html[data-theme="dark"] .rgpjump{color:var(--ink);border-color:var(--line)}
+/* لوحة خيارات الطباعة */
+.popts{background:var(--card);border:1.5px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.popt-hd{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;font:800 14px/1.3 inherit;color:var(--ink);text-align:right}
+.popt-hd .popt-sum{font-size:12px;font-weight:700;color:var(--acc-ink);margin-inline-start:auto;white-space:nowrap}
+.popt-hd .popt-chev{font-size:15px;color:var(--ink2);transition:transform .16s}
+.popts.open .popt-hd .popt-chev{transform:rotate(180deg)}
+.popt-bd{display:none;padding:0 12px 12px;border-top:1px solid var(--line)}
+.popts.open .popt-bd{display:block}
+.popt-sec{margin-top:10px}
+.popt-lbl{font-size:11.5px;font-weight:800;color:var(--ink2);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.popt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.popt-chip{padding:7px 11px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink2);font:700 12.5px/1.2 inherit;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.popt-chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc-ink)}
+.popt-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.popt-pre{padding:5px 10px;border-radius:8px;border:1px dashed var(--line);background:transparent;color:var(--acc-ink);font:700 11.5px/1.2 inherit;cursor:pointer}
+.popt-pre:active{background:var(--acc-soft)}
 /* --- قسم إعدادي --- */
 .pptab{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
 .pptab.wide{min-width:860px}
@@ -722,22 +742,16 @@ input,textarea,select,[contenteditable="true"],.sheet,.rgsheet,.rgtab{-webkit-us
 .ppat.o{background:#fff5e0;border-color:var(--warn);color:var(--warn)}
 
 @media print{
-  @page{size:297mm 210mm;margin:0}
-  @page landscapePage{size:297mm 210mm;margin:0}
-  #toast{display:none!important}
-  .dpad{display:none!important}
-  html,body{background:#fff!important;margin:0;padding:0}
-  .app,.top,.seg{display:none!important}
-  #printRoot{display:block!important}
-  .sheet{break-after:page;page-break-after:always;box-shadow:none;margin:0}
-  .sheet:last-child{break-after:auto;page-break-after:auto}
-  .rgsheet{break-after:page;page-break-after:always;box-shadow:none;margin:0}
-  .rgsheet:last-child{break-after:auto;page-break-after:auto}
-  .rgsheet.rg-land{page:landscapePage}
-  .rgsheet.rg-port{page:rgportrait}
+  @page{size:A4 landscape;margin:0}
+  :root,html,html[data-theme="dark"],body{--card:#fff!important;--paper:#fff!important;--ink:#000!important;background:#fff!important;color:#000!important;margin:0!important;padding:0!important}
+  #toast,.dpad,.app,.top,.seg,.sheetmodal{display:none!important}
+  #printRoot{display:block!important;position:static!important;left:auto!important;top:auto!important;visibility:visible!important;background:#fff!important;color:#000!important}
+  .sheet,.rgsheet{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;margin:0!important;background:#fff!important;color:#000!important;height:209.5mm!important}
+  .sheet:last-child,.rgsheet:last-child{break-after:auto;page-break-after:auto}
+  .rgsheet .rgtab th,.rgsheet .rgtab td{background:#fff!important;color:#000!important}
+  .rgsheet .rgtab td.rgsh,.rgsheet .rgtab th.rgsh{background:#d8d8d8!important}
   .sheet .nmk{display:none!important}
 }
-@page rgportrait{size:A4 portrait;margin:0}
 
 /* --- marks row (two-line) --- */
 .stu.mkrow{display:block;padding-bottom:2px}
@@ -798,7 +812,8 @@ input,textarea,select,[contenteditable="true"],.sheet,.rgsheet,.rgtab{-webkit-us
 .qbar input{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:15px}
 .qbar button{width:44px;height:44px;border-radius:12px;background:#e3eaed;color:var(--ink2);font-size:15px}
 
-.altsheet{font-family:"Noto Kufi Arabic","Cairo","Segoe UI",Tahoma,sans-serif;padding:9mm 8mm 7mm}
+.altsheet{font-family:"Noto Kufi Arabic","Cairo","Segoe UI",Tahoma,sans-serif;padding:9mm 8mm 7mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.altsheet th,.altsheet td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ahead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2pt solid #0d4a5c;padding-bottom:3mm;margin-bottom:4mm}
 .atitle{font-size:17pt;font-weight:800;color:#0d4a5c;letter-spacing:-.2pt}
 .ameta{display:flex;gap:6mm;font-size:8.5pt;color:#3c515a;flex-wrap:wrap}
@@ -811,7 +826,7 @@ table.alt thead th.wn{background:#1b6a80;font-size:8pt;height:5mm;border-color:#
 table.alt thead th.wd{background:#eaf3f5;color:#33555f;font-size:6.8pt;font-weight:600;height:4.6mm}
 table.alt{table-layout:fixed;width:100%}
 table.alt th.am,table.alt td.am{width:7mm;color:#5a6f78;font-size:7.2pt}
-table.alt th.an,table.alt td.an{width:42mm;text-align:right;padding:0 2mm;font-size:8.6pt;font-weight:600;color:#12232b;background:#f7fbfc}
+table.alt th.an,table.alt td.an{width:42mm;text-align:right;padding:0 2mm;font-size:8.6pt;font-weight:600;color:#12232b;background:#f7fbfc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.alt th.av,table.alt td.av{width:13mm;background:#eef6f8;font-weight:800;color:#0d4a5c;font-size:8.6pt}
 table.alt.avgprint th.av,table.alt.avgprint td.av{width:24mm}
 table.alt.avgprint thead th{height:auto;padding:1.4mm 1mm;font-size:7.6pt;line-height:1.2}
@@ -1111,7 +1126,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v451';
+const BUILD='v452';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -2046,7 +2061,7 @@ function render(){
   if(typeof applyFilter==='function') applyFilter();
   if(view.v==='print'&&typeof printInfo==='function') printInfo();
   if(typeof gsToolsRemove==='function'&&view.v!=='sheet') gsToolsRemove();
-  if(view.v==='regprev') rgFitNames(document.getElementById('rgpv'));
+  if(view.v==='regprev'||view.v==='prepsheet') rgFitNames(document.getElementById('rgpv'));
   if(view.v==='sheet') gsEdges();
   if(view.v==='regprev'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
   if(view.v==='prepsheet'&&typeof rgPrevMount==='function') setTimeout(rgPrevMount,30);
@@ -4618,12 +4633,34 @@ function pExamRaw(c,k,sid,key){ const v=(psub(c,k).ex[sid]||{})[key]; return v==
 function scrPrepSheet(){
   const c=pclass(view.c); if(!c) return scrPrep();
   const s=psubOf(view.s);
-  return topBar('السجل الرسمي — '+s.n,pgname(c)+' · '+(c.name||''),{})+`<div class="wrap" style="padding-bottom:40px">
-    <div class="row" style="margin-bottom:12px"><button class="btn c-green" data-a="ppprint" data-s="${s.k}" style="flex:1">طباعة</button></div>
-    <div class="hint" style="margin:0 4px 12px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:10px 12px;color:var(--warn);line-height:1.8">
-      <b>قبل ما تحفظ PDF:</b> اختار ورق <b>A4</b> واتجاه <b>«أفقي / Landscape»</b>.
+  const opt=poGet('prep');
+  const sheets=prepSheets(c,s.k,opt);
+  const labs=prepPageLabels(c,s.k,opt);
+  const nP=labs.length;
+  return topBar('السجل الرسمي — '+s.n,'صفحة '+(nP?1:0)+' من '+nP+' · '+(c.name||''),{})+`<div class="wrap" style="padding-bottom:40px">
+    <div class="row" style="margin-bottom:10px;gap:8px">
+      <button class="btn c-green" data-a="ppprint" data-s="${s.k}" style="flex:1">طباعة</button>
+      <button class="btn c-teal" data-a="pppdf" data-s="${s.k}" style="flex:1">حفظ PDF</button>
+      <button class="btn c-blue" data-a="ppexcel" data-s="${s.k}" style="flex:.85">إكسل</button>
     </div>
-    <div class="rgpv" id="rgpv">${prepSheets(c,s.k).join('')}</div>
+    ${poPanelHTML('prep',c,s.k,nP)}
+    <div class="hint" style="margin:0 4px 10px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:9px 12px;color:var(--warn);line-height:1.7;font-size:12.5px">
+      <b>نصيحة:</b> زرار <b>«حفظ PDF»</b> بيجهّز ملف A4 أفقي جاهز للمطبعة مباشرة، وفي الطباعة العادية اختار ورق <b>A4</b> واتجاه <b>أفقي / Landscape</b>.
+    </div>
+    <div class="rgbars" id="rgbars">
+    <div class="rgzbar" id="rgzbar">
+      <button class="rgzbtn" data-rgz="out" aria-label="تصغير">−</button>
+      <span class="rgzpct" id="rgzpct">100%</span>
+      <button class="rgzbtn" data-rgz="in" aria-label="تكبير">+</button>
+      <button class="rgzbtn wide" data-rgz="fit">ملاءمة الصفحة</button>
+    </div>
+    <div class="rgnav" id="rgnav">
+      <button class="rgzbtn" data-rgnav="prev" aria-label="الصفحة السابقة">›</button>
+      <select class="rgpjump" id="rgpjump" aria-label="انتقال لصفحة">${poPageOpts(labs)}</select>
+      <button class="rgzbtn" data-rgnav="next" aria-label="الصفحة التالية">‹</button>
+    </div>
+    </div>
+    <div class="rgpv${opt.safe?' rg-safe':''}" id="rgpv">${sheets.length?sheets.join(''):'<div class="card tight" style="text-align:center;color:var(--ink2)">اختار صفحة واحدة على الأقل من خيارات الطباعة فوق.</div>'}</div>
   </div>`;
 }
 
@@ -4634,8 +4671,8 @@ const PMK_R2=['تقييم أسبوعى','كراس الواجب','المواظب�
 function prepHead(c,s,title,sub){
   return `<div class="rg-head">
     <div class="rg-r">
-      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
-      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+      <div>إدارة: <b>${esc(rgAdminTxt()||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(rgSchoolTxt()||'.................')}</b></div>
     </div>
     <div class="rg-c">${title}<span class="rg-s">${sub||''}</span></div>
     <div class="rg-l">
@@ -4645,15 +4682,15 @@ function prepHead(c,s,title,sub){
     </div>
   </div>`;
 }
-function prepPage(inner,kind,rows){ return rgPage(inner,'rg-land',rgFitStyle(rows,kind)); }
+function prepPage(inner,kind,rows,safe){ return rgPage(inner,'rg-land',rgFitStyle(rows,kind,safe)); }
 function prepCover(c,s){
   const n=pstuds(c).length;
   const inner=`<div class="rg-cover">
     <div class="rg-frame">
       <div class="rg-gov">
-        <div>مديرية التربية والتعليم بـ <b>${esc(db.directorate||'.................')}</b></div>
-        <div>إدارة <b>${esc(db.admin||'.................')}</b> التعليمية</div>
-        <div>مدرسة <b>${esc(db.school||'.................')}</b></div>
+        <div>مديرية التربية والتعليم بـ <b>${esc(rgDirTxt()||'.................')}</b></div>
+        <div>إدارة <b>${esc(rgAdminTxt()||'.................')}</b> التعليمية</div>
+        <div>مدرسة <b>${esc(rgSchoolTxt()||'.................')}</b></div>
       </div>
       <div class="rg-ctitle">سجل الدرجات والغياب</div>
       <div class="rg-csub">المرحلة الإعدادية</div>
@@ -4674,9 +4711,9 @@ function prepOpenPage(c,s){
   const yr=esc(db.year||'');
   const inner=`<div class="rg-close">
     <div class="rg-govc">
-      <div>محافظة: <b>.................</b></div>
-      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
-      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+      <div>محافظة: <b>${esc(rgDirTxt()||'.................')}</b></div>
+      <div>إدارة: <b>${esc(rgAdminTxt()||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(rgSchoolTxt()||'.................')}</b></div>
     </div>
     <div class="rg-boxt">محضر فتح سجل رصد الغياب والدرجات للعام الدراسي <span style="white-space:nowrap">${yr}</span></div>
     <p class="rg-p">إنه في يوم ................. الموافق ....... / ....... / ٢٠....... م، تم فتح سجل رصد الغياب والدرجات لمادة <b>${esc(s.n)}</b> — فصل <b>${esc(c.name||'.................')}</b> — بمعرفة اللجنة المشكَّلة والموقِّعة أدناه.</p>
@@ -4690,12 +4727,12 @@ function prepClosePage(c,s){
   const yr=esc(db.year||'');
   const inner=`<div class="rg-close">
     <div class="rg-govc">
-      <div>محافظة: <b>.................</b></div>
-      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
-      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+      <div>محافظة: <b>${esc(rgDirTxt()||'.................')}</b></div>
+      <div>إدارة: <b>${esc(rgAdminTxt()||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(rgSchoolTxt()||'.................')}</b></div>
     </div>
     <div class="rg-boxt">محضر غلق سجل الدرجات والغياب للعام الدراسي <span style="white-space:nowrap">${yr}</span></div>
-    <p class="rg-p">أقر أنا: ..................................... معلم مادة <b>${esc(s.n)}</b> فصل <b>${esc(c.name||'.................')}</b></p>
+    <p class="rg-p">أقر أنا: <b>${esc(db.teacher||'.....................................')}</b> معلم مادة <b>${esc(s.n)}</b> فصل <b>${esc(c.name||'.................')}</b></p>
     <p class="rg-p">بأنني انتهيت من تدريس المنهج كاملًا، وأقر بأن درجات أعمال السنة مطابقة لمستوى تلاميذ الفصل الفعلي، وأي كشط أو شطب أو مزيل أو أي تعديلات في الدرجات تحت مسئوليتي ودون أدنى مسئولية على لجنة النظام والمراقبة.</p>
     <p class="rg-p rg-pr">وهذا إقرار مني بذلك</p>
     <p class="rg-p rg-pr">المقر بما فيه/ ......................................................</p>
@@ -4730,7 +4767,7 @@ function prepAttPage(c,s,a,b,from,to,pgNo){
     `<table class="rgtab rgatt"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:nCols},function(){return '<col>';}).join('')}</colgroup>
       <thead><tr>${r1}</tr><tr>${r2}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+`<div class="rg-pg">صفحة ${ar(pgNo||1)} من ${ar(PREP_TOT||1)}</div>`;
-  return prepPage(inner,'att',i1-i0);
+  return prepPage(inner,'att',i1-i0,poGet('prep').safe);
 }
 function prepMarksPage(c,s,a,b,from,to,pgNo){
   const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
@@ -4757,7 +4794,7 @@ function prepMarksPage(c,s,a,b,from,to,pgNo){
     `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:ws.length*4},function(){return '<col>';}).join('')}</colgroup>
       <thead><tr>${r1}</tr><tr>${r2}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+`<div class="rg-pg">صفحة ${ar(pgNo||1)} من ${ar(PREP_TOT||1)}</div>`;
-  return prepPage(inner,'gr',i1-i0);
+  return prepPage(inner,'gr',i1-i0,poGet('prep').safe);
 }
 function prepAvgPage(c,s,from,to,pgNo){
   const st=pstuds(c);
@@ -4785,7 +4822,7 @@ function prepAvgPage(c,s,from,to,pgNo){
     `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:P_BLOCKS.length*4},function(){return '<col>';}).join('')}</colgroup>
       <thead><tr>${r1}</tr><tr>${r2}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+`<div class="rg-pg">صفحة ${ar(pgNo||1)} من ${ar(PREP_TOT||1)}</div>`;
-  return prepPage(inner,'gr',i1-i0);
+  return prepPage(inner,'gr',i1-i0,poGet('prep').safe);
 }
 function prepGatherPage(c,s,from,to,pgNo){
   const st=pstuds(c);
@@ -4802,8 +4839,7 @@ function prepGatherPage(c,s,from,to,pgNo){
     <th class="rgmk">المجموع<span class="rgmx2">${ar(PMAX_SUM)}</span></th>
     <th class="rgmk">الأول<span class="rgmx2">${ar(P_EX1)}</span></th>
     <th class="rgmk">الثاني<span class="rgmx2">${ar(P_EX2)}</span></th>
-    <th class="rgmk">التجميع<span class="rgmx2">${ar(P_GATHER)}</span></th>
-    <th class="rgmk">من ${ar(s.max)}</th>`;
+    <th class="rgmk">التجميع<span class="rgmx2">${ar(P_GATHER)}</span></th>`;
   const r3='';
   let body='';
   const nRows=rgRowsN(c), i0=(typeof from==='number')?from:0, i1=(typeof to==='number')?to:nRows;
@@ -4819,7 +4855,7 @@ function prepGatherPage(c,s,from,to,pgNo){
       const e1=pExamN(c,s.k,x.id,'e1'), e2=pExamN(c,s.k,x.id,'e2');
       cells+=`<td>${(e1===null||!ok)?'':ar(pf(e1))}</td><td>${(e2===null||!ok)?'':ar(pf(e2))}</td>`;
       const g=pGather(c,s.k,x.id);
-      const gTxt=(g===null)?'':ar(pf2s((yTot===null?0:yTot)+(e1||0)+(e2||0)));
+      const gTxt=(g===null)?'':ar(pf2s((yTot===null?0:yTot)+(e1===null?0:e1/100)+(e2===null?0:e2/100)));
       cells+=`<td class="rgtot">${(g===null||!ok)?'':gTxt}</td>`;
       cells+=`<td>${at?ar(Math.round(at.pct))+'٪':''}</td>`;
       const f=pFinal(c,s.k,x.id,s.max);
@@ -4832,7 +4868,7 @@ function prepGatherPage(c,s,from,to,pgNo){
     `<table class="rgtab"><colgroup><col class="rgc-m"><col class="rgc-n">${Array.from({length:P_CORE.indexOf(s.k)<0?10:9},function(){return '<col>';}).join('')}</colgroup>
       <thead><tr>${r1}</tr><tr>${r2}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+`<div class="rg-pg">صفحة ${ar(pgNo||1)} من ${ar(PREP_TOT||1)}</div>`;
-  return prepPage(inner,'gr',i1-i0);
+  return prepPage(inner,'gr',i1-i0,poGet('prep').safe);
 }
 const PREP_PER=40;                       /* الإعدادي: ٤٠ طالب في الصفحة */
 function prepChunks(c){
@@ -4842,21 +4878,47 @@ function prepChunks(c){
   for(let i=0;i<n;i+=PREP_PER) out.push([i,Math.min(n,i+PREP_PER)]);   /* كل صفحة تتما وتالي الباقي */
   return out;
 }
-function prepSheets(c,k){
+function prepSelectedBlocks(opt){
+  const wks=(opt&&Array.isArray(opt.weeks))?opt.weeks:P_BLOCKS.map(function(_,i){return i;});
+  return P_BLOCKS.filter(function(_,i){ return wks.indexOf(i)>=0; });
+}
+function prepPageLabels(c,k,opt){
+  opt=opt||poGet('prep');
+  const ch=prepChunks(c).length, blks=prepSelectedBlocks(opt), out=[];
+  if(opt.cover) out.push('الغلاف');
+  if(opt.open) out.push('محضر الفتح');
+  blks.forEach(function(b){
+    if(opt.att) for(let i=0;i<ch;i++) out.push('غياب '+b[0]+'-'+b[1]+(ch>1?' ('+(i+1)+')':''));
+    if(opt.grades) for(let i=0;i<ch;i++) out.push('درجات '+b[0]+'-'+b[1]+(ch>1?' ('+(i+1)+')':''));
+  });
+  if(opt.avgs){
+    for(let i=0;i<ch;i++) out.push('المتوسطات'+(ch>1?' ('+(i+1)+')':''));
+    for(let i=0;i<ch;i++) out.push('التجميع'+(ch>1?' ('+(i+1)+')':''));
+  }
+  if(opt.close) out.push('محضر الغلق');
+  return out;
+}
+function prepSheets(c,k,opt){
   const s=psubOf(k);
+  opt=opt||poGet('prep');
   PR_MODE=true;
   try{
     const ch=prepChunks(c);
-    const out=[prepCover(c,s),prepOpenPage(c,s)];
-    PREP_TOT=2+P_BLOCKS.length*ch.length*2+3;
-    let pg=3;
-    P_BLOCKS.forEach(function(b){
-      ch.forEach(function(f){ out.push(prepAttPage(c,s,b[0],b[1],f[0],f[1],pg)); pg++; });
-      ch.forEach(function(f){ out.push(prepMarksPage(c,s,b[0],b[1],f[0],f[1],pg)); pg++; });
+    const blks=prepSelectedBlocks(opt);
+    const out=[];
+    PREP_TOT=(opt.cover?1:0)+(opt.open?1:0)+blks.length*ch.length*((opt.att?1:0)+(opt.grades?1:0))+(opt.avgs?ch.length*2:0)+(opt.close?1:0);
+    let pg=1;
+    if(opt.cover){ out.push(prepCover(c,s)); pg++; }
+    if(opt.open){ out.push(prepOpenPage(c,s)); pg++; }
+    blks.forEach(function(b){
+      if(opt.att) ch.forEach(function(f){ out.push(prepAttPage(c,s,b[0],b[1],f[0],f[1],pg)); pg++; });
+      if(opt.grades) ch.forEach(function(f){ out.push(prepMarksPage(c,s,b[0],b[1],f[0],f[1],pg)); pg++; });
     });
-    ch.forEach(function(f){ out.push(prepAvgPage(c,s,f[0],f[1],pg)); pg++; });
-    ch.forEach(function(f){ out.push(prepGatherPage(c,s,f[0],f[1],pg)); pg++; });
-    out.push(prepClosePage(c,s));
+    if(opt.avgs){
+      ch.forEach(function(f){ out.push(prepAvgPage(c,s,f[0],f[1],pg)); pg++; });
+      ch.forEach(function(f){ out.push(prepGatherPage(c,s,f[0],f[1],pg)); pg++; });
+    }
+    if(opt.close){ out.push(prepClosePage(c,s)); pg++; }
     return out;
   } finally { PR_MODE=false; }
 }
@@ -5188,7 +5250,8 @@ function prepAction(a,el){
   if(a==='ppavgs'){ if(!payGate()) return true; go({v:'prepavgs',c:c.id,s:el.dataset.s||view.s||'ar'}); return true; }
   if(a==='ppsheet'){ if(!payGate()) return true; go({v:'prepsheet',c:c.id,s:el.dataset.s||view.s||'ar'}); return true; }
   if(a==='pphowcalc'){ ppHowCalc(); return true; }
-  if(a==='ppprint'){ if(!payGate()) return true; const root=document.getElementById('printRoot'); if(root) root.innerHTML=prepSheets(c,el.dataset.s||view.s||'ar').join(''); printHintGo(); return true; }
+  if(a==='ppprint'){ if(!payGate()) return true; printPrepRegister(c,el.dataset.s||view.s||'ar'); return true; }
+  if(a==='pppdf'){ if(!payGate()) return true; exportPrepPdf(c,el.dataset.s||view.s||'ar'); return true; }
   if(a==='ppexcel'){ if(!payGate()) return true; prepXlsx(c,el.dataset.s||view.s||'ar'); return true; }
   if(a==='ppbackup'){ if(!payGate()) return true; prepBackup(c); return true; }
   if(a==='ppat'){
@@ -8685,6 +8748,7 @@ appEl.addEventListener('click',e=>{
   if(a==='reg'){ if(!payGate()) return; go({v:'reg',c:view.c||db.active}); return; }
   if(a==='regprev'){ go({v:'regprev',c:view.c||db.active}); return; }
   if(a==='regprint'){ if(!payGate()) return; printRegister(); return; }
+  if(a==='regpdf'){ if(!payGate()) return; exportRegPdf(); return; }
   if(a==='regxlsx'){ if(!payGate()) return; regXlsx(); return; }
   if(a==='doprint'){ if(!payGate()) return; printRegister(); return; }   /* أي طباعة من أي مكان = السجل الرسمي بس */
 });
@@ -9197,9 +9261,9 @@ const RG_ROWS=50;                              /* أقصى عدد صفوف في 
 /* الصفوف بعدد طلاب الفصل بس: مفيش صفوف فاضية، والمساحة اللي اتوفّرت بتكبر الصف والخط */
 function rgRowsN(c){ return Math.max(1,((c&&c.students)||[]).length); }
 const RG_PER=25;                               /* فصل كبير: بيتقسم على صفحتين (٢٥ في الصفحة) عشان الخانات والخط يبقوا أكبر — الفصل الصغير بيفضل صفحة واحدة */
-function rgFitStyle(n,kind){
+function rgFitStyle(n,kind,safe){
   const base=(kind==='att')?2.84:3.02;          /* ارتفاع الصف القديم (مم) */
-  const avail=(kind==='att')?146:152;           /* المساحة المتاحة للصفوف في A4 أفقي بعد الرأس والتذييل */
+  const avail=(kind==='att')?(safe?137:144):(safe?143:150); /* المساحة المتاحة للصفوف في A4 أفقي بعد الرأس والتذييل */
   const h=Math.max(base,avail/Math.max(n,1));    /* مفيش سقف: الصفوف تتمدد لملى الصفحة */
   const k=Math.min(1.85,Math.max(1,h/base));    /* معامل تكبير الخط (بحد أقصى ~١٤pt) */
   return `--rgh:${h.toFixed(2)}mm;--rgk:${k.toFixed(3)}`;
@@ -9214,11 +9278,14 @@ function rgP(v){ if(v===null||v===undefined||v==='') return ''; return ar(String
 function rgC(v){ return v===null||v===undefined?'':fmtC(v); }
 function rgName(c,i){ const s=c.students[i]; return s?esc(s.name):''; }
 function rgCell(v){ return v===''||v===null||v===undefined?'':esc(ar(v)); }
+function rgDirTxt(){ return stripPre(db.directorate,'مديرية'); }
+function rgAdminTxt(){ return stripPre(db.admin,'إدارة'); }
+function rgSchoolTxt(){ return stripPre(db.school,'مدرسة'); }
 function rgHead(c,title,sub){
   return `<div class="rg-head">
     <div class="rg-r">
-      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
-      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+      <div>إدارة: <b>${esc(rgAdminTxt()||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(rgSchoolTxt()||'.................')}</b></div>
     </div>
     <div class="rg-c">${title}<span class="rg-s">${sub||''}</span></div>
     <div class="rg-l">
@@ -9236,7 +9303,7 @@ function rgPage(inner,cls,style){ return `<section class="rgsheet ${cls||''}"${s
 let RG_TOT=0;
 function rgGradePage(c,a,b,last,from,to,pgNo){
   const ws=[]; for(let w=a;w<=b;w++) ws.push(w);
-  const nWeek=ws.length*5, nTail=last?11:0, nCols=nWeek+nTail;
+  const nWeek=ws.length*5, nTail=last?10:0, nCols=nWeek+nTail;
   let r1='<th class="rgm" rowspan="3">م</th><th class="rgn" rowspan="3">الأسماء</th>', r2='', r3='';
   ws.forEach(w=>{
     const wkShaded=[0,1,2,3].every(k=>shadeCol(c,k,w));
@@ -9287,7 +9354,7 @@ function rgGradePage(c,a,b,last,from,to,pgNo){
       <thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+
     `<div class="rg-pg">صفحة ${ar(pg)} من ${ar(RG_TOT||RG_PAGES.length)}</div>`;
-  return rgPage(inner,'rg-land',rgFitStyle(i1-i0,'gr'));
+  return rgPage(inner,'rg-land',rgFitStyle(i1-i0,'gr',poGet('pri').safe));
 }
 
 /* ---------- صفحة غياب ---------- */
@@ -9323,7 +9390,7 @@ function rgAttPage(c,a,b,from,to,pgNo){
       <thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead><tbody>${body}</tbody></table>`+
     rgFoot()+
     `<div class="rg-pg">صفحة ${ar(pg)} من ${ar(RG_TOT||RG_PAGES.length)}</div>`;
-  return rgPage(inner,'rg-land',rgFitStyle(i1-i0,'att'));
+  return rgPage(inner,'rg-land',rgFitStyle(i1-i0,'att',poGet('pri').safe));
 }
 
 /* ---------- الغلاف ---------- */
@@ -9332,9 +9399,9 @@ function rgCover(c){
   const inner=`<div class="rg-cover">
     <div class="rg-frame">
       <div class="rg-gov">
-        <div>مديرية التربية والتعليم بـ <b>${esc(db.directorate||'.................')}</b></div>
-        <div>إدارة <b>${esc(db.admin||'.................')}</b> التعليمية</div>
-        <div>مدرسة <b>${esc(db.school||'.................')}</b></div>
+        <div>مديرية التربية والتعليم بـ <b>${esc(rgDirTxt()||'.................')}</b></div>
+        <div>إدارة <b>${esc(rgAdminTxt()||'.................')}</b> التعليمية</div>
+        <div>مدرسة <b>${esc(rgSchoolTxt()||'.................')}</b></div>
       </div>
       <div class="rg-ctitle">سجل الدرجات والغياب</div>
       <div class="rg-csub">المرحلة الابتدائية</div>
@@ -9357,12 +9424,12 @@ function rgClose(c){
   const yr=esc(db.year||'');
   const inner=`<div class="rg-close">
     <div class="rg-govc">
-      <div>محافظة: <b>.................</b></div>
-      <div>إدارة: <b>${esc(db.admin||'.................')}</b></div>
-      <div>مدرسة: <b>${esc(db.school||'.................')}</b></div>
+      <div>محافظة: <b>${esc(rgDirTxt()||'.................')}</b></div>
+      <div>إدارة: <b>${esc(rgAdminTxt()||'.................')}</b></div>
+      <div>مدرسة: <b>${esc(rgSchoolTxt()||'.................')}</b></div>
     </div>
     <div class="rg-boxt">محضر غلق سجل الدرجات و الغياب للعام الدراسي <span style="white-space:nowrap">${yr}</span></div>
-    <p class="rg-p">أقر أنا: ..................................... معلم مادة ..................................... فصل .....................................</p>
+    <p class="rg-p">أقر أنا: <b>${esc(db.teacher||'.....................................')}</b> معلم مادة <b>${esc(db.subject||'.....................................')}</b> فصل <b>${esc(c.name||'.....................................')}</b></p>
     <p class="rg-p">للفصل الدراسي الأول للعام الدراسي ${yr} بأنني انتهيت من تدريس المنهج كاملاً، وأقر بأن درجات أعمال السنة مطابقة لمستوى تلاميذ الفصل الفعلي، و أي كشط أو شطب أو مزيل أو أي تعديلات في الدرجات تحت مسئوليتي و دون أدني مسئولية على لجنة النظام و المراقبة</p>
     <p class="rg-p rg-pr">وهذا إقرار مني بذلك</p>
     <p class="rg-p rg-pr">المقر بما فيه/ ......................................................</p>
@@ -9407,18 +9474,132 @@ function rgFitNames(root){
     });
   }catch(e){}
 }
-function regSheets(c){
+/* ============ خيارات الطباعة الموحّدة (ابتدائي + إعدادي) ============ */
+const PO_KEY='rased.printOpts.v1';
+function poDef(kind){
+  if(kind==='prep') return {cover:true,open:true,att:true,grades:true,avgs:true,close:true,weeks:[0,1,2,3,4],safe:false};
+  return {cover:true,grades:true,att:true,close:true,avgs:false,alt:false,weeks:[0,1,2,3,4],safe:false};
+}
+function poStore(){
+  try{ const r=JSON.parse(localStorage.getItem(PO_KEY)||'{}'); return (r&&typeof r==='object')?r:{}; }catch(e){ return {}; }
+}
+function poGet(kind){
+  const d=poDef(kind), s=poStore()[kind]||{};
+  const o=Object.assign({},d,s);
+  const maxI=(kind==='prep'?P_BLOCKS:RG_PAGES).length;
+  if(!Array.isArray(o.weeks)) o.weeks=d.weeks.slice();
+  o.weeks=o.weeks.filter(i=>Number.isInteger(i)&&i>=0&&i<maxI).sort((a,b)=>a-b);
+  return o;
+}
+function poSave(kind,opt){
+  const st=poStore(); st[kind]=opt;
+  try{ localStorage.setItem(PO_KEY,JSON.stringify(st)); }catch(e){}
+}
+function poPageOpts(labs){
+  const n=labs.length;
+  if(!n) return '<option value="0">لا توجد صفحات محددة</option>';
+  return labs.map((t,i)=>`<option value="${i}">صفحة ${i+1} من ${n} — ${esc(t)}</option>`).join('');
+}
+function poPanelHTML(kind,c,subKey,nPages){
+  const opt=poGet(kind);
+  const isPrep=(kind==='prep');
+  const blks=isPrep?P_BLOCKS:RG_PAGES;
+  const open=!!window.__poOpen;
+  const chip=(k,lbl)=>`<button type="button" class="popt-chip${opt[k]?' on':''}" data-po="${kind}:${k}">${opt[k]?'✓ ':''}${lbl}</button>`;
+  const allW=opt.weeks.length===blks.length;
+  const wkChips=`<button type="button" class="popt-chip${allW?' on':''}" data-pow="${kind}:all">${allW?'✓ ':''}كل الأسابيع</button>`+
+    blks.map((b,i)=>{ const on=opt.weeks.indexOf(i)>=0; return `<button type="button" class="popt-chip${on?' on':''}" data-pow="${kind}:${i}">${ar(b[0])}–${ar(b[1])}</button>`; }).join('');
+  const secs=isPrep
+    ? chip('cover','الغلاف')+chip('open','محضر الفتح')+chip('att','الغياب')+chip('grades','الدرجات')+chip('avgs','المتوسطات والتجميع')+chip('close','محضر الغلق')
+    : chip('cover','الغلاف')+chip('grades','الدرجات')+chip('att','الغياب')+chip('close','محضر الغلق')+chip('avgs','كشف المتوسطات')+chip('alt','الكشف البديل');
+  const sumTxt=`${ar(nPages)} صفحة${opt.safe?' · هوامش أمان':''}`;
+  return `<div class="popts${open?' open':''}" id="popts" data-pokind="${kind}" data-posub="${esc(subKey||'')}">
+    <button type="button" class="popt-hd" data-potog="1">
+      <span>خيارات الطباعة</span>
+      <span class="popt-sum" id="poptSum">${sumTxt}</span>
+      <span class="popt-chev">▾</span>
+    </button>
+    <div class="popt-bd">
+      <div class="popt-sec">
+        <div class="popt-lbl"><span>الأقسام المطلوب طباعتها</span></div>
+        <div class="popt-chips">${secs}</div>
+      </div>
+      <div class="popt-sec">
+        <div class="popt-lbl"><span>الأسابيع (للدرجات والغياب)</span></div>
+        <div class="popt-chips">${wkChips}</div>
+      </div>
+      <div class="popt-sec">
+        <div class="popt-lbl"><span>هوامش الورقة</span></div>
+        <div class="popt-chips">
+          <button type="button" class="popt-chip${!opt.safe?' on':''}" data-posafe="${kind}:0">${!opt.safe?'✓ ':''}عادي (أكبر مساحة للجدول)</button>
+          <button type="button" class="popt-chip${opt.safe?' on':''}" data-posafe="${kind}:1">${opt.safe?'✓ ':''}هوامش أمان (للطابعات اللي بتقص الحواف)</button>
+        </div>
+      </div>
+      <div class="popt-presets">
+        <button type="button" class="popt-pre" data-popre="${kind}:full">السجل الرسمي كامل</button>
+        <button type="button" class="popt-pre" data-popre="${kind}:grades">الدرجات فقط</button>
+        <button type="button" class="popt-pre" data-popre="${kind}:att">الغياب فقط</button>
+      </div>
+    </div>
+  </div>`;
+}
+function poRefreshUI(kind){
+  const isPrep=(kind==='prep');
+  const c=isPrep?pclass(view.c):getClass(); if(!c) return;
+  const subKey=isPrep?(view.s||'ar'):'';
+  const opt=poGet(kind);
+  const sheets=isPrep?prepSheets(c,subKey,opt):regSheets(c,opt);
+  const labs=isPrep?prepPageLabels(c,subKey,opt):rgPageLabels(c,opt);
+  const panel=document.getElementById('popts');
+  if(panel) panel.outerHTML=poPanelHTML(kind,c,subKey,labs.length);
+  const box=document.getElementById('rgpv');
+  if(box){
+    box.classList.toggle('rg-safe',!!opt.safe);
+    box.innerHTML=sheets.length?sheets.join(''):'<div class="card tight" style="text-align:center;color:var(--ink2)">اختار صفحة واحدة على الأقل من خيارات الطباعة فوق.</div>';
+    rgFitNames(box);
+  }
+  const jump=document.getElementById('rgpjump');
+  if(jump) jump.innerHTML=poPageOpts(labs);
+  window.__rgPage=0;
+  rgPrevMount();
+  if(!labs.length){
+    const sub=document.querySelector('.top .ttl span');
+    if(sub) sub.textContent='صفحة 0 من 0';
+  }
+}
+function rgSelectedPages(opt){
+  const wks=(opt&&Array.isArray(opt.weeks))?opt.weeks:RG_PAGES.map((_,i)=>i);
+  return RG_PAGES.filter((_,i)=>wks.indexOf(i)>=0);
+}
+function regSheets(c,opt){
+  opt=opt||poGet('pri');
   PR_MODE=true;
   try{
     const ch=rgChunks(c);
-    RG_TOT=1+RG_PAGES.length*ch.length*2+1;
-    const out=[rgCover(c)];
-    let pg=2;
-    RG_PAGES.forEach(([a,b])=>{ ch.forEach(([f,t])=>{ out.push(rgGradePage(c,a,b,b===18,f,t,pg)); pg++; }); });
-    RG_PAGES.forEach(([a,b])=>{ ch.forEach(([f,t])=>{ out.push(rgAttPage(c,a,b,f,t,pg)); pg++; }); });
-    out.push(rgClose(c));
+    const pgs=rgSelectedPages(opt);
+    const altN=Math.ceil(Math.max((c.students||[]).length,1)/25);
+    RG_TOT=(opt.cover?1:0)+pgs.length*ch.length*((opt.grades?1:0)+(opt.att?1:0))+(opt.avgs?altN:0)+(opt.alt?altN:0)+(opt.close?1:0);
+    const out=[];
+    let pg=1;
+    if(opt.cover){ out.push(rgCover(c)); pg++; }
+    if(opt.grades) pgs.forEach(([a,b])=>{ ch.forEach(([f,t])=>{ out.push(rgGradePage(c,a,b,b===18,f,t,pg)); pg++; }); });
+    if(opt.att) pgs.forEach(([a,b])=>{ ch.forEach(([f,t])=>{ out.push(rgAttPage(c,a,b,f,t,pg)); pg++; }); });
+    if(opt.avgs){ out.push(sheetAvgs(c)); pg+=altN; }
+    if(opt.alt){ out.push(sheetAlt(c)); pg+=altN; }
+    if(opt.close){ out.push(rgClose(c)); pg++; }
     return out;
   } finally { PR_MODE=false; }
+}
+function preparePrintRoot(html,safe){
+  const root=document.getElementById('printRoot');
+  if(!root) return null;
+  root.classList.toggle('rg-safe',!!safe);
+  root.innerHTML=html;
+  /* قياس الأسماء في حاوية مؤقتة خارج الشاشة لأن #printRoot بيكون display:none */
+  root.style.cssText='display:block;position:fixed;left:-99999px;top:0;visibility:hidden;background:#fff;color:#000';
+  rgFitNames(root);
+  root.style.cssText='';
+  return root;
 }
 function printHintGo(){
   if(document.getElementById('prHint')) { return; }
@@ -9439,6 +9620,9 @@ function printHintGo(){
 }
 function printRegister(){
   const c=getClass(); if(!c){ toast('اختر فصل الأول'); return; }
+  const opt=poGet('pri');
+  const sheets=regSheets(c,opt);
+  if(!sheets.length){ toast('اختار صفحة واحدة على الأقل من خيارات الطباعة'); return; }
   const q=printCheck(c);
   if(q.miss||q.over){
     const bits=[];
@@ -9446,10 +9630,176 @@ function printRegister(){
     if(q.over) bits.push('فيه '+ar(q.over)+' خانة أكبر من الحد');
     if(!confirm(bits.join(' و')+'، تحب تطبعي كده؟')) return;
   }
-  const root=document.getElementById('printRoot');
-  root.innerHTML=regSheets(c).join(''); rgFitNames(root);
+  preparePrintRoot(sheets.join(''),opt.safe);
   printHintGo();
 }
+function printPrepRegister(c,k){
+  if(!c){ toast('اختر فصل الأول'); return; }
+  const opt=poGet('prep');
+  const sheets=prepSheets(c,k,opt);
+  if(!sheets.length){ toast('اختار صفحة واحدة على الأقل من خيارات الطباعة'); return; }
+  preparePrintRoot(sheets.join(''),opt.safe);
+  printHintGo();
+}
+/* ============ تصدير PDF مباشر بدون نت أو مكتبات خارجية (A4 أفقي) ============ */
+function buildPdfFromJpegs(pages){
+  const enc=new TextEncoder();
+  const chunks=[]; let off=0;
+  const pushStr=s=>{ const b=enc.encode(s); chunks.push(b); off+=b.length; };
+  const pushBin=b=>{ chunks.push(b); off+=b.length; };
+  const PW='841.89', PH='595.28'; /* A4 Landscape بالـ pt */
+  const n=pages.length, totalObjs=2+n*3, offsets=new Array(totalObjs+1);
+  pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+  offsets[1]=off; pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  const kids=pages.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+  offsets[2]=off; pushStr('2 0 obj\n<< /Type /Pages /Kids ['+kids+'] /Count '+n+' >>\nendobj\n');
+  for(let i=0;i<n;i++){
+    const p=pages[i], b=3+i*3;
+    offsets[b]=off;
+    pushStr(b+' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 '+(b+1)+' 0 R >> >> /Contents '+(b+2)+' 0 R >>\nendobj\n');
+    offsets[b+1]=off;
+    pushStr((b+1)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.bytes.length+' >>\nstream\n');
+    pushBin(p.bytes);
+    pushStr('\nendstream\nendobj\n');
+    const cs='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q\n';
+    offsets[b+2]=off;
+    pushStr((b+2)+' 0 obj\n<< /Length '+cs.length+' >>\nstream\n'+cs+'endstream\nendobj\n');
+  }
+  const xrefOff=off;
+  pushStr('xref\n0 '+(totalObjs+1)+'\n0000000000 65535 f \n');
+  for(let i=1;i<=totalObjs;i++) pushStr(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+  pushStr('trailer\n<< /Size '+(totalObjs+1)+' /Root 1 0 R >>\nstartxref\n'+xrefOff+'\n%%EOF\n');
+  return new Blob(chunks,{type:'application/pdf'});
+}
+async function exportSheetsPdf(html,filename,safe){
+  if(window.__pdfBusy){ toast('جاري تجهيز الملف...'); return; }
+  window.__pdfBusy=true;
+  const box=document.createElement('div');
+  box.className=safe?'rg-safe':'';
+  box.style.cssText='position:fixed;left:-99999px;top:0;visibility:hidden;background:#fff;color:#000';
+  box.innerHTML=html;
+  document.body.appendChild(box);
+  try{
+    rgFitNames(box);
+    const els=[...box.querySelectorAll('.rgsheet,.sheet')];
+    if(!els.length){ toast('اختار صفحة واحدة على الأقل'); return; }
+    const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/]]>/g,']]&gt;');
+    const W=1123, H=794, scale=2;
+    const cv=document.createElement('canvas'); cv.width=W*scale; cv.height=H*scale;
+    const ctx=cv.getContext('2d');
+    const pages=[];
+    for(let i=0;i<els.length;i++){
+      toast('جاري تجهيز PDF... صفحة '+ar(i+1)+' من '+ar(els.length));
+      const xhtml=new XMLSerializer().serializeToString(els[i]);
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'">'+
+        '<foreignObject width="100%" height="100%">'+
+        '<div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" class="'+(safe?'rg-safe':'')+'" style="width:'+W+'px;height:'+H+'px;background:#fff;color:#000;margin:0;padding:0">'+
+        '<style><![CDATA['+css+
+        '\n:root,html,body,.rgsheet,.sheet,.rgsheet .rgtab th,.rgsheet .rgtab td{--card:#fff;--paper:#fff;background:#fff!important;color:#000!important;}'+
+        '\n.rgsheet .rgtab th.rgsh,.rgsheet .rgtab td.rgsh{background:#d8d8d8!important;}'+
+        '\n.sheet .nmk{display:none!important;}'+
+        ']]></style>'+xhtml+'</div></foreignObject></svg>';
+      const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      const img=new Image();
+      await new Promise((res,rej)=>{ img.onload=res; img.onerror=()=>rej(new Error('svg')); img.src=url; });
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      const b64=cv.toDataURL('image/jpeg',0.90).split(',')[1];
+      const bin=atob(b64), bytes=new Uint8Array(bin.length);
+      for(let j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
+      pages.push({w:cv.width,h:cv.height,bytes});
+      await new Promise(r=>setTimeout(r,0));
+    }
+    const blob=buildPdfFromJpegs(pages);
+    const fname=String(filename||'سجل-رصد').replace(/[\\/:*?"<>|]/g,'_')+'.pdf';
+    const isTouch=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+    if(isTouch&&navigator.canShare&&navigator.share){
+      try{
+        const file=new File([blob],fname,{type:'application/pdf'});
+        if(navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:fname});
+          toast('تم تجهيز ملف PDF بنجاح');
+          return;
+        }
+      }catch(shErr){ if(shErr&&shErr.name==='AbortError') return; }
+    }
+    const a=document.createElement('a');
+    const dlUrl=URL.createObjectURL(blob);
+    a.href=dlUrl; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(dlUrl),4000);
+    toast('تم تنزيل ملف PDF ('+ar(pages.length)+' صفحة A4 أفقي)');
+  }catch(e){
+    toast('تعذّر الحفظ المباشر — جرب زرار الطباعة');
+  }finally{
+    box.remove();
+    window.__pdfBusy=false;
+  }
+}
+function exportRegPdf(){
+  const c=getClass(); if(!c){ toast('اختر فصل الأول'); return; }
+  const opt=poGet('pri');
+  const sheets=regSheets(c,opt);
+  if(!sheets.length){ toast('اختار صفحة واحدة على الأقل من خيارات الطباعة'); return; }
+  exportSheetsPdf(sheets.join(''),'سجل-'+(c.name||'الفصل')+'-'+(db.subject||'رصد'),opt.safe);
+}
+function exportPrepPdf(c,k){
+  if(!c){ toast('اختر فصل الأول'); return; }
+  const s=psubOf(k), opt=poGet('prep');
+  const sheets=prepSheets(c,k,opt);
+  if(!sheets.length){ toast('اختار صفحة واحدة على الأقل من خيارات الطباعة'); return; }
+  exportSheetsPdf(sheets.join(''),'سجل-إعدادي-'+(c.name||'الفصل')+'-'+s.n,opt.safe);
+}
+document.addEventListener('click',function(ev){
+  const t=ev.target; if(!t||!t.closest) return;
+  const tog=t.closest('[data-potog]');
+  if(tog){
+    const p=tog.closest('.popts'); if(!p) return;
+    window.__poOpen=!p.classList.contains('open');
+    p.classList.toggle('open',window.__poOpen);
+    return;
+  }
+  const cb=t.closest('[data-po]');
+  if(cb){
+    const [kind,k]=cb.getAttribute('data-po').split(':');
+    const opt=poGet(kind); opt[k]=!opt[k]; poSave(kind,opt);
+    window.__poOpen=true; poRefreshUI(kind); return;
+  }
+  const wb=t.closest('[data-pow]');
+  if(wb){
+    const [kind,v]=wb.getAttribute('data-pow').split(':');
+    const opt=poGet(kind), blks=(kind==='prep'?P_BLOCKS:RG_PAGES);
+    if(v==='all'){ opt.weeks=(opt.weeks.length===blks.length)?[]:blks.map((_,i)=>i); }
+    else{
+      const idx=parseInt(v,10);
+      const pos=opt.weeks.indexOf(idx);
+      if(pos>=0) opt.weeks.splice(pos,1); else opt.weeks.push(idx);
+      opt.weeks.sort((a,b)=>a-b);
+    }
+    poSave(kind,opt); window.__poOpen=true; poRefreshUI(kind); return;
+  }
+  const sb=t.closest('[data-posafe]');
+  if(sb){
+    const [kind,v]=sb.getAttribute('data-posafe').split(':');
+    const opt=poGet(kind); opt.safe=(v==='1'); poSave(kind,opt);
+    window.__poOpen=true; poRefreshUI(kind); return;
+  }
+  const pb=t.closest('[data-popre]');
+  if(pb){
+    const [kind,mode]=pb.getAttribute('data-popre').split(':');
+    const blks=(kind==='prep'?P_BLOCKS:RG_PAGES).map((_,i)=>i);
+    const cur=poGet(kind);
+    let opt=poDef(kind); opt.safe=cur.safe; opt.weeks=blks;
+    if(mode==='grades'){
+      if(kind==='prep') opt={cover:false,open:false,att:false,grades:true,avgs:true,close:false,weeks:blks,safe:cur.safe};
+      else opt={cover:false,grades:true,att:false,close:false,avgs:false,alt:false,weeks:blks,safe:cur.safe};
+    }else if(mode==='att'){
+      if(kind==='prep') opt={cover:false,open:false,att:true,grades:false,avgs:false,close:false,weeks:blks,safe:cur.safe};
+      else opt={cover:false,grades:false,att:true,close:false,avgs:false,alt:false,weeks:blks,safe:cur.safe};
+    }
+    poSave(kind,opt); window.__poOpen=true; poRefreshUI(kind); return;
+  }
+});
 
 /* ============ إكسل السجل الرسمي (٣ أوراق في ملف واحد) ============ */
 const RG_STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
@@ -9684,7 +10034,7 @@ function regXlsx(){
 /* ---------- شاشة السجل الرسمي + المعاينة ---------- */
 function scrReg(){
   const c=getClass(); if(!c) return scrHome();
-  const pages=1+RG_PAGES.length*2+1;
+  const pages=rgPageLabels(c).length;
   return topBar('السجل الرسمي',(c.name||'')+' · A4',{})+`<div class="wrap">
     <div class="card tight">
       <div style="font-size:13.5px;line-height:1.8;color:var(--ink2)">
@@ -9696,6 +10046,7 @@ function scrReg(){
     <button class="btn c-teal wide" data-a="regprev">معاينة السجل كامل</button>
     <div class="row" style="margin-top:10px">
       <button class="btn c-green" data-a="regprint" style="flex:1">طباعة</button>
+      <button class="btn c-teal" data-a="regpdf" style="flex:1">حفظ PDF</button>
       <button class="btn c-blue" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
     </div>
     <div class="hint" style="margin:10px 4px 24px">الإكسل ملف واحد فيه 3 أوراق: سجل الدرجات، سجل الغياب، محضر الغلق — بنفس ترتيب الورقة، والدرجات أرقام تقدر تحسب عليها.</div>
@@ -9703,14 +10054,19 @@ function scrReg(){
 }
 function scrRegPrev(){
   const c=getClass(); if(!c) return scrHome();
-  const nP=rgPageLabels(c).length;
-  return topBar('معاينة السجل','صفحة 1 من '+nP+' · زي الطباعة بالظبط',{})+`<div class="wrap">
-    <div class="row" style="margin-bottom:12px">
+  const opt=poGet('pri');
+  const sheets=regSheets(c,opt);
+  const labs=rgPageLabels(c,opt);
+  const nP=labs.length;
+  return topBar('معاينة السجل','صفحة '+(nP?1:0)+' من '+nP+' · زي الطباعة بالظبط',{})+`<div class="wrap">
+    <div class="row" style="margin-bottom:10px;gap:8px">
       <button class="btn c-green" data-a="regprint" style="flex:1">طباعة</button>
-      <button class="btn c-blue" data-a="regxlsx" style="flex:1">تنزيل إكسل</button>
+      <button class="btn c-teal" data-a="regpdf" style="flex:1">حفظ PDF</button>
+      <button class="btn c-blue" data-a="regxlsx" style="flex:.85">إكسل</button>
     </div>
-    <div class="hint" id="rgPrintNote" style="margin:0 4px 12px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:10px 12px;color:var(--warn);line-height:1.8">
-      <b>قبل ما تحفظ PDF:</b> في نافذة الطباعة اختار ورق <b>A4</b> واتجاه <b>«أفقي / Landscape»</b> — كده الجدول كله بيطلع كامل من غير ما يتقص.
+    ${poPanelHTML('pri',c,'',nP)}
+    <div class="hint" id="rgPrintNote" style="margin:0 4px 10px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:9px 12px;color:var(--warn);line-height:1.7;font-size:12.5px">
+      <b>نصيحة:</b> زرار <b>«حفظ PDF»</b> بيجهّز ملف A4 أفقي جاهز للمطبعة مباشرة، وفي الطباعة العادية اختار ورق <b>A4</b> واتجاه <b>أفقي / Landscape</b>.
     </div>
     <div class="rgbars" id="rgbars">
     <div class="rgzbar" id="rgzbar">
@@ -9721,11 +10077,11 @@ function scrRegPrev(){
     </div>
     <div class="rgnav" id="rgnav">
       <button class="rgzbtn" data-rgnav="prev" aria-label="الصفحة السابقة">›</button>
-      <select class="rgpjump" id="rgpjump" aria-label="انتقال لصفحة">${rgPageOpts(c)}</select>
+      <select class="rgpjump" id="rgpjump" aria-label="انتقال لصفحة">${poPageOpts(labs)}</select>
       <button class="rgzbtn" data-rgnav="next" aria-label="الصفحة التالية">‹</button>
     </div>
     </div>
-    <div class="rgpv" id="rgpv">${regSheets(c).join('')}</div>
+    <div class="rgpv${opt.safe?' rg-safe':''}" id="rgpv">${sheets.length?sheets.join(''):'<div class="card tight" style="text-align:center;color:var(--ink2)">اختار صفحة واحدة على الأقل من خيارات الطباعة فوق.</div>'}</div>
     <div class="hint" style="margin:10px 4px 24px">دي نفس الصفحات اللي هتطلع في الطباعة، بنفس المقاسات (A4). كبّري و صغّري بالزرارين أو بإصبعين على الشاشة. للتنقل بين الصفحات: الأسهم أو القائمة أو سحب بإصبعك (عند ١٠٠٪)، ولما تكبّري السحب بيحرّك جوه الصفحة. الزوم للمعاينة بس — الطباعة وملف الإكسل مش بيتأثروا.</div>
   </div>`;
 }
@@ -9759,17 +10115,21 @@ function rgzStep(d){
   rgzSet(nx);
 }
 /* ==== تنقل بين صفحات المعاينة ==== */
-function rgPageLabels(c){   /* أرقام لاتينية هنا عن قصد: ٥ العربي بتتلخبط مع ٠ */
-  const out=['الغلاف'];
-  const ch=rgChunks(c).length;
-  RG_PAGES.forEach(([a,b])=>{ for(let k=0;k<ch;k++) out.push('درجات '+a+'-'+b+(ch>1?' ('+(k+1)+')':'')); });
-  RG_PAGES.forEach(([a,b])=>{ for(let k=0;k<ch;k++) out.push('غياب '+a+'-'+b+(ch>1?' ('+(k+1)+')':'')); });
-  out.push('محضر الغلق');
+function rgPageLabels(c,opt){   /* أرقام لاتينية هنا عن قصد: ٥ العربي بتتلخبط مع ٠ */
+  opt=opt||poGet('pri');
+  const out=[];
+  const ch=rgChunks(c).length, pgs=rgSelectedPages(opt);
+  const altN=Math.ceil(Math.max((c.students||[]).length,1)/25);
+  if(opt.cover) out.push('الغلاف');
+  if(opt.grades) pgs.forEach(([a,b])=>{ for(let k=0;k<ch;k++) out.push('درجات '+a+'-'+b+(ch>1?' ('+(k+1)+')':'')); });
+  if(opt.att) pgs.forEach(([a,b])=>{ for(let k=0;k<ch;k++) out.push('غياب '+a+'-'+b+(ch>1?' ('+(k+1)+')':'')); });
+  if(opt.avgs) for(let k=0;k<altN;k++) out.push('كشف المتوسطات'+(altN>1?' ('+(k+1)+')':''));
+  if(opt.alt) for(let k=0;k<altN;k++) out.push('الكشف البديل'+(altN>1?' ('+(k+1)+')':''));
+  if(opt.close) out.push('محضر الغلق');
   return out;
 }
 function rgPageOpts(c){
-  const labs=rgPageLabels(c), n=labs.length;
-  return labs.map((t,i)=>`<option value="${i}">صفحة ${i+1} من ${n} — ${esc(t)}</option>`).join('');
+  return poPageOpts(rgPageLabels(c));
 }
 function rgNavSync(){
   const box=document.getElementById('rgpv'); if(!box) return;
@@ -9801,7 +10161,7 @@ function rgNavStep(d){ rgNavTo((window.__rgPage||0)+d); }
 function rgFit(){
   const box=document.getElementById('rgpv'); if(!box) return;
   const w=Math.max(120,box.clientWidth-16), z=rgzGet();   /* ١٦ = بادنج المعاينة */
-  [...box.querySelectorAll('.rgsheet')].forEach(sh=>{
+  [...box.querySelectorAll('.rgsheet,.sheet')].forEach(sh=>{
     const pw=sh.offsetWidth, ph=sh.offsetHeight; if(!pw) return;
     const s=Math.min(1,(w-2)/pw)*z;
     sh.style.transform='scale('+s+')';
@@ -9813,12 +10173,13 @@ function rgFit(){
 }
 function rgPrevMount(){
   const box=document.getElementById('rgpv'); if(!box) return;
-  [...box.querySelectorAll('.rgsheet')].forEach(sh=>{
+  [...box.querySelectorAll('.rgsheet,.sheet')].forEach(sh=>{
     if(sh.parentElement&&sh.parentElement.classList.contains('rgpvpg')) return;
     const holder=document.createElement('div'); holder.className='rgpvpg';
     sh.parentNode.insertBefore(holder,sh); holder.appendChild(sh);
   });
   rgFit();
+  rgNavSync();
   if(!window.__rgFitOn){ window.__rgFitOn=1; window.addEventListener('resize',()=>{ if(document.getElementById('rgpv')) rgFit(); }); }
   if(box.__rgz) return;
   box.__rgz=1;
