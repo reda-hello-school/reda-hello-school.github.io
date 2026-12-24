@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T18:57:44.200Z",
+ "generated_at": "2026-12-24T21:58:34.576Z",
  "timezone": "Africa/Cairo (UTC+2)",
  "day": "2026-12-24",
  "hours": [
@@ -37,15 +37,15 @@
   },
   {
    "hour": 8,
-   "count": 25
+   "count": 26
   },
   {
    "hour": 9,
-   "count": 21
+   "count": 22
   },
   {
    "hour": 10,
-   "count": 12
+   "count": 13
   },
   {
    "hour": 11,
@@ -89,25 +89,25 @@
   },
   {
    "hour": 21,
-   "count": 0
+   "count": 17
   },
   {
    "hour": 22,
-   "count": 0
+   "count": 16
   },
   {
    "hour": 23,
-   "count": 0
+   "count": 17
   }
  ],
- "total_today": 325,
+ "total_today": 378,
  "peak": {
   "hour": 7,
   "count": 45
  },
  "yesterday": {
   "day": "2026-12-23",
-  "total": 387
+  "total": 391
  },
  "unknown_hours": 0
 }
