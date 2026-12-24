@@ -49,10 +49,25 @@ self.addEventListener('push',function(e){
   const title=d.title||'رصد الدرجات';
   const body=d.body||'عندك رسالة جديدة';
   const url=d.url||'./';
+  const kind=d.kind||'msg';
+  /* صوت واهتزاز: الإشعار بيطلع في قناة عالية الأهمية، والاهتزاز واضح، ويفضل على الشاشة لحد ما تتفتح */
+  const vib=d.vibrate||[250,120,250,120,250];
   e.waitUntil(self.registration.showNotification(title,{
-    body:body, icon:'./icon-192.png', badge:'./icon-192.png', tag:d.tag||'rased-push', renotify:true, data:{url:url}
+    body:body,
+    icon:'./icon-192.png',
+    badge:'./icon-192.png',
+    tag:d.tag||('rased-'+kind),
+    renotify:true,
+    requireInteraction:true,
+    silent:false,
+    vibrate:vib,
+    dir:'rtl',
+    lang:'ar',
+    timestamp:Date.now(),
+    data:{url:url,kind:kind}
   }));
 });
+
 /* ضغطة على الإشعار تفتح التطبيق على الشات */
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
