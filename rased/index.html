@@ -1111,7 +1111,7 @@ const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','ال�
 const WKNAME=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
 'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];
 
-const BUILD='v453';
+const BUILD='v454';
 const DEF=()=>({
   v:1, teacher:'', school:'', subject:'', admin:'', directorate:'',
   year:'2026 / 2027', start:'2026-09-12',
@@ -6739,7 +6739,7 @@ function scrLic(){
 const PAY_BASE=PAY_API.replace(/\/activate$/,'');
 const ADM_SHOW=true;   /* قسم الإدارة والمراسلات: مش بيتنشر قبل مراجعة رضا */
 const ADMTOK='rased.admtok';
-const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:'',logins:null};
+const ADM={ok:false,tried:false,na:false,auth:false,codes:null,sales:null,threads:null,msgs:null,msg:null,msgNa:false,dev:'',who:'',busy:false,noTok:false,opens:null,rep:null,repBusy:false,repOpen:'',sent:null,sentBusy:false,sentOpen:'',editId:'',delId:'',logins:null,codeDevs:{}};
 let ADMDEVS=[];
 function admDevsLoad(){
   try{
@@ -6862,6 +6862,21 @@ function admBubble(m,admin){
       '<button class="btn ghost sm" data-a="admmsgedit" data-id="'+esc(m.id)+'">تعديل</button>'+
       '<button class="btn ghost sm" data-a="admmsgdel" data-id="'+esc(m.id)+'" style="color:var(--danger)">'+(String(ADM.delId)===String(m.id)?'تأكيد المسح':'مسح')+'</button></div>'):'')+
     '</div>';
+}
+function admDevInfo(dev){
+  try{
+    const codes=ADM.codes||[], want=String(dev||'');
+    for(let i=0;i<codes.length;i++){
+      const ds=(ADM.codeDevs&&ADM.codeDevs[String(codes[i].code||'')])||[];
+      if(ds.indexOf(want)>=0) return codes[i];
+    }
+  }catch(e){}
+  return null;
+}
+function admDevLabel(dev){
+  const c=admDevInfo(dev);
+  if(!c) return '';
+  return String(c.buyerName||'').trim()||'';
 }
 function admLoginCard(){
   if(admLocked()) return `<div class="card tight" style="text-align:center">
@@ -7035,7 +7050,7 @@ function scrAdm(){
       ${threads===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(threads.length?threads.map(function(t){
         const u=Number(t.unread)||0;
         return '<button data-a="admthread" data-dev="'+esc(t.deviceId||'')+'" style="display:block;width:100%;text-align:start;background:'+(u?'var(--teal-soft)':'#fff')+';border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:6px;font:inherit">'+
-          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:12.5px;direction:ltr;unicode-bidi:isolate">'+esc(t.deviceId||'')+'</b>'+(u?'<span style="background:var(--danger);color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(u)+'</span>':'')+'</div>'+
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:12.5px">'+esc(admDevLabel(t.deviceId)||t.deviceId||'')+'</b>'+(u?'<span style="background:var(--danger);color:#fff;border-radius:9px;padding:1px 7px;font-size:12px">'+admCount(u)+'</span>':'')+'</div>'+
           '<div class="tiny" style="color:var(--ink2);margin-top:3px">'+esc(String(t.lastText||'').slice(0,52))+'</div>'+
           '<div class="tiny" style="color:var(--ink2);margin-top:2px;opacity:.8">'+esc(admWhen(t.lastAt))+'</div></button>';
       }).join(''):'<div class="tiny" style="color:var(--ink2)">مفيش رسايل لسه.</div>')}
@@ -7056,6 +7071,16 @@ function scrAdm(){
             '<b dir="ltr" style="unicode-bidi:isolate;font-family:ui-monospace,Menlo,monospace;font-size:13.5px">'+esc(c.code||'')+'</b>'+
             '<span class="tiny" style="font-weight:800;color:'+(off?'var(--danger)':(n?'var(--ok)':'var(--warn)'))+'">'+(off?'موقوف':(n?'مفعّل':'لسه'))+'</span></div>'+
           '<div class="tiny" style="color:var(--ink2);margin-top:3px">'+esc(c.buyerName||'—')+(c.buyerPhone?' · '+esc(c.buyerPhone):'')+(n?' · '+admCount(n)+'/'+admCount(c.maxDevices||1)+' جهاز':'')+(c.amount?' · '+admCount(c.amount)+' جنيه':'')+'</div>'+
+          (function(){
+            const ds=(ADM.codeDevs&&ADM.codeDevs[String(c.code||'')])||[];
+            if(!ds.length) return '';
+            return '<div class="row" style="margin-top:6px;flex-wrap:wrap">'+ds.slice(0,3).map(function(d){
+              const th=(ADM.threads||[]).filter(function(t){ return String(t.deviceId)===String(d); })[0]||null;
+              const u=th?(Number(th.unread)||0):0;
+              const lab=(ds.length>1?('شات '+String(d).slice(-4)):'شات')+(u?(' ('+admCount(u)+')'):'');
+              return '<button class="btn '+(u?'c-orange':'ghost')+' sm" data-a="admthread" data-dev="'+esc(d)+'">'+esc(lab)+'</button>';
+            }).join('')+'</div>';
+          })()+
           '<div class="row" style="margin-top:6px">'+
             '<button class="btn ghost sm" data-a="admcopy" data-code="'+esc(c.code||'')+'">انسخ</button>'+
             '<button class="btn ghost sm" data-a="admfree" data-code="'+esc(c.code||'')+'">فك الأجهزة</button>'+
@@ -7095,7 +7120,9 @@ function scrAdmMsg(){
   const ms=ADM.msgs;
   return topBar('محادثة','',{})+`<div class="wrap">
     <div class="card tight">
-      <div class="tiny" style="color:var(--ink2);direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,monospace">${esc(ADM.dev||'')}</div>
+      ${(()=>{ const c=admDevInfo(ADM.dev); if(!c) return ''; return '<div style="font-weight:800;font-size:14px">'+esc(String(c.buyerName||'').trim()||'جهاز من غير اسم')+'</div>'+
+        '<div class="tiny" style="color:var(--ink2);margin-top:2px">'+esc(String(c.code||''))+(c.buyerPhone?(' · '+esc(String(c.buyerPhone))):'')+'</div>'; })()}
+      <div class="tiny" style="color:var(--ink2);direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,monospace;margin-top:4px">${esc(ADM.dev||'')}</div>
       <div style="margin-top:10px;max-height:52vh;overflow:auto">
         ${ms===null?'<div class="tiny" style="color:var(--ink2)">جارٍ التحميل…</div>':(ms.length?ms.map(function(m){ return admBubble(m,true); }).join(''):'<div class="tiny" style="color:var(--ink2);line-height:1.9">مفيش محادثة كاملة من السيرفر — آخر رسالة: '+esc(ADM.who||'—')+'</div>')}
       </div>
@@ -7158,6 +7185,9 @@ async function admLoad(){
       const s=await admApi('/admin/sales'); ADM.sales=(s.data&&!s.na&&!s.auth)?s.data:null;
       const t=await admApi('/admin/msgs'); ADM.threads=(t.data&&!t.na&&!t.auth)?((t.data.threads||[]).filter(function(x){ return !/^dmxzTEST/i.test(String((x&&x.deviceId)||'')); })):[];
       const o=await admApi('/admin/opens'); ADM.opens=(o.data&&!o.na&&!o.auth)?o.data:null;
+      const li=await admApi('/admin/list'); const map={};
+      if(li.data&&li.data.codes){ li.data.codes.forEach(function(c){ map[String(c.code||'')]=((c.devices||[]).map(function(d){ return String((d&&d.id)||d||''); }).filter(Boolean)); }); }
+      ADM.codeDevs=map;
       admSentLoad();
     }
   }
