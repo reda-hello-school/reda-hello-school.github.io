@@ -143,6 +143,19 @@ for(const t of threads){
   }
 }
 
+/* الاشتراكات اللي بتتسجل على السيرفر (مش في الرسايل) */
+try{
+  const ps = await api('/admin/pushsubs', token);
+  for (const x of (ps.subs||[])) {
+    if (x.kind === 'admin') {
+      if (!admSubs.some(a=>a.endpoint===x.endpoint)) admSubs.push({endpoint:x.endpoint, keys:x.keys, dev:x.deviceId});
+    } else if (x.endpoint && !teacherSubs.some(t=>t.sub.endpoint===x.endpoint)) {
+      teacherSubs.push({dev:x.deviceId, sub:{endpoint:x.endpoint, keys:x.keys, types:(x.types&&Object.keys(x.types).length?x.types:{reply:1,bcast:1,upd:1,alert:1})}});
+    }
+  }
+}catch(e){ console.log('pushsubs skip'); }
+
+
 /* ===== قراءة فايربيز: الشات الجماعي + الإعلان + طلبات الخدمات ===== */
 let chatAdmMax=0, annTs=0, annText='', svcMax=0;
 try{
