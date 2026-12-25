@@ -1,4 +1,6 @@
 const C='rased-v455';
+const VAPID='BM4bIOA4lQxovENUiISalxKBgp_rxcWNWtophqw5EdKYicN2lOWFZXWbsLIDi9Cedc191sD2rPE7_eNSNvtTxFA';
+function VU8(t){try{const e='='.repeat((4-t.length%4)%4),n=atob((t+e).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(n.length);for(let i=0;i<n.length;i++)a[i]=n.charCodeAt(i);return a}catch(e){return null}}
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp'];
 self.addEventListener('install',e=>{
@@ -66,6 +68,17 @@ self.addEventListener('push',function(e){
     timestamp:Date.now(),
     data:{url:url,kind:kind}
   }));
+});
+
+/* لو المتصفح بدّل الاشتراك لوحده: نسجّل الجديد ونبعته للسيرفر لما التطبيق يفتح */
+self.addEventListener('pushsubscriptionchange',function(e){
+  e.waitUntil((async function(){
+    try{
+      const k=VU8(VAPID);
+      if(!k) return;
+      await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+    }catch(err){}
+  })());
 });
 
 /* ضغطة على الإشعار تفتح التطبيق على الشات */
