@@ -1,113 +1,113 @@
 {
- "generated_at": "2026-12-24T21:58:34.576Z",
+ "generated_at": "2026-12-25T00:59:15.222Z",
  "timezone": "Africa/Cairo (UTC+2)",
- "day": "2026-12-24",
+ "day": "2026-12-25",
  "hours": [
   {
    "hour": 0,
-   "count": 8
-  },
-  {
-   "hour": 1,
-   "count": 9
-  },
-  {
-   "hour": 2,
-   "count": 6
-  },
-  {
-   "hour": 3,
-   "count": 6
-  },
-  {
-   "hour": 4,
-   "count": 10
-  },
-  {
-   "hour": 5,
-   "count": 7
-  },
-  {
-   "hour": 6,
-   "count": 23
-  },
-  {
-   "hour": 7,
-   "count": 45
-  },
-  {
-   "hour": 8,
-   "count": 26
-  },
-  {
-   "hour": 9,
-   "count": 22
-  },
-  {
-   "hour": 10,
-   "count": 13
-  },
-  {
-   "hour": 11,
-   "count": 9
-  },
-  {
-   "hour": 12,
-   "count": 20
-  },
-  {
-   "hour": 13,
    "count": 12
   },
   {
+   "hour": 1,
+   "count": 3
+  },
+  {
+   "hour": 2,
+   "count": 8
+  },
+  {
+   "hour": 3,
+   "count": 0
+  },
+  {
+   "hour": 4,
+   "count": 0
+  },
+  {
+   "hour": 5,
+   "count": 0
+  },
+  {
+   "hour": 6,
+   "count": 0
+  },
+  {
+   "hour": 7,
+   "count": 0
+  },
+  {
+   "hour": 8,
+   "count": 0
+  },
+  {
+   "hour": 9,
+   "count": 0
+  },
+  {
+   "hour": 10,
+   "count": 0
+  },
+  {
+   "hour": 11,
+   "count": 0
+  },
+  {
+   "hour": 12,
+   "count": 0
+  },
+  {
+   "hour": 13,
+   "count": 0
+  },
+  {
    "hour": 14,
-   "count": 18
+   "count": 0
   },
   {
    "hour": 15,
-   "count": 17
+   "count": 0
   },
   {
    "hour": 16,
-   "count": 13
+   "count": 0
   },
   {
    "hour": 17,
-   "count": 21
+   "count": 0
   },
   {
    "hour": 18,
-   "count": 15
+   "count": 0
   },
   {
    "hour": 19,
-   "count": 18
+   "count": 0
   },
   {
    "hour": 20,
-   "count": 10
+   "count": 0
   },
   {
    "hour": 21,
-   "count": 17
+   "count": 0
   },
   {
    "hour": 22,
-   "count": 16
+   "count": 0
   },
   {
    "hour": 23,
-   "count": 17
+   "count": 0
   }
  ],
- "total_today": 378,
+ "total_today": 23,
  "peak": {
-  "hour": 7,
-  "count": 45
+  "hour": 0,
+  "count": 12
  },
  "yesterday": {
-  "day": "2026-12-23",
-  "total": 391
+  "day": "2026-12-24",
+  "total": 379
  },
  "unknown_hours": 0
 }
