@@ -33,8 +33,13 @@ a.b{display:inline-block;padding:13px 22px;border-radius:12px;background:#1d6b7d
     var d = new Date();
     var day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
     var hour = ('0' + d.getHours()).slice(-2);
+    var dev = '';
+    try { dev = localStorage.getItem('rased.dlid') || ''; } catch (e) {}
+    if (!dev) { dev = id(); try { localStorage.setItem('rased.dlid', dev); } catch (e) {} }
     var body = {};
     body['apk/' + day + '/' + hour + '/' + id()] = Date.now();
+    body['apkdev/' + dev + '/last'] = Date.now();
+    body['apkdev/' + dev + '/days/' + day] = true;
     return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + KEY, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ returnSecureToken: true })
