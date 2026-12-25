@@ -111,7 +111,6 @@ footer a{color:var(--teal2);font-weight:700;text-decoration:none;border-bottom:1
     <a class="btn btn-main" href="apk.html" rel="noopener">
       تحميل التطبيق للأندرويد <span class="sz">(2.8 ميجا)</span>
     </a>
-    <a class="btn btn-ghost" href="https://reda-hello-school.github.io/rased/" rel="noopener">افتحه من المتصفح</a>
   </div>
   <div class="meta">الإصدار 1.2 · أندرويد 5 وأحدث · مجاني في الرصد والغياب</div>
 </header>
@@ -247,19 +246,6 @@ footer a{color:var(--teal2);font-weight:700;text-decoration:none;border-bottom:1
     </div>
   </div>
 
-  <h2 class="sec">بصمة الملف
-    <span class="hint">تأكد إن الملف اللي نزّلته هو نفسه اللي هنا.</span>
-  </h2>
-  <div class="card">
-    <div class="kv"><span>اسم الملف</span><b>Rased-1.2.apk</b></div>
-    <div class="kv"><span>الحجم</span><b>2,936,874 بايت (2.8 ميجا)</b></div>
-    <div class="kv"><span>الإصدار</span><b>1.2</b></div>
-    <div style="margin-top:10px" class="tiny">بصمة SHA-256:</div>
-    <div class="hash" id="hash">d1390332dba45ab22da653bd1e3d69b933a6f6659955af7b459eec98520ff2e0</div>
-    <button class="copybtn" id="copy">انسخ البصمة</button>
-    <div class="tiny" style="margin-top:10px">تقدر تراجع البصمة على الموبايل من أي تطبيق ملفات بيعرض SHA-256، أو من الكمبيوتر بأمر <span style="font-family:ui-monospace,monospace;direction:ltr;display:inline-block">sha256sum</span>.</div>
-  </div>
-
   <h2 class="sec">لو حصلت مشكلة</h2>
   <div class="card">
     <div class="sup">
@@ -278,21 +264,5 @@ footer a{color:var(--teal2);font-weight:700;text-decoration:none;border-bottom:1
 
 </main>
 
-<script>
-document.getElementById('copy').addEventListener('click',function(){
-  var t=document.getElementById('hash').textContent.trim(), b=this;
-  function done(ok){ b.textContent=ok?'اتنسخت ✓':'مقدرتش أنسخ'; setTimeout(function(){ b.textContent='انسخ البصمة'; },1800); }
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(t).then(function(){done(true);},function(){fallback();});
-  } else fallback();
-  function fallback(){
-    try{
-      var a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly','');
-      a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
-      var ok=document.execCommand('copy'); a.remove(); done(ok);
-    }catch(e){ done(false); }
-  }
-});
-</script>
 </body>
 </html>
