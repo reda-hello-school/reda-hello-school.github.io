@@ -198,7 +198,7 @@ const targets=liveSubs.filter(s=>{ const ep=String(s.sub.endpoint); if(seenEp.ha
 console.log('teacher subs='+targets.length);
 
 async function broadcast(kind, only, payload){
-  const list=targets.filter(s=>s.types[only]);
+  const list=targets.filter(s=>((s.types||(s.sub&&s.sub.types)||{})[only]));
   if(!list.length) return 0;
   let n=0;
   for(const s of list){
