@@ -1,0 +1,113 @@
+{
+ "generated_at": "2026-12-25T16:03:08.387Z",
+ "timezone": "Africa/Cairo (UTC+2)",
+ "day": "2026-12-25",
+ "hours": [
+  {
+   "hour": 0,
+   "count": 12
+  },
+  {
+   "hour": 1,
+   "count": 3
+  },
+  {
+   "hour": 2,
+   "count": 10
+  },
+  {
+   "hour": 3,
+   "count": 2
+  },
+  {
+   "hour": 4,
+   "count": 0
+  },
+  {
+   "hour": 5,
+   "count": 4
+  },
+  {
+   "hour": 6,
+   "count": 5
+  },
+  {
+   "hour": 7,
+   "count": 4
+  },
+  {
+   "hour": 8,
+   "count": 3
+  },
+  {
+   "hour": 9,
+   "count": 5
+  },
+  {
+   "hour": 10,
+   "count": 16
+  },
+  {
+   "hour": 11,
+   "count": 21
+  },
+  {
+   "hour": 12,
+   "count": 24
+  },
+  {
+   "hour": 13,
+   "count": 33
+  },
+  {
+   "hour": 14,
+   "count": 19
+  },
+  {
+   "hour": 15,
+   "count": 11
+  },
+  {
+   "hour": 16,
+   "count": 18
+  },
+  {
+   "hour": 17,
+   "count": 13
+  },
+  {
+   "hour": 18,
+   "count": 3
+  },
+  {
+   "hour": 19,
+   "count": 0
+  },
+  {
+   "hour": 20,
+   "count": 0
+  },
+  {
+   "hour": 21,
+   "count": 0
+  },
+  {
+   "hour": 22,
+   "count": 0
+  },
+  {
+   "hour": 23,
+   "count": 0
+  }
+ ],
+ "total_today": 206,
+ "peak": {
+  "hour": 13,
+  "count": 33
+ },
+ "yesterday": {
+  "day": "2026-12-24",
+  "total": 380
+ },
+ "unknown_hours": 0
+}

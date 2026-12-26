@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تحديث رصد الدرجات</title>
+<style>
+body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#0f3f4a;color:#fff;margin:0;
+     display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:26px}
+.box{max-width:430px}
+h1{font-size:21px;margin:0 0 14px}
+p{font-size:15px;line-height:1.9;margin:8px 0;opacity:.93}
+a.btn{display:inline-block;margin-top:20px;background:#fff;color:#0f3f4a;font-weight:700;
+      padding:15px 30px;border-radius:15px;text-decoration:none;font-size:16px}
+</style></head>
+<body><div class="box">
+<h1>تحديث رصد الدرجات</h1>
+<p id="st">بنمسح النسخة القديمة المحفوظة على الجهاز…</p>
+<a class="btn" id="go" href="./" style="display:none">افتحي رصد الدرجات</a>
+</div>
+<script>
+(async function(){
+  var st=document.getElementById('st'), go=document.getElementById('go');
+  var url='./?v='+Date.now();
+  try{
+    if('serviceWorker' in navigator){
+      var rs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(rs.map(function(r){ return r.unregister(); }));
+    }
+    if(window.caches){ var ks=await caches.keys(); await Promise.all(ks.map(function(k){ return caches.delete(k); })); }
+    st.textContent='تم المسح. بنفتح النسخة الجديدة…';
+  }catch(e){ st.textContent='تم المسح. بنفتح النسخة الجديدة…'; }
+  go.href=url; go.style.display='inline-block';
+  setTimeout(function(){ location.replace(url); },900);
+})();
+</script></body></html>
