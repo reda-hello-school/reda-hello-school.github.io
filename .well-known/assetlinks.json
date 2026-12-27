@@ -58,5 +58,17 @@
         "F8:C1:16:64:29:31:9F:A5:B8:35:F9:24:72:DC:4A:AD:4B:A9:54:E2:08:D2:06:4E:E0:CA:0E:1A:9E:1C:13:D7"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.reda.masareefi",
+      "sha256_cert_fingerprints": [
+        "D6:FD:DF:53:56:B7:F3:7A:B6:F3:12:AB:1C:7F:AC:EE:09:6F:3B:A5:05:5A:6C:C3:69:23:F7:26:49:D4:AE:42"
+      ]
+    }
   }
 ]
