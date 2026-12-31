@@ -1471,7 +1471,7 @@ function scrPrep(){const t=pclasses();let e='';return e=t.length?t.map(function(
       </button>
       <button class="wksh${sh?' on':''}" data-a="ppwkshade" data-s="${s.k}" data-w="${e}" aria-label="${sh?'شيل تظليل الأسبوع':'تظليل الأسبوع'}">${sh?'مظلل — شيل':'ظلّل الأسبوع'}</button>
     </div>`)}return topBar(t.name||'فصل إعدادي',pgname(t)+' · '+ar(n)+' طالب',{act:'<button class="act" data-a="ppedit" aria-label="إعدادات الفصل">⚙</button>'})+`<div class="wrap" style="padding-bottom:40px">
-    <h2 class="grp">الدرجات والحضور</h2>
+    
     <div class="card tight">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-size:13px;font-weight:700;color:var(--ink2)">تقدّم الرصد</div>
@@ -1481,18 +1481,17 @@ function scrPrep(){const t=pclasses();let e='';return e=t.length?t.map(function(
       <div class="bar"><i style="width:${Math.round(done/req*100)}%"></i></div>
       ${shc?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(shc)} أسبوع مظلل (مش بيتحسب)</div>`:''}
     </div>
+    <h2 class="grp">الدرجات والحضور</h2>
     <div class="row" style="margin:0 0 14px;gap:8px">
       <button class="btn c-blue wide" data-a="ppcurweek" data-s="${s.k}" style="flex:1">الرصد</button>
       <button class="btn c-green wide" data-a="ppattnow" data-s="${s.k}" style="flex:1">الحضور</button>
     </div>
     <h2 class="grp">الأوراق والتقارير</h2>
-    <div class="row" style="margin:0 0 10px"><button class="btn c-green wide" data-a="ppsheet" data-s="${s.k}">السجل${payLock()}</button></div>
-    <div class="row" style="margin-bottom:10px"><button class="btn c-pink wide" data-a="ppexcel">الجدول (إكسل)${payLock()}</button></div>
-    <div class="row" style="margin-bottom:10px;gap:8px">
-      <button class="btn c-violet wide" data-a="ppavgs" data-s="${s.k}" style="flex:1">المتوسطات${payLock()}</button>
-      <button class="btn c-blue sm" data-a="ppsum">الملخص${payLock()}</button>
-    </div>
-    <div class="row" style="margin-bottom:14px"><button class="btn c-charcoal wide" data-a="puni" data-s="${s.k}">تعديل درجات شيت الرصد</button></div>
+    <div class="row" style="margin:0 0 10px"><button class="btn c-pink wide" data-a="ppexcel">الجدول (إكسل)${payLock()}</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-green wide" data-a="ppsheet" data-s="${s.k}">السجل${payLock()}</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-violet wide" data-a="ppavgs" data-s="${s.k}">المتوسطات${payLock()}</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-charcoal wide" data-a="puni" data-s="${s.k}">تعديل درجات شيت الرصد</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-blue wide" data-a="ppsum">الملخص${payLock()}</button></div>
     <div class="row" style="margin-bottom:8px"><button class="btn c-tealfix sm" data-a="ppstus" style="flex:1">الطلاب (${ar(n)})</button></div>
     <h2 class="sec">الأسابيع</h2>
     <div class="wgrid">${wk.join('')}</div>
@@ -1615,20 +1614,19 @@ function prepRegCSS(){return '<style>@page{size:A4 portrait;margin:8mm}.prgsheet
 function prgFit(){const w=document.getElementById('rgpv');if(!w)return;const a=w.querySelectorAll('.prgsheet');if(!a.length)return;const s=Math.min(1,(w.clientWidth-10)/(a[0].offsetWidth||1));Array.prototype.forEach.call(a,function(x){x.style.transform='scale('+s+')';x.style.transformOrigin='top right';x.style.marginBottom=(s<1?(-(1-s)*x.offsetHeight+6)+'px':'0')})}
 function prepRegHTML(t){return prepRegSheets(t).join('')}
 function prepRegPrint(){const t=pclass(view.c);if(!t)return void toast('اختر فصل الأول');const doc='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>سجل رصد درجات — إعدادي</title>'+prepRegCSS()+'</head><body style="margin:0;padding:0">'+prepRegHTML(t)+'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},400)}</scr'+'ipt></body></html>';const w=window.open('','_blank');if(!w)return void toast('المتصفح منع فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة');w.document.open();w.document.write(doc);w.document.close();w.focus()}
-function scrClass(){const t=getClass();if(!t)return scrHome();const e=doneWeeks(t),n=t.students.length,a=missingCells(t),s=recordedWeeks(t),o=curWeek(),i=[];for(let e=1;e<=18;e++){const n=isSkip(t,e)?'skip':weekDone(t,e)?'done':weekTouched(t,e)?'part':'',a=weekStatus(t,e),s=weekMissing(t,e),r='done'===n?'<span class="wmiss ok">مكتمل ✓</span>':'part'===n&&s?`<span class="wmiss">ناقص ${ar(s)} خانة</span>`:'',c=isSkip(t,e);i.push(`<div class="wk ${n}${o===e?' now':''}">\n      <button class="wkopen" data-a="week" data-w="${e}">\n        <span class="dot"></span><b>الأسبوع ${WKNAME[e-1]}</b>\n        <span>${shortDate(weekStart(e))}</span>${wkLock(e)?'<span class="wmiss" style="color:var(--warn);font-weight:800"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> بكود</span>':''}\n        <span class="wst ${'shade'===a?'shade':a}">${'shade'===a?'مظلل':'rec'===a?'مرصود':'فاضي'}</span>${r}${o===e?'<span class="wn">النهاردة</span>':''}\n      </button>\n      <button class="wksh${c?' on':''}" data-a="wkshade" data-w="${e}" aria-label="${c?'شيل تظليل الأسبوع':'تظليل الأسبوع'}">${c?'مظلل — شيل':'ظلّل الأسبوع'}</button>\n    </div>`)}return topBar(t.name||'الفصل',(t.grade?t.grade+' · ':'')+ar(n)+' طالب',{act:'<button class="act" data-a="set" aria-label="إعدادات">⚙</button>'})+`<div class="wrap">\n    <h2 class="grp">الدرجات والحضور</h2>
-    <div class="card tight">\n      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">\n        <div style="font-size:13px;font-weight:700;color:var(--ink2)">تقدّم الرصد</div>\n\n        <div style="font-size:13px;font-weight:800;color:var(--teal)">${ar(e)} أسابيع كاملة من ${ar(s)} فيها بيانات</div>\n      </div>\n      <div class="bar"><i style="width:${Math.round(e/Math.max(1,s)*100)}%"></i></div>\n      ${skipCount(t)?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(skipCount(t))} أسبوع مظلل (مش بيتحسب)</div>`:''}\n    </div>\n    <div class="row" style="margin:0 0 14px;gap:8px">
+function scrClass(){const t=getClass();if(!t)return scrHome();const e=doneWeeks(t),n=t.students.length,a=missingCells(t),s=recordedWeeks(t),o=curWeek(),i=[];for(let e=1;e<=18;e++){const n=isSkip(t,e)?'skip':weekDone(t,e)?'done':weekTouched(t,e)?'part':'',a=weekStatus(t,e),s=weekMissing(t,e),r='done'===n?'<span class="wmiss ok">مكتمل ✓</span>':'part'===n&&s?`<span class="wmiss">ناقص ${ar(s)} خانة</span>`:'',c=isSkip(t,e);i.push(`<div class="wk ${n}${o===e?' now':''}">\n      <button class="wkopen" data-a="week" data-w="${e}">\n        <span class="dot"></span><b>الأسبوع ${WKNAME[e-1]}</b>\n        <span>${shortDate(weekStart(e))}</span>${wkLock(e)?'<span class="wmiss" style="color:var(--warn);font-weight:800"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> بكود</span>':''}\n        <span class="wst ${'shade'===a?'shade':a}">${'shade'===a?'مظلل':'rec'===a?'مرصود':'فاضي'}</span>${r}${o===e?'<span class="wn">النهاردة</span>':''}\n      </button>\n      <button class="wksh${c?' on':''}" data-a="wkshade" data-w="${e}" aria-label="${c?'شيل تظليل الأسبوع':'تظليل الأسبوع'}">${c?'مظلل — شيل':'ظلّل الأسبوع'}</button>\n    </div>`)}return topBar(t.name||'الفصل',(t.grade?t.grade+' · ':'')+ar(n)+' طالب',{act:'<button class="act" data-a="set" aria-label="إعدادات">⚙</button>'})+`<div class="wrap">\n    
+    <div class="card tight">\n      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">\n        <div style="font-size:13px;font-weight:700;color:var(--ink2)">تقدّم الرصد</div>\n\n        <div style="font-size:13px;font-weight:800;color:var(--teal)">${ar(e)} أسابيع كاملة من ${ar(s)} فيها بيانات</div>\n      </div>\n      <div class="bar"><i style="width:${Math.round(e/Math.max(1,s)*100)}%"></i></div>\n      ${skipCount(t)?`<div class="tiny" style="margin-top:8px;color:var(--ink2)">${ar(skipCount(t))} أسبوع مظلل (مش بيتحسب)</div>`:''}\n    </div>\n
+    <h2 class="grp">الدرجات والحضور</h2>
+    <div class="row" style="margin:0 0 14px;gap:8px">
       <button class="btn c-blue wide" data-a="mknow" style="flex:1">الرصد</button>
       <button class="btn c-green wide" data-a="attnow" style="flex:1">الحضور</button>
     </div>
     <h2 class="grp">الأوراق والتقارير</h2>
-    <div class="row" style="margin:0 0 10px"><button class="btn c-green wide" data-a="clsbackup">السجل${payLock()}</button></div>
-    <div class="row" style="margin-bottom:10px"><button class="btn c-pink wide" data-a="sheet">الجدول (إكسل)${payLock()}</button></div>
-    
-    <div class="row" style="margin-bottom:10px;gap:8px">
-      <button class="btn c-violet wide" data-a="avgs" style="flex:1">المتوسطات${payLock()}</button>
-      <button class="btn c-blue sm" data-a="sum">الملخص${payLock()}</button>
-    </div>
-    <div class="row" style="margin-bottom:14px"><button class="btn c-charcoal wide" data-a="gsdiff">تعديل درجات شيت الرصد</button></div>
+    <div class="row" style="margin:0 0 10px"><button class="btn c-pink wide" data-a="sheet">الجدول (إكسل)${payLock()}</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-green wide" data-a="clsbackup">السجل${payLock()}</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-violet wide" data-a="avgs">المتوسطات${payLock()}</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-charcoal wide" data-a="gsdiff">تعديل درجات شيت الرصد</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn c-blue wide" data-a="sum">الملخص${payLock()}</button></div>
     <div class="row" style="margin-bottom:8px"><button class="btn c-tealfix sm" data-a="stus" style="flex:1">الطلاب (${ar(n)})</button></div>
     <h2 class="sec">الأسابيع</h2>
     <div class="wgrid">${i.join('')}</div>\n    <div class="card tight" style="margin-top:14px;display:flex;align-items:center;gap:12px">
