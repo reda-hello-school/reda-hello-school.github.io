@@ -1,8 +1,8 @@
-const C='rased-v455';
+const C='rased-v597';
 const VAPID='BM4bIOA4lQxovENUiISalxKBgp_rxcWNWtophqw5EdKYicN2lOWFZXWbsLIDi9Cedc191sD2rPE7_eNSNvtTxFA';
 function VU8(t){try{const e='='.repeat((4-t.length%4)%4),n=atob((t+e).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(n.length);for(let i=0;i<n.length;i++)a[i]=n.charCodeAt(i);return a}catch(e){return null}}
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp'];
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./principal.jpg','./svc-app.webp','./apps/rased-splash.webp'];
 self.addEventListener('install',e=>{
   e.waitUntil(
     caches.open(C).then(c=>Promise.all(ASSETS.map(u=>
