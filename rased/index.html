@@ -2141,7 +2141,7 @@ function scrPrepExams(){
   return topBar('امتحانات الشهور والمشروع',(t.name||'')+' · '+pgname(t)+' · '+ar(S.length)+' طالب',{})+
   '<div class="wrap" style="padding-bottom:40px">'+
    '<div class="card tight"><b style="font-size:15px">درجات الشهور</b><div class="tiny" style="color:var(--ink2);margin-top:4px;line-height:1.9">الشهر الأول من '+ar(String(P_EX1))+' والشهر الثاني من '+ar(String(P_EX2))+(hasPr?(' والمشروع من '+ar(String(P_PR))):'')+' — بتدخل هنا وبتظهر في السجل والملخص والمتوسطات على طول.</div></div>'+
-   '<div class="card tight">'+rows+'</div>'+
+   (S.length?'<div class="card tight">'+rows+'</div>':'<div class="card tight"><b style="font-size:15px">مفيش طلاب في الفصل ده</b><div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">ضيف الطلاب الأول من شاشة الطلاب، وبعدها ترجع هنا وتدخل درجات الشهور.</div></div>')+
    '<div class="card tight" style="background:var(--teal-soft);border-color:var(--teal-soft)"><div class="tiny" style="line-height:1.9;color:var(--ink2)">أعمال السنة الأسبوعية '+ar(String(PMAX_SUM))+' + الشهرين '+ar(String(P_EX1+P_EX2))+(hasPr?(' + المشروع '+ar(String(P_PR))):'')+' = الإجمالي من '+ar(String(P_FULL))+'</div></div>'+
   '</div>';
 }
@@ -2164,6 +2164,7 @@ function prepExSet(el){
 
 function scrAdmStats(){
   if(!admDevOn()&&!ADM.ok)return topBar('غير متاح','',{})+'<div class="wrap"><div class="card tight" style="text-align:center"><b style="font-size:15px">الشاشة دي مش متاحة على الجهاز ده</b><div class="muted" style="margin-top:6px;line-height:1.9">تقارير الاستخدام بتفتح من أجهزة الإدارة بس.</div><button class="btn ghost wide" data-a="admopen" style="margin-top:12px">رجوع</button></div></div>';
+  try{if(!ADM.st||!ADM.st.at)setTimeout(function(){try{admStatsLoad()}catch(e){}},80)}catch(e){}
   return topBar('تقارير الاستخدام','أرقام التطبيق لحظة بلحظة',{})+`<div class="wrap" style="padding-bottom:40px">
     <div class="card tight" style="text-align:center;background:var(--ok-soft);border-color:var(--ok-soft)">
       <div id="asLive" style="font-size:42px;font-weight:900;line-height:1.1;color:var(--ok)">—</div>
@@ -2198,7 +2199,7 @@ function admStatsPaint(){
   }
   const hEl=document.getElementById('asHours');
   const hrs=st.hours||null;
-  if(hrs&&hrs.vals&&hrs.vals.length){
+  if(hrs&&hrs.vals&&hrs.vals.length&&(hrs.peakVal||0)>0){
     const mx=Math.max(1,...hrs.vals);
     hEl.style.display='';
     hEl.innerHTML='<b style="font-size:15px">أكثر الأوقات استخدامًا</b><div class="tiny" style="color:var(--ink2);margin-top:2px">عدد الأجهزة اللي فتحت في كل ساعة خلال آخر ٢٤ ساعة</div>'
@@ -2216,6 +2217,7 @@ function admStatsPaint(){
         const pc=t?Math.round(r[1]/t*100):0;
         return'<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>'+esc(r[0])+'</span><b>'+ar(String(r[1]))+' · '+ar(String(pc))+'%</b></div><div style="height:8px;background:var(--teal-soft);border-radius:5px;margin-top:4px"><div style="height:8px;width:'+pc+'%;background:var(--teal);border-radius:5px"></div></div></div>'}).join('');
   }
+  if(!ADM.opens&&g){g.innerHTML='<b style="font-size:15px">مش قادر أقرأ الأرقام دلوقتي</b><div class="tiny" style="color:var(--ink2);margin-top:6px;line-height:1.9">محتاج نت أو السيرفر مش راجع. اضغط «تحديث الأرقام» تاني بعد شوية.</div>'}
   const w=document.getElementById('asWhen');
   if(w)w.textContent=st.at?('آخر تحديث: '+st.at):'لسه ما اتحدّثتش';
 }
