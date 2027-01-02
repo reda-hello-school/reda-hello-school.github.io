@@ -1,4 +1,4 @@
-const C='rased-v607';
+const C='rased-v608';
 const VAPID='BM4bIOA4lQxovENUiISalxKBgp_rxcWNWtophqw5EdKYicN2lOWFZXWbsLIDi9Cedc191sD2rPE7_eNSNvtTxFA';
 function VU8(t){try{const e='='.repeat((4-t.length%4)%4),n=atob((t+e).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(n.length);for(let i=0;i<n.length;i++)a[i]=n.charCodeAt(i);return a}catch(e){return null}}
 /* الملفات اللي لازم تبقى على الجهاز من أول فتحة، عشان الأبلكيشن يفتح من غير نت */
