@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F3A63">
+<title>تحميل تطبيق هالو إنجلش</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#FFF9EE;--fg:#1F3A63;--gold:#C79A2E;--green:#0E7A3D;--muted:#6C7A90;--line:#EFE3C8}
+@media (prefers-color-scheme:dark){:root{--bg:#12161C;--fg:#E8EDF5;--gold:#D9B14E;--green:#1E9A55;--muted:#93A0B3;--line:#2A3340}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);
+  font-family:"Noto Kufi Arabic","Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.ic{width:82px;height:82px;border-radius:20px;display:block;margin:0 auto 16px;
+  box-shadow:0 8px 22px rgba(31,58,99,.18);background:#fff}
+h1{font-size:20px;font-weight:900;margin:0 0 10px;line-height:1.5}
+p{font-size:14px;line-height:1.8;color:var(--muted);margin:0 0 20px;max-width:320px}
+a.b{display:inline-block;padding:14px 30px;border-radius:14px;background:var(--green);color:#fff;
+  text-decoration:none;font-weight:900;font-size:16px;box-shadow:0 6px 18px rgba(14,122,61,.28)}
+a.b:active{transform:translateY(1px)}
+.meta{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8}
+.spin{width:26px;height:26px;margin:0 auto 14px;border-radius:50%;
+  border:3px solid var(--line);border-top-color:var(--gold);animation:r .9s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.pv{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));
+  padding:0 18px;font-size:11.5px;line-height:1.7;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+<noscript><meta http-equiv="refresh" content="0;url=https://github.com/reda-hello-school/english-grade1-apk/releases/download/v1.0/Hello-School-1.0.apk"></noscript>
+</head>
+<body>
+<div class="spin" aria-hidden="true"></div>
+<img class="ic" src="icon-192.png" alt="أيقونة تطبيق هالو إنجلش" width="82" height="82">
+<h1>بنزّل تطبيق هالو إنجلش…</h1>
+<p>لو التحميل ما بدأش لوحده، دوس الزرار اللي تحت.</p>
+<a class="b" id="dl" href="https://github.com/reda-hello-school/english-grade1-apk/releases/download/v1.0/Hello-School-1.0.apk" rel="noopener">تحميل التطبيق</a>
+<div class="meta">الإصدار 1.1 · أندرويد 5 وأحدث · بيشتغل من غير نت بعد أول فتحة</div>
+<div class="pv" id="pv">الصفحة بتعدّ عدد التحميلات بشكل مجهول (معرّف جهاز ووقت) — مفيش أي بيانات شخصية.</div>
+<script>
+/* Hello English G1 - APK download page.
+   Counts one anonymous download, then hands the phone the APK file.
+   If counting fails, or the phone is offline, the download still happens. */
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbySh7WOZ_hMSP1GJ4xHf5PWtZ6Sg8O67R-FBZp4qnJ2dHgNj_-0tW6KxaW-ZpKWXGzAxQ/exec';
+  var APK = 'https://github.com/reda-hello-school/english-grade1-apk/releases/download/v1.0/Hello-School-1.0.apk';
+  var K_DEV = 'hs-dev';           /* same key the book app uses - one id per device */
+  var WAIT_MS = 1500;             /* never keep anyone waiting longer than this */
+  var done = false;
+
+  function go() {
+    if (done) return;
+    done = true;
+    try { location.replace(APK); } catch (e) { try { location.href = APK; } catch (e2) {} }
+  }
+
+  function deviceId() {
+    var d = '';
+    try { d = localStorage.getItem(K_DEV) || ''; } catch (e) {}
+    if (/^[a-z0-9-]{8,40}$/i.test(d)) return d;
+    d = '';
+    try { d = crypto.randomUUID(); } catch (e) {}
+    if (!d) d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem(K_DEV, d); } catch (e) {}
+    return d;
+  }
+
+  function count() {
+    try {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var opts = {
+        method: 'POST', cache: 'no-store', credentials: 'omit', keepalive: true,
+        headers: { 'content-type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ op: 'dl', d: deviceId() })
+      };
+      if (ctl) opts.signal = ctl.signal;
+      return fetch(API, opts).catch(function () { return null; });
+    } catch (e) { return null; }
+  }
+
+  var bail = setTimeout(go, WAIT_MS + 600);
+  try {
+    var c = count();
+    if (c && c.then) {
+      c.then(function () { clearTimeout(bail); go(); },
+             function () { clearTimeout(bail); go(); });
+    } else { clearTimeout(bail); go(); }
+  } catch (e) { clearTimeout(bail); go(); }
+
+  var b = document.getElementById('dl');
+  if (b) b.addEventListener('click', function (ev) { ev.preventDefault(); go(); });
+})();
+</script>
+</body>
+</html>
